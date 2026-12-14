@@ -5510,19 +5510,160 @@ a { color: inherit; text-decoration: none; }
   background: radial-gradient(circle, #fffaf0 0%, rgba(255, 250, 240, 0.7) 40%, transparent 75%);
 }
 
-/* Board marks shared by every mode — painted, not printed. */
-/* Last-move and right-click highlights: a pigment wash with a ragged blot
-   edge rather than a flat filled square. */
-.square-wash {
-  -webkit-mask-image: var(--blot-1, none);
-  mask-image: var(--blot-1, none);
-  -webkit-mask-size: 118% 118%;
-  mask-size: 118% 118%;
+/* ---------- Board marks (every mode — painted, not printed) ----------
+   Square states are glazes over the WHOLE square: a flat pigment masked by
+   a baked --wash-square-* (src/lib/watercolor.ts). That mask's alpha covers
+   every pixel — mottled body, darker band where the paint pooled against the
+   square's edge, light tooth — so the mark reaches all four corners at any
+   board size, in either orientation. Pigment = meaning:
+     gamboge  last move          sap green  piece in hand + the square aimed at
+     cadmium  your highlight     madder     check, captures
+   Dark squares take a heavier load of the same pigment so a mark doesn't
+   sink into the blue. Before the bake lands the mask is `none`: a flat
+   glaze, still edge to edge. g1-g3 (set per square in MergeBoard) rotate
+   the three glaze shapes. --sq (one square in px, set on .merge-board)
+   scales ring weights with the board. */
+.sq-wash, .move-mark, .check-splash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sq-wash {
+  -webkit-mask: var(--wash-square-1, none) center / 100% 100% no-repeat;
+  mask: var(--wash-square-1, none) center / 100% 100% no-repeat;
+}
+.sq-wash.g2 {
+  -webkit-mask-image: var(--wash-square-2, none);
+  mask-image: var(--wash-square-2, none);
+}
+.sq-wash.g3 {
+  -webkit-mask-image: var(--wash-square-3, none);
+  mask-image: var(--wash-square-3, none);
+}
+.sq-wash.last { background: rgba(226, 166, 40, 0.62); }
+.sq-wash.last.on-dark { background: rgba(238, 174, 36, 0.95); }
+.sq-wash.sel { background: rgba(86, 150, 66, 0.52); }
+.sq-wash.sel.on-dark { background: rgba(84, 152, 62, 0.88); }
+.sq-wash.aim { background: rgba(86, 150, 66, 0.32); }
+.sq-wash.aim.on-dark { background: rgba(84, 152, 62, 0.55); }
+.sq-wash.hl { background: rgba(214, 108, 38, 0.58); }
+.sq-wash.hl.on-dark { background: rgba(224, 108, 34, 0.9); }
+/* The paint lands: a glaze blooms out from the middle of the square
+   (opacity + transform only — two elements per move). */
+@media (prefers-reduced-motion: no-preference) {
+  .sq-wash.last, .sq-wash.sel, .sq-wash.hl {
+    animation: sq-wash-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes sq-wash-in {
+  from { opacity: 0; transform: scale(0.55); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Move targets. Quiet move: a dab of sepia ink with a hand-drawn edge,
+   darker where it pooled at the rim. */
+.move-mark.dot {
+  inset: 34%;
+  border-radius: 52% 46% 50% 48% / 47% 52% 46% 53%;
+  background: radial-gradient(circle closest-side, rgba(42, 34, 28, 0.42) 0 50%, rgba(42, 34, 28, 0.68) 82%, rgba(42, 34, 28, 0.6) 100%);
+  box-shadow: 1px 1.5px 0 -0.5px rgba(42, 34, 28, 0.26);
+}
+.move-mark.dot.g2 { border-radius: 47% 53% 46% 52% / 52% 47% 53% 46%; }
+.move-mark.dot.g3 { border-radius: 50% 48% 53% 46% / 46% 51% 48% 53%; }
+.move-mark.dot.on-dark {
+  background: radial-gradient(circle closest-side, rgba(34, 27, 22, 0.54) 0 50%, rgba(34, 27, 22, 0.78) 82%, rgba(34, 27, 22, 0.7) 100%);
+}
+/* Capture: madder painted into the corners round the victim — the square's
+   glaze with a ragged blot-shaped hole cut where the piece stands, so the
+   mark stays visible however big the piece is. */
+.move-mark.capture {
+  background: rgba(184, 52, 44, 0.68);
+  -webkit-mask-image: var(--wash-square-1, linear-gradient(#000, #000)), var(--blot-2, radial-gradient(circle closest-side, #000 82%, transparent 86%));
+  mask-image: var(--wash-square-1, linear-gradient(#000, #000)), var(--blot-2, radial-gradient(circle closest-side, #000 82%, transparent 86%));
+  -webkit-mask-size: 100% 100%, 118% 118%;
+  mask-size: 100% 100%, 118% 118%;
   -webkit-mask-position: center;
   mask-position: center;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
+  -webkit-mask-composite: source-out;
+  mask-composite: subtract;
 }
+.move-mark.capture.on-dark { background: rgba(180, 40, 34, 0.84); }
+.move-mark.capture.g2 {
+  -webkit-mask-image: var(--wash-square-2, linear-gradient(#000, #000)), var(--blot-3, radial-gradient(circle closest-side, #000 82%, transparent 86%));
+  mask-image: var(--wash-square-2, linear-gradient(#000, #000)), var(--blot-3, radial-gradient(circle closest-side, #000 82%, transparent 86%));
+}
+.move-mark.capture.g3 {
+  -webkit-mask-image: var(--wash-square-3, linear-gradient(#000, #000)), var(--blot-1, radial-gradient(circle closest-side, #000 82%, transparent 86%));
+  mask-image: var(--wash-square-3, linear-gradient(#000, #000)), var(--blot-1, radial-gradient(circle closest-side, #000 82%, transparent 86%));
+}
+/* Special target (merge, ability, purchase, castle) and occupied quiet
+   target: a hand-drawn brush ring with a hard pencil offset. */
+.move-mark.special, .move-mark.ring {
+  inset: 6%;
+  border: max(2.5px, calc(var(--sq, 64px) * 0.055)) solid rgba(54, 126, 62, 0.92);
+  border-radius: 52% 46% 50% 48% / 47% 52% 46% 53%;
+  box-shadow: 2px 2px 0 -0.5px rgba(54, 126, 62, 0.35), inset 0 0 0 999px rgba(86, 150, 66, 0.12);
+}
+.move-mark.special.on-dark {
+  border-color: rgba(36, 104, 44, 0.95);
+  box-shadow: 2px 2px 0 -0.5px rgba(24, 70, 30, 0.4), inset 0 0 0 999px rgba(86, 150, 66, 0.2);
+}
+.move-mark.special.g2, .move-mark.ring.g2 { border-radius: 47% 53% 46% 52% / 52% 47% 53% 46%; }
+.move-mark.special.g3, .move-mark.ring.g3 { border-radius: 50% 48% 53% 46% / 46% 51% 48% 53%; }
+.move-mark.ring {
+  border-color: rgba(42, 34, 28, 0.66);
+  box-shadow: 2px 2px 0 -0.5px rgba(42, 34, 28, 0.22);
+}
+.move-mark.ring.on-dark { border-color: rgba(36, 28, 22, 0.8); }
+/* Aimed-at target: the mark swells a little under the cursor. */
+.move-mark.aim { transform: scale(1.12); }
+.move-mark.special.aim, .move-mark.ring.aim, .move-mark.capture.aim { transform: none; }
+.move-mark.capture.aim { background: rgba(196, 44, 36, 0.92); }
+
+/* Check: a madder splash under the threatened king (blot-masked radial wash,
+   strongest toward the rim so it shows round the king's silhouette). */
+.check-splash {
+  background: radial-gradient(circle closest-side, rgba(204, 44, 36, 0.96) 0 52%, rgba(204, 44, 36, 0.86) 76%, rgba(204, 44, 36, 0.5) 92%, rgba(204, 44, 36, 0.2) 100%);
+  -webkit-mask: var(--blot-1, radial-gradient(circle closest-side, #000 80%, transparent 100%)) center / 136% 136% no-repeat;
+  mask: var(--blot-1, radial-gradient(circle closest-side, #000 80%, transparent 100%)) center / 136% 136% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .check-splash { animation: check-splash-in 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+}
+@keyframes check-splash-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Capture: a madder blot bursts under the capturing piece as its slide
+   lands, then soaks away (opacity + transform only; MergeBoard mounts it
+   once per capture). Stays inside the square. */
+.capture-splash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle closest-side, rgba(196, 44, 36, 0.92) 0 46%, rgba(196, 44, 36, 0.7) 72%, rgba(196, 44, 36, 0.25) 92%, transparent 100%);
+  -webkit-mask: var(--blot-2, radial-gradient(circle closest-side, #000 75%, transparent 100%)) center / 130% 130% no-repeat;
+  mask: var(--blot-2, radial-gradient(circle closest-side, #000 75%, transparent 100%)) center / 130% 130% no-repeat;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .capture-splash { animation: capture-splash 760ms cubic-bezier(0.2, 0.8, 0.3, 1) 170ms both; }
+}
+@keyframes capture-splash {
+  0%   { opacity: 0;    transform: scale(0.3) rotate(-12deg); }
+  22%  { opacity: 1;    transform: scale(1.02) rotate(0deg); }
+  60%  { opacity: 0.75; transform: scale(1) rotate(3deg); }
+  100% { opacity: 0;    transform: scale(1) rotate(4deg); }
+}
+
+/* Spawn / purchase preview: the piece that would land, plus the aim glaze
+   under it (MergeBoard). */
+.ghost-spawn { opacity: 0.66; }
+
+
 /* Chesssweeper: an inked flag sprite instead of the emoji; the minefield
    panel's bombs are inked line art too (spent ones still flatten to a grey
    silhouette via the filter above). */

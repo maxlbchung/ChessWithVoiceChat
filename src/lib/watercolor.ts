@@ -11,6 +11,9 @@
 //   --blot-{1,2,3}              watercolor blot shapes used as MASKS — any
 //                               element masked by one becomes a paint splash
 //                               of its own color (hero auras and effects)
+//   --wash-square-{1,2,3}       full-square glaze MASKS — board-square marks
+//                               (last move, highlight, selection) that cover
+//                               the whole square, corners included
 //
 // Three swatch variants per button kind so neighbouring buttons don't share a
 // silhouette (styles.css picks one by :nth-child). The app repaints on every
@@ -180,6 +183,33 @@ function blot(r: Rng): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs>${washFilter(r, 'b', 0.02, 46, 9, [0.8, 1.1], 3)}</defs><g filter="url(#b)"><ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(between(r, 66, 76))}" ry="${f(between(r, 62, 72))}" fill="#000" opacity="0.92"/></g></svg>`;
 }
 
+// Square glaze: a wash laid over one whole board square, used as a MASK
+// (only its alpha matters; the mark's CSS color is the pigment). Unlike a
+// blot it must cover every pixel of the square — last-move and highlight
+// marks have to reach all four corners — so the watercolor lives in the
+// alpha instead of the silhouette: a mottled body that stays around
+// 75-90% (much thinner and a transparent glaze over the blue squares turns
+// grey-green), a darker band where pigment pooled against the square's edge (its
+// inner boundary warped ragged), and a light paper tooth. The filter region
+// is the whole canvas (userSpaceOnUse); the source shape is only the inset
+// rect that carves the rim, so the body still fills edge to edge.
+function squareGlaze(r: Rng): string {
+  const S = 160;
+  const inset = between(r, 15, 19);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}"><filter id="g" filterUnits="userSpaceOnUse" x="0" y="0" width="${S}" height="${S}" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed="${seedInt(r)}" result="warp"/>
+<feDisplacementMap in="SourceGraphic" in2="warp" scale="26" xChannelSelector="R" yChannelSelector="G" result="inner"/>
+<feGaussianBlur in="inner" stdDeviation="2.6" result="innerSoft"/>
+<feColorMatrix in="innerSoft" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.42 0.42" result="rim"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="${seedInt(r)}" result="bloom"/>
+<feColorMatrix in="bloom" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.62 0.55" result="body"/>
+<feComposite in="body" in2="rim" operator="arithmetic" k2="1" k3="1" result="paint"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="${seedInt(r)}" result="grain"/>
+<feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.36 1.1" result="tooth"/>
+<feComposite in="paint" in2="tooth" operator="in"/>
+</filter><rect x="${f(inset)}" y="${f(inset)}" width="${f(S - 2 * inset)}" height="${f(S - 2 * inset)}" rx="12" fill="#000" filter="url(#g)"/></svg>`;
+}
+
 // Panel ground: a seamless tile of faint pigment mottle (no outline), so a
 // plate reads as a sheet that was given a light wash.
 function panelTile(r: Rng): string {
@@ -205,6 +235,7 @@ function bakeOnce(root: HTMLElement): Promise<void> {
     }
     await set('--wash-panel', panelTile(r), 360, 360);
     for (let i = 1; i <= 3; i++) await set(`--blot-${i}`, blot(r), 160, 160);
+    for (let i = 1; i <= 3; i++) await set(`--wash-square-${i}`, squareGlaze(r), 160, 160);
     await set('--paper', paperSvg, 480, 480);
     await set('--board-tex', boardSvg, 400, 400);
   })();
