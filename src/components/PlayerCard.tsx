@@ -1,4 +1,5 @@
 import { formatClock } from '../lib/timeControls';
+import { useVolume } from '../lib/voiceMeter';
 import { CapturedPieces } from './CapturedPieces';
 import type { CaptureSummary } from '../lib/captures';
 
@@ -9,7 +10,12 @@ type Props = {
   handle: string;
   rating: number;
   voiceState: VoiceState;
-  volume: number;
+  // Live mic level: pass the side's audio stream and the card meters it
+  // itself (~30 Hz), so meter updates re-render just this card instead of
+  // the whole game page. `volume` is a fixed level for cards with no stream
+  // (Review); ignored when `volumeStream` is given.
+  volumeStream?: MediaStream | null;
+  volume?: number;
   ms: number;
   lowMs: number;
   active: boolean;
@@ -27,13 +33,16 @@ export function PlayerCard({
   handle,
   rating,
   voiceState,
-  volume,
+  volumeStream,
+  volume = 0,
   ms,
   lowMs,
   active,
   captures,
   captureSide,
 }: Props) {
+  const metered = useVolume(volumeStream ?? null);
+  const level = volumeStream !== undefined ? metered : volume;
   const low = ms < lowMs;
   const initial = (handle?.[0] ?? '?').toUpperCase();
   return (
@@ -52,7 +61,7 @@ export function PlayerCard({
           <CapturedPieces summary={captures} side={captureSide} glyphSize={16} />
         )}
       </div>
-      <VoiceIndicator state={voiceState} volume={volume} />
+      <VoiceIndicator state={voiceState} volume={level} />
       <div className="player-clock-time">{formatClock(ms)}</div>
     </div>
   );
