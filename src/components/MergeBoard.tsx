@@ -9,6 +9,7 @@ import type {
 import type { Piece, PieceLetter, Square } from '../lib/mergeChess';
 import { sqToIdx } from '../lib/mergeChess';
 import { lettersToPieceKeys, renderNeutralKing, renderPiece, type PieceKey } from '../lib/pieceSvgs';
+import { useSettingsStore } from '../store/settingsStore';
 
 type Props = {
   board: (Piece | null)[];
@@ -162,6 +163,10 @@ type Props = {
   // Chesssweeper: shade ranks 4-5 a touch darker so the buried zone reads at
   // a glance without spelling it out.
   sweeperZone?: boolean;
+  // King squares currently in check. Painted as a madder splash under the
+  // king (.check-splash). Pages own the rules, so they compute it — the
+  // board only draws it.
+  checkSquares?: Square[] | null;
 };
 
 export type MergeAnim = {
@@ -219,10 +224,10 @@ export const HOLLOW_PURPLE_DRIFT_MS = 420;
 export const HOLLOW_PURPLE_CAST_FORM_MS = 700;
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-// Right-click annotation arrows and square highlights: a cadmium-orange
-// pigment (watercolor theme), not the old neon amber.
+// Right-click annotation arrows: a cadmium-orange pigment (watercolor
+// theme), not the old neon amber. Square highlights wear the same pigment as
+// a glaze (.sq-wash.hl in styles.css).
 const ARROW_COLOR = 'rgb(201,122,42)';
-const HIGHLIGHT_COLOR = 'rgba(210,128,48,0.42)';
 
 type EmojiBubblePlacement = {
   sq: Square;
@@ -413,7 +418,33 @@ export function MergeBoard({
   sweeperCraters,
   sweeperFlags,
   sweeperZone,
+  checkSquares,
 }: Props) {
+  const checkSet = useMemo(() => new Set(checkSquares ?? []), [checkSquares]);
+  // Capture splash — a madder blot that bursts under the capturing piece as
+  // it lands (.capture-splash). Detected from the board diff rather than a
+  // prop so every page gets it: the last move's destination held a piece of
+  // the other side, and its origin held the mover. The origin check keeps
+  // undo / history scrubbing quiet (stepping back across a capture leaves the
+  // restored move's origin empty). Skipped when the player turned board
+  // animations off.
+  const animationsEnabled = useSettingsStore((s) => s.animationsEnabled);
+  const prevBoardRef = useRef(board);
+  const [captureFx, setCaptureFx] = useState<{ sq: Square; key: number } | null>(null);
+  useEffect(() => {
+    const prev = prevBoardRef.current;
+    prevBoardRef.current = board;
+    if (prev === board || !lastMove || lastMove.from === lastMove.to || !animationsEnabled) return;
+    const to = sqToIdx(lastMove.to);
+    const was = prev[to];
+    const now = board[to];
+    const mover = prev[sqToIdx(lastMove.from)];
+    if (was && now && mover && was.color !== now.color && mover.color === now.color) {
+      setCaptureFx({ sq: lastMove.to, key: performance.now() });
+    } else {
+      setCaptureFx(null);
+    }
+  }, [board, lastMove, animationsEnabled]);
   // Chesssweeper lookups — revealed numbers, blown craters and the local
   // player's flags, keyed by square.
   const sweeperCountBySq = useMemo(() => {
@@ -840,6 +871,9 @@ export function MergeBoard({
         borderRadius: 8,
         overflow: 'hidden',
         userSelect: 'none',
+        // One square's edge in px, so CSS marks (ring weights, chip sizes)
+        // scale with the board instead of staying a fixed pixel width.
+        ['--sq' as any]: `${squarePx}px`,
       }}
     >
       {ranksTopDown.map((r) =>
@@ -888,40 +922,47 @@ export function MergeBoard({
             // board is the "pick-up zone", so any cell (piece or empty) reads
             // as such. UI elements outside the board keep the pointer/X.
             cursor: 'var(--cursor-grab)',
+            // Drop square of a drag: a crisp ink frame on top of whatever
+            // glaze the square wears.
             boxShadow: isDragOver
-              ? 'inset 0 0 0 3px rgba(42,34,28,0.55)'
+              ? 'inset 0 0 0 3px rgba(42,34,28,0.62)'
               : undefined,
           };
 
-          let overlay: CSSProperties | null = null;
+          // Paint marks — the "Board marks" block in styles.css. Square
+          // states (last move, selection, aim, highlight) are glazes over the
+          // WHOLE square; move targets are marks inside it. `on-dark` loads
+          // more pigment so a mark doesn't sink into the blue squares, and
+          // g1-g3 rotate the baked glaze shape so the from/to pair of a move
+          // never wear the same silhouette.
+          const shade = isLight ? '' : ' on-dark';
+          const glaze = ` g${((f * 2 + r) % 3) + 1}`;
           // While the blob's direction arrows are up, the per-square target
-          // dots and the selection ring are pure noise — the arrows carry
+          // dots and the selection glaze are pure noise — the arrows carry
           // both signals. (Clicks on the entered squares still work.)
-          if (slimeArrowsActive) {
-            overlay = null;
-          } else if (isSelected) {
-            overlay = {
-              background:
-                'radial-gradient(circle, transparent 55%, rgba(42,34,28,0.5) 56%, rgba(42,34,28,0.5) 63%, transparent 64.5%)',
-            };
-          } else if (target) {
-            if (target.isMerge) {
-              overlay = {
-                background:
-                  'radial-gradient(circle, transparent 55%, rgba(79,138,74,0.65) 56%, rgba(79,138,74,0.65) 64%, transparent 65.5%)',
-              };
-            } else if (target.isCapture) {
-              overlay = {
-                background:
-                  'radial-gradient(circle, transparent 55%, rgba(178,58,53,0.6) 56%, rgba(178,58,53,0.6) 63%, transparent 64.5%)',
-              };
-            } else {
-              overlay = {
-                background:
-                  'radial-gradient(circle, rgba(42,34,28,0.4) 19%, rgba(42,34,28,0.18) 23%, transparent 25%)',
-              };
-            }
-          }
+          const showSelection = isSelected && !slimeArrowsActive;
+          const liveTarget = slimeArrowsActive ? undefined : target;
+          // Quiet move = an ink dab; capture = madder painted into the
+          // corners around the victim; special (merge, ability, purchase,
+          // castle) = a green brush ring; a quiet target that's occupied
+          // (ability on a piece) = an ink ring, since a dab would hide under
+          // the sprite.
+          const targetMark = !liveTarget
+            ? null
+            : liveTarget.isMerge
+            ? 'special'
+            : liveTarget.isCapture
+            ? 'capture'
+            : piece
+            ? 'ring'
+            : 'dot';
+          // The square the player is about to commit to: a legal target
+          // under the cursor while a piece is in hand (hover after a click
+          // selection, or under a dragged piece), or the hovered square of a
+          // spawn / purchase preview.
+          const isAim = (!!liveTarget && (drag ? isDragOver : hoverSq === sq && !!selectedSquare))
+            || (!!ghostSpawn && hoverSq === sq);
+          const isCheck = checkSet.has(sq);
 
           return (
             <div
@@ -940,28 +981,10 @@ export function MergeBoard({
               onDrop={(e) => handleDrop(e, sq)}
               style={style}
             >
-              {isLastMove && (
-                <div
-                  className="square-wash"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'rgba(212,165,42,0.42)',
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
-              {isHighlighted && (
-                <div
-                  className="square-wash"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: HIGHLIGHT_COLOR,
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
+              {isLastMove && <div className={`sq-wash last${glaze}${shade}`} aria-hidden />}
+              {showSelection && <div className={`sq-wash sel${glaze}${shade}`} aria-hidden />}
+              {isAim && <div className={`sq-wash aim${glaze}${shade}`} aria-hidden />}
+              {isHighlighted && <div className={`sq-wash hl${glaze}${shade}`} aria-hidden />}
               {craterSet.has(sq) && <div className="sweeper-crater" aria-hidden />}
               {(() => {
                 // Flags and numbers share one slot behind the pieces. The
@@ -974,9 +997,6 @@ export function MergeBoard({
                 const flagged = flagSet.has(sq);
                 const count = sweeperCountBySq.get(sq);
                 if (!flagged && (count == null || craterSet.has(sq))) return null;
-                // Dark squares (and the darker mine band especially) need a
-                // stronger halo, and the near-black "0" has to flip light.
-                const shade = isLight ? '' : ' on-dark';
                 if (flagged) {
                   return (
                     <div
@@ -988,13 +1008,15 @@ export function MergeBoard({
                     </div>
                   );
                 }
+                // The digit sits on a scrap of paper (.sweeper-count-chip) so
+                // it reads the same on light, dark and mine-band squares.
                 return (
                   <div
                     className={`sweeper-count n${count}${shade}`}
-                    style={{ fontSize: 0.3 * squarePx }}
+                    style={{ fontSize: 0.27 * squarePx }}
                     aria-hidden
                   >
-                    {count}
+                    <span className="sweeper-count-chip">{count}</span>
                   </div>
                 );
               })()}
@@ -1025,14 +1047,14 @@ export function MergeBoard({
                   />
                 );
               })()}
-              {overlay && (
+              {captureFx?.sq === sq && (
+                <div key={captureFx.key} className="capture-splash" aria-hidden />
+              )}
+              {isCheck && <div className={`check-splash${shade}`} aria-hidden />}
+              {targetMark && (
                 <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    pointerEvents: 'none',
-                    ...overlay,
-                  }}
+                  className={`move-mark ${targetMark}${glaze}${shade}${isAim ? ' aim' : ''}`}
+                  aria-hidden
                 />
               )}
               {(secretPickedSet.has(sq) || secretPickSet.has(sq)) && (
@@ -1424,14 +1446,12 @@ export function MergeBoard({
                         <span style={{ position: 'absolute', left: -tick, width: tick, height: 2, background: ringColor }} />
                         <span style={{ position: 'absolute', right: -tick, width: tick, height: 2, background: ringColor }} />
                       </div>
+                      {/* Countdown — a number read as data (mono), set in
+                          ink with a paper outline (.missile-count) so it
+                          reads over a dark piece as well as a light one. */}
                       <span
-                        style={{
-                          color: '#2a221c',
-                          fontFamily: 'var(--font-display)',
-                          fontWeight: 800,
-                          fontSize: Math.max(12, size * 0.38),
-                          lineHeight: 1,
-                        }}
+                        className="missile-count"
+                        style={{ fontSize: Math.max(12, size * 0.38) }}
                       >
                         {m.pliesLeft}
                       </span>
@@ -1757,6 +1777,7 @@ export function MergeBoard({
                 return (
                   <div
                     aria-hidden
+                    className="ghost-spawn"
                     style={{
                       position: 'absolute',
                       inset: 0,
@@ -1764,7 +1785,6 @@ export function MergeBoard({
                       alignItems: 'center',
                       justifyContent: 'center',
                       pointerEvents: 'none',
-                      opacity: 0.5,
                       zIndex: 4,
                     }}
                   >
@@ -2937,7 +2957,7 @@ function PieceSprite({
   onPointerUp: (e: ReactPointerEvent<HTMLDivElement>) => void;
   onPointerCancel: (e: ReactPointerEvent<HTMLDivElement>) => void;
   // True while a pointer drag of this piece is in flight — the floating
-  // sprite at the cursor takes over so this static one stays out of view.
+  // sprite at the cursor takes over; this one fades to a ghost.
   hidden?: boolean;
   glowColor?: string;
   slideFrom?: { dx: number; dy: number };
@@ -3050,7 +3070,9 @@ function PieceSprite({
         touchAction: 'none',
         zIndex: 1,
         filter: juggernautLeap ? undefined : glowFilter,
-        visibility: hidden ? 'hidden' : undefined,
+        // The drag source keeps a faint ghost of the piece, so the square
+        // it's leaving stays legible while the floater is under the cursor.
+        opacity: hidden ? 0.3 : undefined,
         ...slideStyle,
       }}
     >
