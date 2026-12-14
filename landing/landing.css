@@ -219,6 +219,7 @@ a {
 
 .eyebrow {
   margin: 0 0 1.15rem;
+  text-wrap: balance;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 500;
@@ -458,6 +459,7 @@ a {
 }
 .news h3 {
   margin: 0.7rem 0 0.45rem;
+  text-wrap: balance;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.3rem;
@@ -467,6 +469,7 @@ a {
   margin: 0;
   color: var(--muted);
   font-size: 0.92rem;
+  text-wrap: pretty;
   /* Full-width cards would otherwise run the body copy to ~120 characters. */
   max-width: 46rem;
 }
@@ -565,9 +568,18 @@ a {
   }
 }
 @media (max-width: 560px) {
+  .hero {
+    padding-top: 1.4rem;
+    gap: 1.6rem;
+  }
+  /* Smaller motif on a phone so the call to action is on the first screen. */
+  .hero-board {
+    width: min(20rem, 56vw, 34svh);
+  }
   .cta-row {
     flex-direction: column;
     align-items: stretch;
+    margin-top: 1.6rem;
   }
   .btn-primary {
     justify-content: center;
@@ -575,6 +587,40 @@ a {
   .news-latest {
     padding: 1.4rem 1.3rem;
   }
+  .news {
+    padding: 1.1rem 1.1rem 1.2rem;
+  }
+  /* Micro-type sized for a desktop measure: lift it to a readable size. */
+  .eyebrow { font-size: 0.8rem; letter-spacing: 0.18em; }
+  .section-sub, .news time, .footer { font-size: 0.8rem; }
+  .tag { font-size: 0.8rem; letter-spacing: 0.1em; }
+  /* The changelog is a long column on a phone: the lead story stays whole,
+     older entries keep their headline and the first few lines. */
+  .news:not(.news-latest) p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+}
+/* A phone on its side: the single-column hero put the decorative board on
+   the whole first screen and the button below the fold. Keep the copy and a
+   smaller board side by side instead. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+    padding-top: 1.2rem;
+    gap: 2rem;
+  }
+  .hero-board {
+    order: 0;
+    justify-self: center;
+    width: min(15rem, 55vh);
+  }
+  .hero-title { font-size: clamp(2.6rem, 15vh, 4.2rem); }
+  .hero-tagline { margin-top: 0.9rem; }
+  .cta-row { margin-top: 1.2rem; }
 }
 
 /* ── Sketchbook overrides (mirrors the block at the end of src/styles.css) ──
