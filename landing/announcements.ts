@@ -33,6 +33,18 @@ export const GRID_COUNT = 5;
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    date: '2026-12-14',
+    kind: 'new',
+    title: 'Party mode: chess for the whole group',
+    body: 'Open a party room, share the code, and split into teams for Bughouse, Mind in Hand (one names the piece, one moves it) or Voting Chess, where the team plays whichever move gets the most votes. Voice chat included.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'update',
+    title: 'Faster loads, clearer board',
+    body: 'The app loads about 40% less code up front and runs lighter during games. Last-move paint now fills the whole square, and selection, captures, check and move hints are easier to read at a glance.',
+  },
+  {
     date: '2026-10-28',
     kind: 'update',
     title: 'Every effect, hand-drawn',

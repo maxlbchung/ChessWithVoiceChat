@@ -10,7 +10,7 @@ import { ROUTE_PAGES } from './pages/routePages';
 // (routePages.ts; the eight game pages behind GameRoute are in gamePages.ts).
 // Layout wraps the <Outlet> in <Suspense> and preloads a page's chunk on nav
 // intent (hover / focus / touch), so a click rarely has to wait for it.
-const { Join, Sandbox, Review, Profile, Settings } = ROUTE_PAGES;
+const { Join, Sandbox, Review, Profile, Settings, Party } = ROUTE_PAGES;
 
 // Opened straight onto a lazy route (a shared join link, a bookmarked
 // sandbox)? Start that chunk now, while React is still booting, rather than
@@ -23,6 +23,7 @@ const { Join, Sandbox, Review, Profile, Settings } = ROUTE_PAGES;
     path.startsWith('/review') ? Review :
     path.startsWith('/profile') ? Profile :
     path.startsWith('/settings') ? Settings :
+    path.startsWith('/party') ? Party :
     null;
   direct?.preload();
 }
@@ -57,6 +58,7 @@ export const router = createHashRouter([
       { path: 'play/:gameId', element: <GameRoute /> },
       { path: 'join/:hostPeerId', element: <Join /> },
       { path: 'sandbox', element: <Sandbox /> },
+      { path: 'party', element: <Party /> },
       { path: 'review', element: <Review /> },
       { path: 'profile', element: <Profile /> },
       { path: 'settings', element: <Settings /> },

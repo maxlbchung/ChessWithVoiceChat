@@ -80,6 +80,13 @@ export function Layout() {
             Sandbox
           </Link>
           <Link
+            to="/party"
+            {...preloadOnIntent(ROUTE_PAGES.Party)}
+            className={location.pathname.startsWith('/party') ? 'active' : ''}
+          >
+            Party
+          </Link>
+          <Link
             to="/review"
             {...preloadOnIntent(ROUTE_PAGES.Review)}
             className={location.pathname.startsWith('/review') ? 'active' : ''}

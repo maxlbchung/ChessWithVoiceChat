@@ -9,4 +9,5 @@ export const ROUTE_PAGES = {
   Review: lazyPage(() => import('./Review').then((m) => m.Review)),
   Profile: lazyPage(() => import('./Profile').then((m) => m.Profile)),
   Settings: lazyPage(() => import('./Settings').then((m) => m.Settings)),
+  Party: lazyPage(() => import('./Party').then((m) => m.Party)),
 };
