@@ -41,9 +41,24 @@ Hash router, single `Layout` parent: `/` → Home (lobby + free play for all var
 `import.meta.env.DEV` so `react-dom/server` never ships to prod).
 
 There is no route per variant. `GameRoute` reads the lobby handoff's `timeControlId`
-and dispatches on its prefix (`merge-*`, `two-*`, `cash-*`, `hero-*`, `sweeper-*`,
-`setup-*`, `secret-*`, else normal). Time-control ids encode variant × control;
-3 controls per variant, 24 total, in `TIME_CONTROLS` (`src/lib/timeControls.ts`).
+and dispatches on its variant (`getTimeControl(id).variant`; no handoff → normal).
+Time-control ids encode variant × control; 3 controls per variant, 24 total, in
+`TIME_CONTROLS` (`src/lib/timeControls.ts`).
+
+**Code splitting.** Only Home (+ Layout, GameRoute) is in the entry chunk. Join,
+Sandbox, Review, Profile and Settings (`src/pages/routePages.ts`) and the eight game
+pages (`src/pages/gamePages.ts`) are separate chunks built with `lazyPage()`
+(`src/lib/lazyPage.ts`): a `React.lazy` that renders synchronously once `preload()`
+has resolved, and reloads once if a chunk 404s after a deploy. Layout wraps the
+`<Outlet>` in `<Suspense>` and preloads nav targets on hover/focus; `router.tsx`
+starts a lazy route's chunk at boot on direct entry. **Hand-off contract:** game
+pages take over a live `PeerSession`, and messages that arrive before their
+`setEvents()` are dropped, so the lobby must not navigate to `/play/` before the
+page is loaded — Home calls `preloadGamePage(tcId)` when search/hosting starts and
+awaits it before `navigate()`; Join `preloadAllGamePages()` before connecting (it
+only learns the variant from `lobby-confirm`). Keep that if you add a new entry
+into a game. `vite.config.ts` `manualChunks` puts vendors in long-lived chunks
+(`react` incl. router + zustand, `chess`, `peerjs` — the last one lazy).
 
 The site has two HTML entries (`vite.config.ts` rollup inputs): root `index.html` is a
 static marketing landing (styles in `landing/landing.css`), `app/index.html` is the real
@@ -124,7 +139,19 @@ Adding a hero: see `.claude/skills/add-hero`.
   TURN creds minted by the Worker (`action: 'turn'`), falling back to
   `VITE_TURN_URL/USER/PASS`, then STUN-only.
 - **Voice**: `src/lib/voice.ts` (getUserMedia helpers) + `voiceMeter.ts`
-  (`useVolume(stream)` hook).
+  (`useVolume(stream)` hook). Game pages pass the streams to `PlayerCard`
+  (`volumeStream`), which meters them itself so a ~30 Hz meter update re-renders
+  only the card, not the page.
+- PeerJS (+ webrtc-adapter/sdp, ~90 KB) is never on the first-paint path: Home and
+  Join `import('../lib/peer')` when a player goes online (in parallel with the TURN
+  fetch); everything else imports `type PeerSession` only. Keep it that way.
+- **Clocks**: every online page drives its two clocks through `startClockLoop()`
+  (`src/lib/clockLoop.ts`): rAF-measured, charged per frame to the side on move,
+  but committed to state at most every 100 ms (the display's finest unit) instead
+  of per frame — each commit re-renders the whole page. Read a clock between
+  commits with `liveClockMs()` (outgoing move stamps), and call
+  `discardPendingClock()` before overwriting one (per-move reset, adopting the
+  opponent's reported clocks).
 
 ## State & persistence
 
@@ -190,8 +217,10 @@ record → export → replay → snapshot → scene → canvas → WebM:
   **mirrors the app's tokens** — change one, change both.
 - **Design system ("Sketchbook")** — a light watercolor + line-art look: cold-press
   paper ground, sepia-ink structure, transparent watercolor washes for color.
-  **One type family, three roles**: Shantell Sans (variable, loaded via Google Fonts
-  `<link>` in *both* HTML entries) backs `--font-display`, `--font-body` and
+  **One type family, three roles**: Shantell Sans (variable, **self-hosted** in
+  `src/fonts/` — Google's own unicode-range subsets + OFL, `@font-face` in
+  `src/fonts/fonts.css`, imported by `main.tsx` and `landing.css`; both HTML entries
+  `<link rel="preload">` the Latin subset) backs `--font-display`, `--font-body` and
   `--font-mono`, so the faces read as one hand. Keep using the right token anyway —
   the roles differ by variation axes and each token has its own offline fallback:
   - `--font-display` — page titles, section heads, outcome announcements, avatar
@@ -301,5 +330,15 @@ record → export → replay → snapshot → scene → canvas → WebM:
   (`worker/wrangler.toml`, D1 binding).
 - `.github/workflows/deploy.yml` additionally auto-deploys to **GitHub Pages** on push
   to main (build with `GITHUB_PAGES=true`, which flips Vite's `base`).
+- `public/_headers` marks `/assets/*` (content-hashed) `immutable` for a year on
+  Cloudflare Pages; HTML keeps the revalidating default. `public/_routes.json` keeps
+  static assets from invoking `functions/_middleware.ts` (the pages.dev redirect).
+  The `landing-prefetch-app` plugin makes the landing page prefetch the app's
+  entry chunks + CSS after its own `load` (idle), so "Start playing" is cached.
+- Measuring: `scripts/perf-load.mjs` (cold loads per route, CPU/network throttled,
+  against `npm run preview -- --port <p>`), `scripts/perf-landing-to-app.mjs`, and
+  `scripts/verify-online.mjs` / `verify-friend.mjs` (two-client games via the dev
+  matchmaker + a local broker: `npx peerjs --port 9100 --host 127.0.0.1`, build with
+  `VITE_PEER_HOST=127.0.0.1 VITE_PEER_PORT=9100 VITE_MATCHMAKE_URL=/api/matchmake`).
 - Two wrangler configs: root `wrangler.toml` (Pages) vs `worker/wrangler.toml`
   (Worker). D1 setup steps are in README.
