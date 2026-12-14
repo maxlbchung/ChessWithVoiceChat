@@ -1098,6 +1098,7 @@ export function SecretGame() {
             secretPickSquares={inPick ? pickCandidates : undefined}
             secretPickedSquares={inPick && myPick ? [myPick] : undefined}
             emojiBubble={emojiBubble}
+            checkSquares={atPresent && inCheck && game ? kingSquaresForBoard(displayBoard, game.turn) : null}
           />
           {pendingPromo && game && (
             <PromotionPicker

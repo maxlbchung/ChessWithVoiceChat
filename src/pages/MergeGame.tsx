@@ -870,6 +870,7 @@ export function MergeGame() {
             popKey={popAnim?.key}
             mergeAnim={mergeAnim}
             emojiBubble={emojiBubble}
+            checkSquares={atPresent && inCheck ? kingSquaresForBoard(viewedState.board, game.turn) : null}
           />
           {pendingPromo && (
             <PromotionPicker

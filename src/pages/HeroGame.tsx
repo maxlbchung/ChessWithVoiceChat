@@ -1904,6 +1904,7 @@ export function HeroGame() {
             hollowPurples={hollowPurpleOverlays}
             hollowPurpleSlideKey={viewedState?.ply}
             emojiBubble={emojiBubble}
+            checkSquares={atPresent && inCheck && game ? kingSquaresForBoard(boardForRender, game.turn) : null}
           />
           {pendingPromo && game && (
             <PromotionPicker

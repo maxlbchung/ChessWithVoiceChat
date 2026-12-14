@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { kingSquaresForBoard } from '../lib/inGameEmojis';
 import type { DragEvent as ReactDragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chess } from 'chess.js';
@@ -3031,6 +3032,7 @@ export function Home() {
                   popKey={popAnim?.key}
                   mergeAnim={mergeAnim}
                   clearAnnotationsKey={freeAnnotationsClearKey}
+                  checkSquares={previewChess.isCheck() ? kingSquaresForBoard(freeDisplayBoard, previewChess.turn()) : null}
                 />
               ) : freeVariant === 'sweeper' ? (
                 <MergeBoard

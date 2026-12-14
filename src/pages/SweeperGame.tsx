@@ -953,6 +953,7 @@ export function SweeperGame() {
             sweeperFlags={flags}
             sweeperZone
             emojiBubble={emojiBubble}
+            checkSquares={atPresent && inCheck ? kingSquaresForBoard(viewedState.board, game.turn) : null}
           />
           {pendingPromo && (
             <PromotionPicker

@@ -995,6 +995,7 @@ export function Game() {
             popSquares={popAnim?.squares}
             popKey={popAnim?.key}
             emojiBubble={emojiBubble}
+            checkSquares={viewedChess.isCheck() ? kingSquaresForBoard(displayBoard, viewedChess.turn()) : null}
           />
           {pendingPromo && (
             <PromotionPicker

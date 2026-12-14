@@ -842,6 +842,7 @@ export function TwoGame() {
             popSquares={popAnim?.squares}
             popKey={popAnim?.key}
             emojiBubble={emojiBubble}
+            checkSquares={atPresent && inCheck ? kingSquaresForBoard(boardForRender, game.turn) : null}
           />
           {pendingPromo && (
             <PromotionPicker

@@ -875,6 +875,7 @@ export function CashGame() {
             popSquares={popAnim?.squares}
             popKey={popAnim?.key}
             emojiBubble={emojiBubble}
+            checkSquares={atPresent && inCheck ? kingSquaresForBoard(boardForRender, game.turn) : null}
           />
           {partnerReady && !gameStarted && movesCountRef.current === 0 && (
             <StartOverlay

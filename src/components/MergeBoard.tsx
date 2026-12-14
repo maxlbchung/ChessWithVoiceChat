@@ -1050,6 +1050,7 @@ export function MergeBoard({
               {captureFx?.sq === sq && (
                 <div key={captureFx.key} className="capture-splash" aria-hidden />
               )}
+              {isCheck && <div className={`sq-wash chk${glaze}${shade}`} aria-hidden />}
               {isCheck && <div className={`check-splash${shade}`} aria-hidden />}
               {targetMark && (
                 <div

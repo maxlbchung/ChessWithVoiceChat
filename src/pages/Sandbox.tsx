@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Square } from '../lib/mergeChess';
 import type { DragEvent as ReactDragEvent } from 'react';
 import { Chess } from 'chess.js';
 import { HOLLOW_PURPLE_DRIFT_MS, MergeBoard } from '../components/MergeBoard';
@@ -736,6 +737,21 @@ export function Sandbox() {
   const { animationsEnabled } = useSettingsStore();
 
   const current = history[viewPly] ?? history[0];
+
+  // Kings currently in check, for MergeBoard's red check splash. Uses the
+  // same per-variant `inCheck` helper as the check SFX below.
+  const checkSquares = useMemo(() => {
+    const tiers = { w: jugTierW, b: jugTierB };
+    const out: Square[] = [];
+    for (const c of ['w', 'b'] as const) {
+      if (!inCheck(variant, current.board, c, current.heroW, current.heroB, tiers)) continue;
+      for (let i = 0; i < 64; i++) {
+        const p = current.board[i];
+        if (p && p.color === c && p.letter.toUpperCase() === 'K') out.push(heroIdxToSq(i) as Square);
+      }
+    }
+    return out;
+  }, [variant, current, jugTierW, jugTierB]);
 
   // When variant changes, rebuild history from the variant's initial position.
   // SFX for the change is fired from the <select>'s onChange instead — putting
@@ -2432,6 +2448,7 @@ export function Sandbox() {
           >
             <MergeBoard
               board={current.board}
+              checkSquares={checkSquares}
               orientation={orientation}
               selectedSquare={
                 abilityArmed && goofballFrom != null ? heroIdxToSq(goofballFrom)

@@ -1229,6 +1229,7 @@ export function SetupGame() {
             popSquares={popAnim?.squares}
             popKey={popAnim?.key}
             emojiBubble={emojiBubble}
+            checkSquares={atPresent && inCheck && game ? kingSquaresForBoard(displayBoard, game.turn) : null}
           />
           {pendingPromo && game && (
             <PromotionPicker
