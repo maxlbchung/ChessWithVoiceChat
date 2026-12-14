@@ -44,7 +44,7 @@
   /* Type: one hand-lettered family (Shantell Sans) in three roles, so the
      faces read as one hand. Display turns the informality/bounce axes up
      (Sketchbook overrides, end of file); UI body is tamer; data relies on the
-     global tabular-nums. Loaded in app/index.html; the local stacks below are
+     global tabular-nums. Self-hosted in src/fonts/ (preloaded from app/index.html); the local stacks below are
      the offline fallback. */
   --font-display: "Shantell Sans", "Segoe Print", "Comic Sans MS", cursive;
   --font-body: "Shantell Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system,
