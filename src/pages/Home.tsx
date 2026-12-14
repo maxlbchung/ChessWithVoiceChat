@@ -119,9 +119,10 @@ const ACTIVITY_WINDOWS: Record<string, number> = Object.fromEntries(
 );
 import { useIdentityStore } from '../store/identityStore';
 import { Matchmaker, fetchQueueStats } from '../lib/matchmaking';
-import { PeerSession, makePeerId } from '../lib/peer';
+import type { PeerSession } from '../lib/peer';
 import { getIceServers } from '../lib/iceConfig';
 import { setLobbyHandoff } from '../store/lobbyHandoff';
+import { preloadGamePage } from './gamePages';
 import * as sfx from '../lib/sfx';
 
 // Setup Chess ('setup') and Secret Queen ('secret') play here with their
@@ -2559,13 +2560,20 @@ export function Home() {
     let handedOff = false;
     const matcher = new Matchmaker();
     let session: PeerSession | null = null;
+    // The game page's chunk downloads while we wait for an opponent.
+    const gamePageReady = preloadGamePage(selected.id);
 
-    const myPeerId = makePeerId();
     setStatusMsg(`Looking for ${selected.label}…`);
 
     (async () => {
-      const iceServers = await getIceServers();
+      // PeerJS (+ its WebRTC shims) is only needed once you go online, so it
+      // loads here, alongside the TURN credential fetch, not on first paint.
+      const [iceServers, { PeerSession, makePeerId }] = await Promise.all([
+        getIceServers(),
+        import('../lib/peer'),
+      ]);
       if (cancelled) return;
+      const myPeerId = makePeerId();
       session = new PeerSession(myPeerId, {
         onOpen: async () => {
           if (cancelled) return;
@@ -2581,6 +2589,10 @@ export function Home() {
             setStatusMsg('Search cancelled.');
             return;
           }
+          // Normally long done by now; awaiting keeps the hand-off below as
+          // prompt as it was before the page was split out.
+          await gamePageReady;
+          if (cancelled) return;
           handedOff = true;
           setLobbyHandoff({
             gameId: result.gameId,
@@ -2621,14 +2633,20 @@ export function Home() {
     let handedOff = false;
     let joinerPeerId: string | null = null;
     let session: PeerSession | null = null;
-    const myPeerId = makePeerId();
+    // Fetched while the share link waits for a friend (see quickplay above).
+    const gamePageReady = preloadGamePage(selected.id);
 
     setShareUrl('');
     setStatusMsg('Creating lobby…');
 
     (async () => {
-      const iceServers = await getIceServers();
+      const [iceServers, { PeerSession, makePeerId }] = await Promise.all([
+        getIceServers(),
+        import('../lib/peer'),
+        gamePageReady,
+      ]);
       if (cancelled) return;
+      const myPeerId = makePeerId();
       session = new PeerSession(myPeerId, {
         onOpen: (id) => {
           if (cancelled) return;

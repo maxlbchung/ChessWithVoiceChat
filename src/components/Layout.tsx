@@ -1,9 +1,29 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useIdentityStore } from '../store/identityStore';
 import { APP_VERSION } from '../lib/version';
 import * as sfx from '../lib/sfx';
 import { paintWashes } from '../lib/watercolor';
+import { ROUTE_PAGES } from '../pages/routePages';
+
+// Nav links start fetching their page's chunk on intent (pointer over / keyboard
+// focus), which on desktop usually finishes before the click lands.
+const preloadOnIntent = (page: { preload: () => Promise<void> }) => {
+  const preload = () => { page.preload(); };
+  return { onPointerEnter: preload, onFocus: preload };
+};
+
+// Suspense fallback for a lazily-loaded page. Most chunk fetches finish well
+// inside the delay, so the common case is a brief blank instead of a flash of
+// "Loading…" before the page's own reveal animation.
+function RouteFallback() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShow(true), 250);
+    return () => clearTimeout(t);
+  }, []);
+  return show ? <div className="page-narrow muted">Loading…</div> : null;
+}
 
 export function Layout() {
   const { identity, rating, avatar, loaded, load } = useIdentityStore();
@@ -54,12 +74,14 @@ export function Layout() {
           </Link>
           <Link
             to="/sandbox"
+            {...preloadOnIntent(ROUTE_PAGES.Sandbox)}
             className={location.pathname.startsWith('/sandbox') ? 'active' : ''}
           >
             Sandbox
           </Link>
           <Link
             to="/review"
+            {...preloadOnIntent(ROUTE_PAGES.Review)}
             className={location.pathname.startsWith('/review') ? 'active' : ''}
           >
             Review
@@ -74,12 +96,14 @@ export function Layout() {
           )}
           <Link
             to="/profile"
+            {...preloadOnIntent(ROUTE_PAGES.Profile)}
             className={location.pathname.startsWith('/profile') ? 'active' : ''}
           >
             Profile
           </Link>
           <Link
             to="/settings"
+            {...preloadOnIntent(ROUTE_PAGES.Settings)}
             className={location.pathname.startsWith('/settings') ? 'active' : ''}
           >
             Settings
@@ -104,7 +128,9 @@ export function Layout() {
         </div>
       </header>
       <main className="main">
-        <Outlet />
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
       <footer className="footer">
         <span>P2P • signed moves • no central server for play</span>

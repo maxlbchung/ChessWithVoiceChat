@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useIdentityStore } from '../store/identityStore';
-import { PeerSession, makePeerId } from '../lib/peer';
+import type { PeerSession } from '../lib/peer';
 import { getIceServers } from '../lib/iceConfig';
 import { setLobbyHandoff } from '../store/lobbyHandoff';
 import { getTimeControl } from '../lib/timeControls';
+import { preloadAllGamePages } from './gamePages';
 
 export function Join() {
   const { hostPeerId } = useParams<{ hostPeerId: string }>();
@@ -23,11 +24,19 @@ export function Join() {
     let cancelled = false;
     let handedOff = false;
     let session: PeerSession | null = null;
-    const myPeerId = makePeerId();
 
     (async () => {
-      const iceServers = await getIceServers();
+      // The variant is only known once the host's lobby-confirm arrives, and
+      // the host starts its game page right after sending it — so every game
+      // page is fetched now, alongside the TURN credentials and PeerJS, and
+      // the hand-off below stays synchronous.
+      const [iceServers, { PeerSession, makePeerId }] = await Promise.all([
+        getIceServers(),
+        import('../lib/peer'),
+        preloadAllGamePages(),
+      ]);
       if (cancelled) return;
+      const myPeerId = makePeerId();
       session = new PeerSession(myPeerId, {
         onOpen: () => {
           if (cancelled) return;

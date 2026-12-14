@@ -241,6 +241,25 @@ export default defineConfig({
         landing: here('index.html'),
         app: here('app/index.html'),
       },
+      output: {
+        // Third-party code changes far less often than ours, so it gets its own
+        // long-lived chunks: a deploy that only touches app code leaves these
+        // hashes (and returning visitors' cached copies) intact.
+        //  - react: React + router + zustand — needed on every first paint.
+        //    NOT react-dom/server: only the Sandbox PNG export rasterizes
+        //    pieces with it (pieceSprites.ts), so it stays in that lazy chunk.
+        //  - chess: chess.js — Home's free play, Sandbox and most engines.
+        //  - peerjs: PeerJS + WebRTC shims — dynamically imported only when a
+        //    player goes online, so it stays off the initial load.
+        manualChunks(id) {
+          if (!id.includes('/node_modules/')) return undefined;
+          if (/react-dom[/-]server/.test(id)) return undefined;
+          if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run\/router|zustand|use-sync-external-store)\//.test(id)) return 'react';
+          if (id.includes('/node_modules/chess.js/')) return 'chess';
+          if (/\/node_modules\/(peerjs|peerjs-js-binarypack|webrtc-adapter|sdp|eventemitter3)\//.test(id)) return 'peerjs';
+          return undefined;
+        },
+      },
     },
   },
 });
