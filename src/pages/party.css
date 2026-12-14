@@ -1,0 +1,721 @@
+/* ── Party page (/party) ─────────────────────────────────────────────────
+   Bughouse, Mind in Hand and Voting Chess. Builds on the Sketchbook tokens
+   in src/styles.css (--rule / --plate / --sketch-radius-sm, the three font
+   roles, --wash-* / --paper with cheap fallbacks). Teams carry their own
+   pigment through --team: Indigo is the --accent wash, Sienna the --brass. */
+
+.team-a { --team: var(--accent); --team-strong: var(--accent-strong); --team-soft: rgba(63, 110, 154, 0.14); }
+.team-b { --team: var(--brass); --team-strong: #8a4f1f; --team-soft: rgba(168, 100, 42, 0.14); }
+
+.party-spacer { flex: 1; }
+
+/* Panels: a sheet of the same paper as the app's plates. */
+.party-panel {
+  background-color: var(--glass-soft);
+  background-image: var(--wash-panel, none), var(--paper, none);
+  background-size: 360px 360px, 480px 480px;
+  border: 1px solid var(--rule);
+  border-radius: var(--sketch-radius-sm);
+  box-shadow: var(--plate);
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.party-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.party-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.party-hint {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.party-hint.mine {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* ── Entry ── */
+.party-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+.party-entry-card { gap: 0.75rem; padding: 1.2rem 1.35rem; }
+.party-entry-card .primary-btn { align-self: flex-start; }
+.party-join-form { display: flex; gap: 0.6rem; }
+.party-code-input {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  max-width: 14rem;
+}
+.party-code-inline {
+  font-family: var(--font-mono);
+  letter-spacing: 0.16em;
+  color: var(--accent-strong);
+}
+.party-entry-status .play-row { margin-top: 0.4rem; }
+
+/* ── Mode cards ── */
+.party-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.party-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  padding: 0.85rem 0.95rem 0.95rem;
+  background-color: rgba(255, 252, 245, 0.45);
+  background-image: var(--wash-secondary-1, none);
+  background-position: center;
+  background-size: calc(100% - 5px) calc(100% - 5px);
+  background-repeat: no-repeat;
+  border: 1px solid var(--border);
+  border-radius: var(--sketch-radius-sm);
+  cursor: var(--cursor-pointer);
+  transition: border-color 140ms, filter 140ms, transform 90ms;
+}
+.party-mode-card:nth-child(3n+2) { background-image: var(--wash-secondary-2, none); }
+.party-mode-card:nth-child(3n) { background-image: var(--wash-secondary-3, none); }
+.party-mode-card:hover:not(:disabled):not(.static) {
+  border-color: var(--border-strong);
+  filter: saturate(1.4);
+  transform: translateY(-1px);
+}
+/* Selected: the ring swatch is sized for buttons and would swamp a card's
+   text, so the card gets an indigo ink border and a pencil plate instead. */
+.party-mode-card.selected {
+  background-color: rgba(255, 252, 245, 0.82);
+  background-image: none;
+  border: 2px solid var(--accent-strong);
+  box-shadow: 3px 4px 0 -1px rgba(44, 85, 125, 0.35);
+}
+.party-mode-card:disabled { opacity: 0.45; cursor: var(--cursor-default); }
+.party-mode-card.static { cursor: var(--cursor-default); background-color: var(--glass-soft); }
+.party-mode-name {
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
+  font-weight: 700;
+  font-size: 1.12rem;
+}
+.party-mode-card.selected .party-mode-name { color: var(--accent-strong); }
+.party-mode-meta {
+  font-size: 0.68rem;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.party-mode-blurb { font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+
+/* ── Lobby ── */
+.party-lobby-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  gap: 1.3rem;
+  align-items: start;
+}
+.party-lobby-main, .party-lobby-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  min-width: 0;
+}
+.party-invite {
+  flex-direction: row;
+  align-items: center;
+  gap: 1.4rem;
+}
+.party-invite-code { display: flex; flex-direction: column; gap: 0.15rem; }
+.party-code {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--accent-strong);
+  line-height: 1.1;
+}
+.party-invite-link { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.party-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.6rem;
+  padding-top: 0.2rem;
+}
+.party-setting { display: flex; flex-direction: column; gap: 0.35rem; }
+.party-seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.party-seg .secondary-btn {
+  padding: 0.42rem 0.8rem;
+  font-size: 0.82rem;
+}
+.party-seg .secondary-btn:disabled { opacity: 0.35; }
+
+.party-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.05rem;
+}
+.party-team {
+  border-top: 3px solid var(--team);
+}
+.party-team-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+.party-team-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--team-strong);
+}
+.party-team-swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+  background: var(--team);
+  opacity: 0.85;
+  box-shadow: 1px 1.5px 0 rgba(52, 42, 34, 0.25);
+}
+.party-seat { display: flex; flex-direction: column; gap: 0.3rem; }
+.party-seat-title { color: var(--team-strong); opacity: 0.85; }
+.party-seat-empty {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 3.3rem;
+  padding: 0.5rem 0.85rem;
+  color: var(--muted);
+  background: rgba(255, 252, 245, 0.28);
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--sketch-radius-sm);
+  cursor: var(--cursor-pointer);
+  transition: background 130ms, border-color 130ms;
+}
+.party-seat-empty:hover { background: var(--team-soft); border-color: var(--team); }
+.party-seat-cta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--team-strong);
+}
+.party-team-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.party-join-team { align-self: flex-start; padding: 0.45rem 0.9rem; font-size: 0.84rem; margin-top: 0.2rem; }
+.party-start-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.party-roster-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.party-roster-ctl {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-left: 2.4rem;
+}
+.party-roster-ctl .custom-select-wrap { flex: 0 1 12rem; min-width: 0; }
+.free-play-select.party-seat-select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.28rem 1.5rem 0.28rem 0.55rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Player chip ── */
+.party-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  background: rgba(255, 252, 245, 0.5);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--team, var(--rule-strong));
+  border-radius: var(--sketch-radius-sm);
+  min-width: 0;
+}
+.party-chip.compact { padding: 0.3rem 0.5rem; gap: 0.5rem; }
+.party-chip.is-me { background: rgba(255, 252, 245, 0.82); }
+.party-chip.offline { opacity: 0.55; }
+.party-chip-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.party-chip-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.party-chip.compact .party-chip-name { font-size: 0.84rem; }
+.party-chip-sub { font-size: 0.72rem; color: var(--muted); }
+.party-chip-sub .mono, .party-chip-sub { font-family: var(--font-mono); }
+.party-you { font-weight: 400; color: var(--muted); font-size: 0.85em; }
+.party-host-tag {
+  margin-left: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--brass);
+  border: 1px solid rgba(168, 100, 42, 0.45);
+  border-radius: 2px;
+  padding: 0 0.3rem;
+  vertical-align: 0.12em;
+}
+.party-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--team-soft, var(--accent-soft));
+  border: 1px solid var(--rule);
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
+  font-weight: 700;
+  color: var(--team-strong, var(--accent-strong));
+}
+.party-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.party-avatar.empty { width: 30px; height: 30px; border-style: dashed; background: transparent; }
+.party-voice-mark {
+  display: inline-flex;
+  color: var(--good);
+  transform: scale(calc(1 + var(--vol, 0) * 0.35));
+  transition: transform 80ms;
+}
+.party-voice-mark.muted { color: var(--bad); opacity: 0.7; }
+.party-voice-mark.speaking { filter: saturate(1.6); }
+
+/* ── Voice + chat ── */
+.party-voice .voice-btn.primary { flex: none; }
+.party-voice-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.party-voice-row .voice-btn { padding: 0.42rem 0.6rem; font-size: 0.78rem; }
+.party-chat .chat-log { max-height: 13rem; min-height: 4rem; }
+.party-game .party-chat .chat-log { max-height: 10rem; }
+.chat-msg.party-sys {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--brass);
+}
+
+/* ── Toast ── */
+.party-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 2.2rem;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 0.6rem 1.1rem;
+  background: rgba(255, 251, 241, 0.96);
+  border: 1px solid rgba(181, 68, 63, 0.5);
+  border-radius: var(--sketch-radius-sm);
+  box-shadow: var(--plate);
+  color: var(--bad);
+  font-weight: 600;
+  font-size: 0.9rem;
+  animation: party-notice-in 220ms ease-out both;
+  pointer-events: none;
+}
+.party-notice.warn { color: var(--warn); border-color: rgba(176, 125, 34, 0.5); bottom: 5rem; }
+@keyframes party-notice-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ── Game shell ── */
+.party-game { display: flex; flex-direction: column; gap: 0.9rem; }
+.party-game-head {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+}
+.party-game-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+.party-game-score { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1rem; }
+.party-game-score .party-team-tag { font-size: 0.95rem; }
+.party-pause-banner { display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+.party-pause-actions { display: inline-flex; align-items: center; gap: 0.7rem; font-weight: 400; }
+.party-pause-actions .secondary-btn { padding: 0.4rem 0.85rem; font-size: 0.82rem; }
+
+.party-game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  gap: 1.3rem;
+  align-items: start;
+}
+.party-game-main { min-width: 0; }
+.party-game-side { display: flex; flex-direction: column; gap: 0.85rem; min-width: 0; }
+
+.party-game-teams { gap: 0.8rem; }
+.party-game-team { display: flex; flex-direction: column; gap: 0.35rem; }
+.party-score {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--team-strong, var(--text));
+}
+.party-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.party-controls .secondary-btn, .party-controls .primary-btn { padding: 0.48rem 0.95rem; font-size: 0.84rem; }
+
+.party-result { border-top: 3px solid var(--team, var(--rule-strong)); }
+.party-result-title {
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: var(--team-strong, var(--text));
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.party-result-you {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.party-result-you.pos { color: var(--good); }
+.party-result-you.neg { color: var(--bad); }
+.party-result-score { font-size: 0.95rem; }
+
+.party-moves.moves-panel { max-height: 9rem; }
+.party-moves-title { margin-bottom: 0.25rem; }
+.party-moves-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.party-moves-pair .moves-panel { padding: 0.6rem 0.7rem; font-size: 0.74rem; }
+
+/* ── Boards ── */
+.party-board-wrap {
+  max-width: none;
+  align-self: auto;
+}
+.party-single {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: max(19rem, calc(100dvh - 16.5rem));
+  margin-inline: auto;
+}
+.party-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.35rem 0.7rem;
+  background-color: var(--glass-soft);
+  background-image: var(--paper, none);
+  background-size: 480px 480px;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--team, var(--rule-strong));
+  border-radius: var(--sketch-radius-sm);
+  transition: background-color 200ms, box-shadow 200ms;
+  min-width: 0;
+}
+.party-strip.active {
+  background-color: var(--team-soft);
+  box-shadow: inset 0 -2px 0 var(--team);
+}
+.party-strip-who { display: flex; flex-direction: column; min-width: 0; }
+.party-strip-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.party-strip-sub { font-size: 0.66rem; color: var(--muted); letter-spacing: 0.06em; }
+.party-clock {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  min-width: 4.2rem;
+  text-align: right;
+  color: var(--muted);
+}
+.party-clock.running { color: var(--text); }
+.party-clock.running.low { color: var(--bad); }
+.party-clock.untimed { opacity: 0.5; }
+
+.party-countdown, .party-paused {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.party-countdown { background: rgba(43, 36, 30, 0.5); }
+.party-countdown span {
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
+  font-weight: 700;
+  font-size: clamp(4rem, 12vw, 8rem);
+  color: #fbf6ea;
+  text-shadow: 3px 4px 0 rgba(43, 36, 30, 0.35);
+  animation: party-count 900ms ease-out both;
+}
+@keyframes party-count {
+  from { opacity: 0; transform: scale(1.35); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.party-paused { background: rgba(244, 236, 220, 0.55); }
+.party-paused .label-caps {
+  font-size: 0.9rem;
+  color: var(--text);
+  background: rgba(255, 251, 241, 0.9);
+  border: 1px solid var(--rule-strong);
+  padding: 0.35rem 0.8rem;
+  border-radius: 2px;
+}
+
+/* Annotation overlay: vote arrows and Mind-in-Hand candidate rings. Sits
+   just under the board texture (z 4, later in the stacking order) so the
+   marks read as painted onto the paper. */
+.party-board-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
+.party-ring {
+  fill: rgba(79, 138, 74, 0.13);
+  stroke: rgba(79, 138, 74, 0.78);
+  stroke-width: 0.055;
+}
+.party-arrow line {
+  stroke-width: 0.15;
+  stroke-linecap: round;
+}
+.party-arrow.tone-team line { stroke: rgba(79, 138, 74, 0.62); }
+.party-arrow.tone-team polygon { fill: rgba(79, 138, 74, 0.62); }
+.party-arrow.tone-mine line { stroke: rgba(201, 122, 42, 0.85); }
+.party-arrow.tone-mine polygon { fill: rgba(201, 122, 42, 0.85); }
+.party-arrow-badge circle {
+  fill: rgba(255, 251, 241, 0.95);
+  stroke: rgba(52, 42, 34, 0.6);
+  stroke-width: 0.03;
+}
+.party-arrow-badge text {
+  font-family: var(--font-mono);
+  font-size: 0.24px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--text);
+}
+
+/* ── Bughouse ── */
+.bug-boards {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+.bug-board-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  width: 100%;
+  max-width: max(17rem, calc(100dvh - 17rem));
+}
+.bug-board-panel.primary { justify-self: end; }
+.bug-board-panel.secondary { justify-self: start; }
+.bug-board-label { display: flex; align-items: baseline; justify-content: space-between; }
+/* Two boards share the row, so the shared finish banner is sized to the
+   board rather than the viewport ("Sienna wins" stays on one line). */
+.bug-board-panel .board-finish-overlay .victor { font-size: clamp(26px, 3.6vw, 50px); }
+.bug-board-panel.primary .bug-board-label .label-caps { color: var(--accent-strong); }
+.bug-hand { display: inline-flex; align-items: center; gap: 0.2rem; flex-wrap: wrap; min-width: 0; }
+.bug-hand.empty { font-size: 0.7rem; opacity: 0.7; font-family: var(--font-mono); }
+.bug-hand-piece {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  line-height: 0;
+}
+button.bug-hand-piece {
+  cursor: var(--cursor-grab);
+  background: rgba(255, 252, 245, 0.6);
+  border-color: var(--rule);
+  transition: border-color 120ms, background 120ms, transform 90ms;
+}
+button.bug-hand-piece:hover:not(:disabled) { border-color: var(--team); background: var(--team-soft); transform: translateY(-1px); }
+button.bug-hand-piece:disabled { opacity: 0.45; cursor: var(--cursor-disabled); }
+button.bug-hand-piece.armed {
+  border-color: var(--accent-strong);
+  background-color: rgba(255, 252, 245, 0.85);
+  background-image: var(--wash-ring-1, none);
+  background-size: 100% 100%;
+  box-shadow: 2px 3px 0 -0.5px rgba(52, 42, 34, 0.25);
+}
+.bug-hand-count {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  min-width: 1rem;
+  padding: 0 0.15rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+  color: #fbf6ea;
+  background: var(--team-strong, var(--text));
+  border-radius: 0.5rem;
+}
+
+/* ── Mind in Hand ── */
+.hb-role { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.hb-role.offline { opacity: 0.5; }
+.hb-role-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.hb-role-text .label-caps { font-size: 0.55rem; }
+.hb-role-name { font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.hb-mind { border-top: 3px solid var(--team); }
+.hb-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.hb-pick {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.2rem 0.4rem;
+  background-color: rgba(255, 252, 245, 0.55);
+  background-image: var(--wash-secondary-1, none);
+  background-position: center;
+  background-size: calc(100% - 5px) calc(100% - 5px);
+  background-repeat: no-repeat;
+  border: 1px solid var(--border);
+  border-radius: var(--sketch-radius-sm);
+  color: var(--text);
+  cursor: var(--cursor-pointer);
+  transition: border-color 130ms, transform 90ms, filter 130ms;
+}
+.hb-pick:nth-child(3n+2) { background-image: var(--wash-secondary-2, none); }
+.hb-pick:nth-child(3n) { background-image: var(--wash-secondary-3, none); }
+.hb-pick:hover:not(:disabled) { border-color: var(--team); transform: translateY(-1px); filter: saturate(1.4); }
+.hb-pick:disabled { cursor: var(--cursor-default); }
+.hb-pick.dead { opacity: 0.3; filter: grayscale(1); }
+.hb-pick.picked {
+  opacity: 1;
+  filter: none;
+  background-color: rgba(255, 252, 245, 0.85);
+  background-image: var(--wash-ring-1, none);
+  background-size: calc(100% - 3px) calc(100% - 3px);
+  border-color: var(--accent-strong);
+  box-shadow: 2px 3px 0 -0.5px rgba(52, 42, 34, 0.22);
+}
+.hb-pick-name {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hb-pick.picked .hb-pick-name { color: var(--accent-strong); font-weight: 700; }
+
+/* ── Voting ── */
+.vote-faces { display: inline-flex; align-items: center; margin-left: 0.3rem; }
+.vote-face { margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); line-height: 0; }
+.vote-face:first-child { margin-left: 0; }
+.vote-face.offline { opacity: 0.4; }
+.vote-face.is-me .party-avatar { border-color: var(--team-strong); border-width: 2px; }
+.vote-panel { border-top: 3px solid var(--team); }
+.vote-timer {
+  height: 6px;
+  background: rgba(60, 45, 30, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.vote-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--team);
+  opacity: 0.75;
+  transform-origin: left center;
+  transition: transform 120ms linear;
+}
+.vote-tally { display: flex; flex-direction: column; gap: 0.3rem; }
+.vote-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) 1.4rem;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+}
+.vote-san { font-weight: 700; }
+.vote-row.mine .vote-san { color: rgb(170, 98, 30); }
+.vote-bar { height: 8px; background: rgba(60, 45, 30, 0.08); border-radius: 4px; overflow: hidden; }
+.vote-bar span { display: block; height: 100%; background: rgba(79, 138, 74, 0.7); border-radius: 4px; }
+.vote-row.mine .vote-bar span { background: rgba(201, 122, 42, 0.85); }
+.vote-count { text-align: right; font-weight: 700; }
+.vote-names { grid-column: 2 / -1; margin-top: -0.15rem; }
+.vote-last {
+  border-top: 1px dashed var(--rule);
+  padding-top: 0.5rem;
+  color: var(--text);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1180px) {
+  .party-game-layout { grid-template-columns: 1fr; }
+  .party-lobby-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .bug-boards { grid-template-columns: 1fr; }
+  .bug-board-panel.primary, .bug-board-panel.secondary { justify-self: center; }
+  .party-entry-grid, .party-teams, .party-mode-grid { grid-template-columns: 1fr; }
+  .party-invite { flex-direction: column; align-items: stretch; }
+}
