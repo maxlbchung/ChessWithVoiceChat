@@ -15,12 +15,16 @@
     <!-- Type system ("Sketchbook"): one hand-lettered family, Shantell Sans,
          for all three roles — display (loosest, via the INFM/BNCE axes), UI
          body (tamer), and notation & data (tabular figures). Mirrored in
-         landing/landing.css. Local stacks in --font-* cover the offline case. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+         landing/landing.css. Local stacks in --font-* cover the offline case.
+         Self-hosted: @font-face rules in src/fonts/fonts.css (bundled via
+         main.tsx). The Latin subset is preloaded here so it downloads in
+         parallel with the bundle instead of after React's first render. -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght,BNCE,INFM@300..800,-100..100,0..100&display=swap"
+      rel="preload"
+      href="/src/fonts/shantell-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
   </head>
   <body>
