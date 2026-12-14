@@ -1,0 +1,10 @@
+# Cloudflare Pages response headers (GitHub Pages ignores this file).
+#
+# Everything Vite emits under /assets/ has a content hash in its file name, so
+# it can be cached for a year without revalidation: a new build references new
+# names. Pages' default for static files is `max-age=0, must-revalidate`,
+# which costs returning visitors one conditional request per chunk, font and
+# stylesheet on every load. HTML (/, /app/) keeps the default so a deploy is
+# picked up immediately.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

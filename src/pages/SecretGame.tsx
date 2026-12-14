@@ -26,8 +26,14 @@ import type {
 import { eloDelta, newRating } from '../lib/elo';
 import { appendSummary, loadAggregateStats, saveGameRecord } from '../lib/storage';
 import { getMicStream, setStreamMuted, stopStream } from '../lib/voice';
-import { useVolume } from '../lib/voiceMeter';
 import * as sfx from '../lib/sfx';
+import {
+  discardPendingClock,
+  liveClockMs,
+  newClockAccumulator,
+  startClockLoop,
+  type ClockAccumulator,
+} from '../lib/clockLoop';
 import { renderChatText } from '../lib/linkify';
 import { isQuickEmoji, kingSquaresForBoard, useEmojiBubble } from '../lib/inGameEmojis';
 import { buildGameExport, downloadGameExport } from '../lib/gameExport';
@@ -181,9 +187,8 @@ export function SecretGame() {
     voiceActive: false,
     micOn: false,
   });
-
-  const myVolume = useVolume(localStream);
-  const oppVolume = useVolume(remoteStream);
+  // Live volume meters run inside PlayerCard (its volumeStream prop), so a
+  // meter update re-renders the card rather than this whole page.
 
   useEffect(() => {
     localStreamRef.current = localStream;
@@ -206,6 +211,8 @@ export function SecretGame() {
   const sessionRef = useRef<PeerSession>(handoff.session);
   const startedAtRef = useRef<number>(Date.now());
   const lastTickRef = useRef<number>(performance.now());
+  // Clock time measured but not yet committed to whiteMs/blackMs.
+  const clockAccRef = useRef<ClockAccumulator>(newClockAccumulator());
   const rematch = useRematch(handoff, sessionRef.current);
   const gameRef = useRef<GameState | null>(game);
   useEffect(() => { gameRef.current = game; }, [game]);
@@ -549,31 +556,22 @@ export function SecretGame() {
   // its own countdown and doesn't consume game time.
   useEffect(() => {
     if (end) return;
-    let raf = 0;
-    const loop = (t: number) => {
-      const dt = t - lastTickRef.current;
-      lastTickRef.current = t;
-      if (phaseRef.current === 'play' && gameRef.current) {
-        const turn = gameRef.current.turn;
-        if (turn === 'w') {
-          setWhiteMs((ms) => {
-            const next = Math.max(0, ms - dt);
-            if (ms >= lowMs && next < lowMs && next > 0) sfx.playLowTimeWarning();
-            return next;
-          });
-        } else {
-          setBlackMs((ms) => {
-            const next = Math.max(0, ms - dt);
-            if (ms >= lowMs && next < lowMs && next > 0) sfx.playLowTimeWarning();
-            return next;
-          });
-        }
-      }
-      forceTick((n) => n + 1);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    // Batched to CLOCK_COMMIT_MS — see lib/clockLoop.ts.
+    return startClockLoop({
+      lastTickRef,
+      acc: clockAccRef.current,
+      runningSide: () => (phaseRef.current === 'play' && gameRef.current ? (gameRef.current.turn === 'w' ? 'w' : 'b') : null),
+      commit: (side, dt) => {
+        const tick = (ms: number) => {
+          const next = Math.max(0, ms - dt);
+          if (ms >= lowMs && next < lowMs && next > 0) sfx.playLowTimeWarning();
+          return next;
+        };
+        if (side === 'w') setWhiteMs(tick);
+        else setBlackMs(tick);
+      },
+      onTick: () => forceTick((n) => n + 1),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [end]);
 
@@ -641,6 +639,7 @@ export function SecretGame() {
     playMoveFeedback(res.result);
 
     if (tc.perMoveMs != null) {
+      discardPendingClock(clockAccRef.current);
       setWhiteMs(tc.perMoveMs);
       setBlackMs(tc.perMoveMs);
     } else if (beforeTurn === 'w') {
@@ -649,12 +648,15 @@ export function SecretGame() {
       setBlackMs((ms) => ms + tc.incrementMs);
     }
 
+    // Include clock time measured since the last batched commit.
+    const liveWhiteMs = liveClockMs(clockAccRef.current, 'w', whiteMs);
+    const liveBlackMs = liveClockMs(clockAccRef.current, 'b', blackMs);
     const wMs = tc.perMoveMs != null
       ? tc.perMoveMs
-      : (beforeTurn === 'w' ? whiteMs + tc.incrementMs : whiteMs);
+      : (beforeTurn === 'w' ? liveWhiteMs + tc.incrementMs : liveWhiteMs);
     const bMs = tc.perMoveMs != null
       ? tc.perMoveMs
-      : (beforeTurn === 'b' ? blackMs + tc.incrementMs : blackMs);
+      : (beforeTurn === 'b' ? liveBlackMs + tc.incrementMs : liveBlackMs);
 
     const signed: Move = {
       uci,
@@ -712,9 +714,11 @@ export function SecretGame() {
     setMoves((m) => [...m, move]);
     if (wasAtPresent) setViewPly((p) => p + 1);
     if (tc.perMoveMs != null) {
+      discardPendingClock(clockAccRef.current);
       setWhiteMs(tc.perMoveMs);
       setBlackMs(tc.perMoveMs);
     } else {
+      discardPendingClock(clockAccRef.current);
       setWhiteMs(move.whiteClockMs);
       setBlackMs(move.blackClockMs);
     }
@@ -1147,7 +1151,7 @@ export function SecretGame() {
           handle={oppDisplayHandle}
           rating={opp.rating}
           voiceState={oppVoiceState}
-          volume={oppVolume}
+          volumeStream={remoteStream}
           ms={oppColor === 'white' ? whiteMs : blackMs}
           lowMs={lowMs}
           active={isActiveSide(oppColor)}
@@ -1159,7 +1163,7 @@ export function SecretGame() {
           handle={`${me.handle} (you)`}
           rating={me.rating}
           voiceState={myVoiceState}
-          volume={myVolume}
+          volumeStream={localStream}
           ms={myColor === 'white' ? whiteMs : blackMs}
           lowMs={lowMs}
           active={isActiveSide(myColor)}

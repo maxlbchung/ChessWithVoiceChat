@@ -24,13 +24,16 @@
       if (location.hash.startsWith('#/')) location.replace('app/' + location.hash);
     </script>
     <!-- Same face as the app (see app/index.html): Shantell Sans for display,
-         body and data, varied by its informality axis. The only script is the
-         watercolor painter (landing/wash.ts). -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+         body and data, varied by its informality axis. Self-hosted
+         (src/fonts/, @font-face pulled in by landing.css); the Latin subset is
+         preloaded so it arrives with the stylesheet rather than after it. The
+         only script is the watercolor painter (landing/wash.ts). -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght,BNCE,INFM@300..800,-100..100,0..100&display=swap"
+      rel="preload"
+      href="./src/fonts/shantell-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link rel="stylesheet" href="./landing/landing.css" />
     <script type="module" src="./landing/wash.ts"></script>

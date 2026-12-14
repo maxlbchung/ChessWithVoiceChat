@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "functions/_middleware.ts only redirects the legacy pages.dev host; it never needs to see requests for static, content-hashed assets, so those skip the Function invocation.",
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/cursors/*", "/tokens/*"]
+}

@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
+import './fonts/fonts.css';
 import './styles.css';
 
 // iOS Safari ignores `user-scalable=no` in the viewport meta, so page

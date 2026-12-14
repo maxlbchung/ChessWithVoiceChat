@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Plugin, type Rollup } from 'vite';
 import react from '@vitejs/plugin-react';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -222,10 +222,68 @@ function announcementsPlugin(): Plugin {
   };
 }
 
+// Build only: the landing page's one job is the "Start playing" link into
+// /app/, so once the landing itself has fully loaded and the main thread is
+// idle, it prefetches the app's first-paint files (entry chunk + its static
+// imports and its stylesheet; the font it already preloads itself). With
+// /assets/* cached as immutable (public/_headers), opening the app then needs
+// little more than its HTML from the network. The <link rel=prefetch> tags are added by a tiny
+// inline script after `load` rather than written into the markup, so they
+// can't compete with the landing's own CSS/font/script for bandwidth or
+// connections. `crossorigin` matches how the app requests them (module
+// scripts, its stylesheet link and fonts are all CORS requests), so the
+// prefetched responses are reusable.
+function landingPrefetchPlugin(): Plugin {
+  let base = '/';
+  return {
+    name: 'landing-prefetch-app',
+    apply: 'build',
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle || !ctx.filename.endsWith('index.html') || ctx.filename.includes('/app/')) {
+          return html;
+        }
+        const bundle = ctx.bundle;
+        const entry = Object.values(bundle).find(
+          (c): c is Rollup.OutputChunk => c.type === 'chunk' && c.isEntry && !!c.facadeModuleId?.endsWith('/app/index.html'),
+        );
+        if (!entry) return html;
+        const files = new Set<string>();
+        const visit = (chunk: Rollup.OutputChunk) => {
+          if (files.has(chunk.fileName)) return;
+          files.add(chunk.fileName);
+          for (const css of chunk.viteMetadata?.importedCss ?? []) files.add(css);
+          for (const imp of chunk.imports) {
+            const next = bundle[imp];
+            if (next?.type === 'chunk') visit(next);
+          }
+        };
+        visit(entry);
+        // Skip anything the landing already loads itself (the shared
+        // watercolor chunk).
+        const hrefs = [...files].map((f) => base + f).filter((href) => !html.includes(href));
+        const script =
+          `addEventListener('load',function(){var go=function(){` +
+          `${JSON.stringify(hrefs)}.forEach(function(h){var l=document.createElement('link');` +
+          `l.rel='prefetch';l.href=h;l.crossOrigin='';document.head.appendChild(l)})};` +
+          `'requestIdleCallback' in window?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500)})`;
+        return {
+          html,
+          tags: [{ tag: 'script', children: script, injectTo: 'body' as const }],
+        };
+      },
+    },
+  };
+}
+
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
-  plugins: [react(), devMatchmakerPlugin(), announcementsPlugin()],
+  plugins: [react(), devMatchmakerPlugin(), announcementsPlugin(), landingPrefetchPlugin()],
   server: { port: 5173 },
   optimizeDeps: {
     include: ['react-dom/server'],
@@ -240,6 +298,25 @@ export default defineConfig({
       input: {
         landing: here('index.html'),
         app: here('app/index.html'),
+      },
+      output: {
+        // Third-party code changes far less often than ours, so it gets its own
+        // long-lived chunks: a deploy that only touches app code leaves these
+        // hashes (and returning visitors' cached copies) intact.
+        //  - react: React + router + zustand — needed on every first paint.
+        //    NOT react-dom/server: only the Sandbox PNG export rasterizes
+        //    pieces with it (pieceSprites.ts), so it stays in that lazy chunk.
+        //  - chess: chess.js — Home's free play, Sandbox and most engines.
+        //  - peerjs: PeerJS + WebRTC shims — dynamically imported only when a
+        //    player goes online, so it stays off the initial load.
+        manualChunks(id) {
+          if (!id.includes('/node_modules/')) return undefined;
+          if (/react-dom[/-]server/.test(id)) return undefined;
+          if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run\/router|zustand|use-sync-external-store)\//.test(id)) return 'react';
+          if (id.includes('/node_modules/chess.js/')) return 'chess';
+          if (/\/node_modules\/(peerjs|peerjs-js-binarypack|webrtc-adapter|sdp|eventemitter3)\//.test(id)) return 'peerjs';
+          return undefined;
+        },
       },
     },
   },

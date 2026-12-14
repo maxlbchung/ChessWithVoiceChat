@@ -28,8 +28,14 @@ import type {
 import { eloDelta, newRating } from '../lib/elo';
 import { appendSummary, loadAggregateStats, saveGameRecord } from '../lib/storage';
 import { getMicStream, setStreamMuted, stopStream } from '../lib/voice';
-import { useVolume } from '../lib/voiceMeter';
 import * as sfx from '../lib/sfx';
+import {
+  discardPendingClock,
+  liveClockMs,
+  newClockAccumulator,
+  startClockLoop,
+  type ClockAccumulator,
+} from '../lib/clockLoop';
 import { renderChatText } from '../lib/linkify';
 import { isQuickEmoji, kingSquaresForBoard, useEmojiBubble } from '../lib/inGameEmojis';
 import { buildGameExport, downloadGameExport } from '../lib/gameExport';
@@ -134,9 +140,8 @@ export function Game() {
     micOn: false,
   });
 
-  // Live volume measurement from each side's audio stream (0..1)
-  const myVolume = useVolume(localStream);
-  const oppVolume = useVolume(remoteStream);
+  // Live volume meters run inside PlayerCard (its volumeStream prop), so a
+  // meter update re-renders the card rather than this whole page.
 
   useEffect(() => {
     localStreamRef.current = localStream;
@@ -169,6 +174,8 @@ export function Game() {
   const sessionRef = useRef<PeerSession>(handoff.session);
   const startedAtRef = useRef<number>(Date.now());
   const lastTickRef = useRef<number>(performance.now());
+  // Clock time measured but not yet committed to whiteMs/blackMs.
+  const clockAccRef = useRef<ClockAccumulator>(newClockAccumulator());
 
   // Rematch handshake — also clears the cross-route "keep session" flag.
   const rematch = useRematch(handoff, sessionRef.current);
@@ -420,32 +427,24 @@ export function Game() {
   // ----------------------------------------------------------------------
   useEffect(() => {
     if (end) return;
-    let raf = 0;
-    const loop = (t: number) => {
-      const dt = t - lastTickRef.current;
-      lastTickRef.current = t;
+    // Batched to CLOCK_COMMIT_MS — see lib/clockLoop.ts.
+    return startClockLoop({
+      lastTickRef,
+      acc: clockAccRef.current,
       // Tick once the start animation has finished. White's clock starts
       // automatically at this point even before the first move is made.
-      if (gameStartedRef.current) {
-        if (chess.turn() === 'w') {
-          setWhiteMs((ms) => {
-            const next = Math.max(0, ms - dt);
-            if (ms >= lowMs && next < lowMs && next > 0) sfx.playLowTimeWarning();
-            return next;
-          });
-        } else {
-          setBlackMs((ms) => {
-            const next = Math.max(0, ms - dt);
-            if (ms >= lowMs && next < lowMs && next > 0) sfx.playLowTimeWarning();
-            return next;
-          });
-        }
-      }
-      forceTick((n) => n + 1);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+      runningSide: () => (gameStartedRef.current ? (chess.turn() === 'w' ? 'w' : 'b') : null),
+      commit: (side, dt) => {
+        const tick = (ms: number) => {
+          const next = Math.max(0, ms - dt);
+          if (ms >= lowMs && next < lowMs && next > 0) sfx.playLowTimeWarning();
+          return next;
+        };
+        if (side === 'w') setWhiteMs(tick);
+        else setBlackMs(tick);
+      },
+      onTick: () => forceTick((n) => n + 1),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [end]);
 
@@ -505,6 +504,7 @@ export function Game() {
     // For per-move mode: every move resets both clocks to perMoveMs so the next
     // mover gets a fresh budget. Otherwise apply Fischer increment to the mover.
     if (tc.perMoveMs != null) {
+      discardPendingClock(clockAccRef.current);
       setWhiteMs(tc.perMoveMs);
       setBlackMs(tc.perMoveMs);
     } else if (beforeTurn === 'w') {
@@ -514,12 +514,15 @@ export function Game() {
     }
 
     const ply = chess.history().length;
+    // Include clock time measured since the last batched commit.
+    const liveWhiteMs = liveClockMs(clockAccRef.current, 'w', whiteMs);
+    const liveBlackMs = liveClockMs(clockAccRef.current, 'b', blackMs);
     const wMs = tc.perMoveMs != null
       ? tc.perMoveMs
-      : (beforeTurn === 'w' ? whiteMs + tc.incrementMs : whiteMs);
+      : (beforeTurn === 'w' ? liveWhiteMs + tc.incrementMs : liveWhiteMs);
     const bMs = tc.perMoveMs != null
       ? tc.perMoveMs
-      : (beforeTurn === 'b' ? blackMs + tc.incrementMs : blackMs);
+      : (beforeTurn === 'b' ? liveBlackMs + tc.incrementMs : liveBlackMs);
     const uci = move.from + move.to + (move.promotion ?? '');
     const signed: Move = {
       uci,
@@ -587,10 +590,12 @@ export function Game() {
     setMoves((m) => [...m, move]);
     if (tc.perMoveMs != null) {
       // Per-move mode: next mover always starts with a fresh budget.
+      discardPendingClock(clockAccRef.current);
       setWhiteMs(tc.perMoveMs);
       setBlackMs(tc.perMoveMs);
     } else {
       // Trust the opponent's reported clocks, since they're signed
+      discardPendingClock(clockAccRef.current);
       setWhiteMs(move.whiteClockMs);
       setBlackMs(move.blackClockMs);
     }
@@ -1043,7 +1048,7 @@ export function Game() {
           handle={oppDisplayHandle}
           rating={opp.rating}
           voiceState={oppVoiceState}
-          volume={oppVolume}
+          volumeStream={remoteStream}
           ms={oppColor === 'white' ? whiteMs : blackMs}
           lowMs={lowMs}
           active={isActiveSide(oppColor)}
@@ -1055,7 +1060,7 @@ export function Game() {
           handle={`${me.handle} (you)`}
           rating={me.rating}
           voiceState={myVoiceState}
-          volume={myVolume}
+          volumeStream={localStream}
           ms={myColor === 'white' ? whiteMs : blackMs}
           lowMs={lowMs}
           active={isActiveSide(myColor)}

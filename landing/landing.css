@@ -7,6 +7,9 @@
    below so the two feel like the same product.
    ====================================================================== */
 
+/* The self-hosted Shantell Sans @font-face rules, shared with the app. */
+@import '../src/fonts/fonts.css';
+
 :root {
   /* "Sketchbook" — mirrored from the app's palette (src/styles.css):
      cold-press paper, sepia ink lines, transparent watercolor washes. */
@@ -37,8 +40,9 @@
   --sq-light: rgba(255, 251, 241, 0.7);
   --sq-dark: rgba(111, 152, 194, 0.32);
 
-  /* Same single hand-lettered family as the app (Shantell Sans), loaded in
-     index.html, in three roles. Offline falls back locally. */
+  /* Same single hand-lettered family as the app (Shantell Sans, self-hosted:
+     src/fonts/, preloaded by index.html), in three roles. Offline falls back
+     locally. */
   --font-display: "Shantell Sans", "Segoe Print", "Comic Sans MS", cursive;
   --font-body: "Shantell Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
