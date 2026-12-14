@@ -1067,12 +1067,18 @@ export function SecretGame() {
                   : oppReadyPick ? 'Opponent is ready.' : 'Opponent is choosing…'}
               </div>
               <div className="setup-tray-hint muted small">
-                One of your 8 pawns secretly becomes a queen. It moves like a
-                queen from the first move, but your opponent sees an ordinary
-                pawn — and it stays disguised while it moves like one (single
-                steps, double-step, captures, even en passant). The moment it
-                makes a move a pawn couldn't, the disguise drops for good. If
-                the clock runs out, a random pawn is picked for you.
+                <span className="copy-long">
+                  One of your 8 pawns secretly becomes a queen. It moves like a
+                  queen from the first move, but your opponent sees an ordinary
+                  pawn — and it stays disguised while it moves like one (single
+                  steps, double-step, captures, even en passant). The moment it
+                  makes a move a pawn couldn't, the disguise drops for good. If
+                  the clock runs out, a random pawn is picked for you.
+                </span>
+                <span className="copy-short">
+                  Your pick moves like a queen but looks like a pawn until it
+                  makes a move a pawn couldn&apos;t. Time out picks one at random.
+                </span>
               </div>
             </div>
           </div>

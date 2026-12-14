@@ -2728,8 +2728,13 @@ export function Home() {
       <div className="page-narrow">
         <h1 className="page-title">Welcome</h1>
         <p className="muted">
-          Pick a handle to play. No server account, no email, no password — your handle and rating
-          stay local on this device.
+          <span className="copy-long">
+            Pick a handle to play. No server account, no email, no password — your handle and rating
+            stay local on this device.
+          </span>
+          <span className="copy-short">
+            Pick a handle to play. No account or email — it stays on this device.
+          </span>
         </p>
         <form
           className="signup-form"
@@ -2824,10 +2829,16 @@ export function Home() {
                   {setupLeftTotal > 0 ? `Start (${setupLeftTotal} random)` : 'Start game'}
                 </button>
                 <div className="setup-tray-hint muted small">
-                  Place both armies anywhere on their own halves — pawns not
-                  on the back rank. Click or drag from the trays; right-click
-                  a placed piece to return it. Leftovers are placed at random
-                  when you start. An exposed king may simply be captured.
+                  <span className="copy-long">
+                    Place both armies anywhere on their own halves — pawns not
+                    on the back rank. Click or drag from the trays; right-click
+                    a placed piece to return it. Leftovers are placed at random
+                    when you start. An exposed king may simply be captured.
+                  </span>
+                  <span className="copy-short">
+                    Pawns can&apos;t go on the back rank. Leftovers are placed at
+                    random when you start. An exposed king can be captured.
+                  </span>
                 </div>
               </div>
             </div>
@@ -2850,10 +2861,16 @@ export function Home() {
                   Random
                 </button>
                 <div className="setup-tray-hint muted small">
-                  One pawn per side secretly moves like a queen. Free play
-                  shows both with the owner’s shadow marker — the disguise
-                  still drops for good when the fake makes a move a pawn
-                  couldn’t.
+                  <span className="copy-long">
+                    One pawn per side secretly moves like a queen. Free play
+                    shows both with the owner’s shadow marker — the disguise
+                    still drops for good when the fake makes a move a pawn
+                    couldn’t.
+                  </span>
+                  <span className="copy-short">
+                    One pawn per side moves like a queen until it makes a move
+                    a pawn couldn’t.
+                  </span>
                 </div>
               </div>
             </div>

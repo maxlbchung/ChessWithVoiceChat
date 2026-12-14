@@ -2435,8 +2435,13 @@ export function Sandbox() {
       <div className="hero">
         <h1 className="page-title">Sandbox</h1>
         <p className="muted">
-          Free-form board for messing around. Drag from the palette to spawn,
-          drag pieces anywhere, right-click to delete. No turns, no rules.
+          <span className="copy-long">
+            Free-form board for messing around. Drag from the palette to spawn,
+            drag pieces anywhere, right-click to delete. No turns, no rules.
+          </span>
+          <span className="copy-short">
+            A free-form board: spawn from the palette, move anything anywhere. No turns, no rules.
+          </span>
         </p>
       </div>
 
@@ -2814,11 +2819,12 @@ function SandboxTips() {
       <div className="sandbox-palette-title">Tips</div>
       <ul className="sandbox-tip-list">
         <li><b>Drag</b> or <b>click</b> a piece to spawn it.</li>
-        <li><b>Scroll down</b> on a square — or <b>drag a piece off the board</b> — to delete it.</li>
-        <li><b>Right-click + drag</b> to draw arrows; <b>right-click</b> a square to highlight it.</li>
+        {/* .tip-desktop lines need a mouse or keyboard; touch screens hide them. */}
+        <li><b>Drag a piece off the board</b><span className="tip-desktop"> (or <b>scroll down</b> on its square)</span> to delete it.</li>
+        <li className="tip-desktop"><b>Right-click + drag</b> to draw arrows; <b>right-click</b> a square to highlight it.</li>
         <li><b>Click</b> a piece on the board to see its legal moves.</li>
         <li><b>Drag</b> a piece to move it anywhere.</li>
-        <li><b>← / →</b> arrow keys undo / redo.</li>
+        <li className="tip-desktop"><b>← / →</b> arrow keys undo / redo.</li>
       </ul>
     </div>
   );

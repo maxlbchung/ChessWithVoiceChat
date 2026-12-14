@@ -13,24 +13,28 @@ import {
 } from '../../lib/party/types';
 import { ChatPanel, me, PlayerChip, SeatSelect, TEAM_CLASS, TeamTag, VoicePanel, type PartyProps } from './shared';
 
-export const MODE_INFO: { mode: PartyMode; name: string; meta: string; blurb: string }[] = [
+// `short` replaces `blurb` on phones (.copy-long / .copy-short in styles.css).
+export const MODE_INFO: { mode: PartyMode; name: string; meta: string; blurb: string; short: string }[] = [
   {
     mode: 'bughouse',
     name: 'Bughouse',
     meta: '4 players · 2 boards',
     blurb: 'Partners play opposite colours side by side. What you capture lands in your partner’s hand — drop it on any empty square instead of moving.',
+    short: 'Your captures land in your partner’s hand, to drop instead of moving.',
   },
   {
     mode: 'handbrain',
     name: 'Mind in Hand',
     meta: '4 players · 1 board',
     blurb: 'The mind names a piece type, the hand moves any piece of that type. No other hints allowed.',
+    short: 'The mind names a piece type; the hand moves one. No other hints.',
   },
   {
     mode: 'voting',
     name: 'Voting Chess',
     meta: '2 teams · any size',
     blurb: 'Everyone on the team plays the move they want; when the timer runs out the most-voted move is played.',
+    short: 'Everyone votes a move; the most-voted one is played.',
   },
 ];
 
@@ -292,7 +296,10 @@ export function PartyLobby(props: PartyProps & { onLeave: () => void }) {
                 >
                   <span className="party-mode-name">{m.name}</span>
                   <span className="party-mode-meta mono">{m.meta}</span>
-                  <span className="party-mode-blurb">{m.blurb}</span>
+                  <span className="party-mode-blurb">
+                    <span className="copy-long">{m.blurb}</span>
+                    <span className="copy-short">{m.short}</span>
+                  </span>
                 </button>
               ))}
             </div>

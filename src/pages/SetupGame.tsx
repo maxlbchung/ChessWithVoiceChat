@@ -1201,11 +1201,17 @@ export function SetupGame() {
                   : oppReadySetup ? 'Opponent is ready.' : 'Opponent is placing…'}
               </div>
               <div className="setup-tray-hint muted small">
-                Place your pieces anywhere on your half — pawns not on your
-                back rank. Click or drag from the tray; right-click a placed
-                piece to return it. Pieces left when the clock runs out are
-                placed at random. Opponent placements stay hidden until both
-                sides are ready.
+                <span className="copy-long">
+                  Place your pieces anywhere on your half — pawns not on your
+                  back rank. Click or drag from the tray; right-click a placed
+                  piece to return it. Pieces left when the clock runs out are
+                  placed at random. Opponent placements stay hidden until both
+                  sides are ready.
+                </span>
+                <span className="copy-short">
+                  Pawns can&apos;t go on your back rank. Pieces left when time
+                  runs out are placed at random.
+                </span>
               </div>
             </div>
           </div>

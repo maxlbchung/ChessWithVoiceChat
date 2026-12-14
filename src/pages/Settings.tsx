@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useSettingsStore } from '../store/settingsStore';
 
 export function Settings() {
@@ -24,7 +25,7 @@ export function Settings() {
         <div className="settings-row">
           <div className="settings-label">
             <div className="settings-title">Volume</div>
-            <div className="muted small">Applies to UI clicks, move/capture/check, and end-of-game cues.</div>
+            <Help short="Every sound effect in the app.">Applies to UI clicks, move/capture/check, and end-of-game cues.</Help>
           </div>
           <div className="settings-control volume-control">
             <input
@@ -47,7 +48,7 @@ export function Settings() {
         <div className="settings-row">
           <div className="settings-label">
             <div className="settings-title">Show opponent name</div>
-            <div className="muted small">When off, your opponent appears as "Opponent" everywhere.</div>
+            <Help short={<>Off: they show up as &ldquo;Opponent&rdquo;.</>}>When off, your opponent appears as "Opponent" everywhere.</Help>
           </div>
           <Toggle
             checked={showOpponentNames}
@@ -59,7 +60,7 @@ export function Settings() {
         <div className="settings-row">
           <div className="settings-label">
             <div className="settings-title">Show opponent profile picture</div>
-            <div className="muted small">When off, opponent avatars fall back to a generic placeholder.</div>
+            <Help short="Off: a generic placeholder instead.">When off, opponent avatars fall back to a generic placeholder.</Help>
           </div>
           <Toggle
             checked={showOpponentAvatars}
@@ -71,7 +72,7 @@ export function Settings() {
         <div className="settings-row">
           <div className="settings-label">
             <div className="settings-title">Chat</div>
-            <div className="muted small">Show the in-game text chat panel.</div>
+            <Help>Show the in-game text chat panel.</Help>
           </div>
           <Toggle
             checked={chatEnabled}
@@ -83,7 +84,7 @@ export function Settings() {
         <div className="settings-row">
           <div className="settings-label">
             <div className="settings-title">In-game emojis</div>
-            <div className="muted small">Show the emoji picker and king-side emoji bubbles.</div>
+            <Help short="Emoji picker and king-side bubbles.">Show the emoji picker and king-side emoji bubbles.</Help>
           </div>
           <Toggle
             checked={inGameEmojisEnabled}
@@ -95,9 +96,9 @@ export function Settings() {
         <div className="settings-row">
           <div className="settings-label">
             <div className="settings-title">Animations</div>
-            <div className="muted small">
-              Smooth peice movement, ability effects, merge animation.
-            </div>
+            <Help short="Piece slides and ability effects.">
+              Smooth piece movement, ability effects, merge animation.
+            </Help>
           </div>
           <Toggle
             checked={animationsEnabled}
@@ -106,6 +107,23 @@ export function Settings() {
           />
         </div>
       </section>
+    </div>
+  );
+}
+
+// A row's help line. `short` (optional) replaces it on phones via the
+// .copy-long / .copy-short pair in styles.css.
+function Help({ children, short }: { children: ReactNode; short?: ReactNode }) {
+  return (
+    <div className="muted small settings-help">
+      {short ? (
+        <>
+          <span className="copy-long">{children}</span>
+          <span className="copy-short">{short}</span>
+        </>
+      ) : (
+        children
+      )}
     </div>
   );
 }

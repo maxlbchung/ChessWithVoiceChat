@@ -44,14 +44,20 @@ export function PartyEntry({ snap, ctrl, onHost, onJoin, onBack }: PartyProps & 
     <div className="page party-page">
       <h1 className="page-title">Party</h1>
       <p className="muted">
-        Chess for three or more. One player hosts a room, friends join with the code or link, everyone picks a team,
-        and the host chooses the mode.
+        <span className="copy-long">
+          Chess for three or more. One player hosts a room, friends join with the code or link, everyone picks a team,
+          and the host chooses the mode.
+        </span>
+        <span className="copy-short">Chess for three or more: host a room, share the code, pick teams.</span>
       </p>
       <div className="party-entry-grid">
         <section className="party-panel party-entry-card">
           <div className="label-caps">Host</div>
           <h2 className="party-h2">Start a room</h2>
-          <p className="muted small">You'll get a five-letter code and a link to share. Your tab runs the game, so keep it open.</p>
+          <p className="muted small">
+            <span className="copy-long">You'll get a five-letter code and a link to share. Your tab runs the game, so keep it open.</span>
+            <span className="copy-short">You get a code to share. Your tab runs the game, so keep it open.</span>
+          </p>
           <button className="primary-btn big" onClick={onHost}>
             Host a party
           </button>
@@ -88,7 +94,10 @@ export function PartyEntry({ snap, ctrl, onHost, onJoin, onBack }: PartyProps & 
           <div key={m.mode} className="party-mode-card static">
             <div className="party-mode-name">{m.name}</div>
             <div className="party-mode-meta mono">{m.meta}</div>
-            <div className="party-mode-blurb">{m.blurb}</div>
+            <div className="party-mode-blurb">
+              <span className="copy-long">{m.blurb}</span>
+              <span className="copy-short">{m.short}</span>
+            </div>
           </div>
         ))}
       </div>

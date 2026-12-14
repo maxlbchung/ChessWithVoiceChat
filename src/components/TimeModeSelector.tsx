@@ -61,64 +61,81 @@ export function TimeModeSelector({ selectedId, onSelect, disabled, activityCount
       </Section>
 
       <Section title="Merge" open={open.merge} onToggle={() => toggle('merge')}>
-        <div className="muted small time-mode-blurb">
-          Merge by capturing your own peices! *Pawns and kings can't merge
-        </div>
+        <Blurb>Merge by capturing your own pieces! Pawns and kings can&apos;t merge.</Blurb>
         {renderGrid(timeControlsForVariant('merge'))}
       </Section>
 
       <Section title="Guerrilla" open={open.two} onToggle={() => toggle('two')}>
-        <div className="muted small time-mode-blurb">
+        <Blurb
+          short={<>Queens step like kings, bishops slide 1–2, knights hop and capture checkers-style, rooks step and push. Lose every piece and you lose.</>}
+        >
           Queen moves like a king. Bishops slide 1-2 squares in any direction.
           Knights jump over an adjacent piece and land directly behind it,
           capturing the hopped enemy checkers-style and any enemy on the
           landing square. Rooks move 1 square orthogonally and push own
-          peices. No castling. Lose all peices = checkmate.
-        </div>
+          pieces. No castling. Lose all pieces = checkmate.
+        </Blurb>
         {renderGrid(timeControlsForVariant('two'))}
       </Section>
 
       <Section title="Cash Money" open={open.cash} onToggle={() => toggle('cash')}>
-        <div className="muted small time-mode-blurb">
+        <Blurb short={<>Spend gold to upgrade pawns into pieces (it uses your turn). Promoting pays 10 coins.</>}>
           Spend gold in the shop to upgrade your pawns into pieces.
           Upgrading uses your turn. Pawns promote into 10 coins.
-        </div>
+        </Blurb>
         {renderGrid(timeControlsForVariant('cash'))}
       </Section>
 
       <Section title="Hero" open={open.hero} onToggle={() => toggle('hero')}>
-        <div className="muted small time-mode-blurb">
+        <Blurb>
           Pick a hero king with a unique ability. Abilities take up your turn,
           and have cooldowns.
-        </div>
+        </Blurb>
         {renderGrid(timeControlsForVariant('hero'))}
       </Section>
 
       <Section title="Chesssweeper" open={open.sweeper} onToggle={() => toggle('sweeper')}>
-        <div className="muted small time-mode-blurb">
-          Landmines are hidden in the chess board, if a peice travels over a
-          bomb it explodes.
-        </div>
+        <Blurb>
+          Landmines are hidden in the board — any piece that travels over one
+          explodes.
+        </Blurb>
         {renderGrid(timeControlsForVariant('sweeper'))}
       </Section>
 
       <Section title="Setup" open={open.setup} onToggle={() => toggle('setup')}>
-        <div className="muted small time-mode-blurb">
+        <Blurb short={<>Place your army anywhere on your half in 60 seconds. Your opponent&apos;s setup stays hidden.</>}>
           Place your army anywhere on your half of the board — you have 60
           seconds, and your opponent&apos;s setup stays hidden until the game
           begins.
-        </div>
+        </Blurb>
         {renderGrid(timeControlsForVariant('setup'))}
       </Section>
 
       <Section title="Secret Queen" open={open.secret} onToggle={() => toggle('secret')}>
-        <div className="muted small time-mode-blurb">
+        <Blurb short={<>One of your pawns is secretly a queen. It stays disguised until it makes a move a pawn couldn&apos;t.</>}>
           Secretly pick one of your pawns to be a hidden queen. It looks like
           a pawn to your opponent as long as it moves like one — the moment
           it makes a move a pawn couldn&apos;t, the disguise drops.
-        </div>
+        </Blurb>
         {renderGrid(timeControlsForVariant('secret'))}
       </Section>
+    </div>
+  );
+}
+
+// Variant blurb. `short` (optional) replaces the full copy on phones — the
+// .copy-long / .copy-short pair in styles.css swaps them below 600px.
+function Blurb({ children, short }: { children: ReactNode; short?: ReactNode }) {
+  return (
+    <div className="muted small time-mode-blurb">
+      {short ? (
+        <>
+          <span className="copy-long">{children}</span>
+          <span className="copy-short">{short}</span>
+        </>
+      ) : (
+        children
+      )}
     </div>
   );
 }
