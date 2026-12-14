@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useIdentityStore } from '../store/identityStore';
 import { APP_VERSION } from '../lib/version';
@@ -39,6 +39,38 @@ export function Layout() {
     paintWashes();
   }, [location.pathname]);
 
+  // On phones the nav is a sideways-scrolling strip (styles.css); keep the
+  // current page's link in view so you can see where you are. Only the strip
+  // scrolls — never the page.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>('a.active');
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+    const left = active.offsetLeft - nav.offsetLeft;
+    nav.scrollLeft = left - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [location.pathname]);
+  // …and fade whichever edge has more links past it, so a strip that happens
+  // to end on a whole word still reads as scrollable.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const update = () => {
+      const max = nav.scrollWidth - nav.clientWidth;
+      const edges = [];
+      if (max > 2 && nav.scrollLeft > 2) edges.push('start');
+      if (max > 2 && nav.scrollLeft < max - 2) edges.push('end');
+      nav.dataset.fade = edges.join(' ');
+    };
+    update();
+    nav.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      nav.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
   // Global click SFX for any interactive control — buttons + router links
   // (the nav <Link>s render as <a>). Anything that opts out via data-no-sfx
   // or is disabled is skipped, so action-specific SFX (queue, select,
@@ -68,7 +100,7 @@ export function Layout() {
           <span className="brand-mark">♞</span>
           <span className="brand-text">Chessicles</span>
         </a>
-        <nav className="topnav">
+        <nav className="topnav" ref={navRef}>
           <Link to="/" className={location.pathname === '/' ? 'active' : ''}>
             Play
           </Link>

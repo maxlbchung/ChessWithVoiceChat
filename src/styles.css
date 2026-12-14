@@ -115,6 +115,28 @@ input[type="number"], textarea, [contenteditable="true"] {
   box-sizing: border-box;
 }
 
+/* Form controls don't inherit the page font by default — the UA sheet gives
+   <button>/<input> the system sans. Any control without its own font-family
+   (the hero picker cards were one) fell out of the app's single hand. */
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Wrapping. Titles and short labels balance their lines (no one-word last
+   line); running copy avoids orphans. */
+h1, h2, h3, h4, .page-title, label, th, .settings-title, .hero-card-name,
+.party-mode-name, .board-finish-overlay .victor {
+  text-wrap: balance;
+}
+p, li, .muted.small, .time-mode-blurb, .settings-help, .party-mode-blurb,
+.setup-tray-hint, .hero-card-blurb, .chat-msg {
+  text-wrap: pretty;
+}
+
+/* Long/short copy pairs: a description that has a phone-length version
+   renders both, and the phone block at the end of this file swaps them. */
+.copy-short { display: none; }
+
 /* ── Scrollbars ─────────────────────────────────────────────────────────
    Two separate jobs: stop the layout jumping, then make the bar fit.
 
@@ -475,6 +497,19 @@ a { color: inherit; text-decoration: none; }
     scrollbar-width: none;
   }
   .topnav::-webkit-scrollbar { display: none; }
+  /* Layout.tsx flags the edges that have links scrolled past them. */
+  .topnav[data-fade~="end"] {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent);
+  }
+  .topnav[data-fade~="start"] {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.4rem);
+    mask-image: linear-gradient(90deg, transparent, #000 2.4rem);
+  }
+  .topnav[data-fade~="start"][data-fade~="end"] {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.4rem, #000 calc(100% - 2.4rem), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 2.4rem, #000 calc(100% - 2.4rem), transparent);
+  }
   .topnav a { padding: 0.5rem 0.4rem; font-size: 0.66rem; letter-spacing: 0.1em; }
   .topnav a::after { left: 0.4rem; right: 0.4rem; }
   .user-chip { margin-left: auto; gap: 0.45rem; padding: 0.28rem 0.45rem 0.28rem 0.32rem; }
@@ -1260,12 +1295,20 @@ a { color: inherit; text-decoration: none; }
   align-items: start;
   position: relative;
 }
-/* When the side panel can no longer share a row with the board, drop it to
-   the next row (full width below). The shop stays absolute on the board's
-   left throughout — the board column is now full-width, so it has plenty of
-   room for the shop. */
+/* Laptop widths (1101–1300px) keep the side panel beside the board — a
+   slightly narrower panel, so both clocks stay on screen next to a full-size
+   board instead of falling below the fold. Rail variants cap the board so
+   their rail still fits in the gutter (see the rail block further down).
+   Below 1100px the side panel can no longer share a row with the board and
+   drops underneath it; the phone/tablet block at the end of the file turns
+   that into board-between-cards. minmax(0, 1fr), not 1fr: a bare 1fr track
+   has an auto minimum, so one nowrap handle or result strip used to force
+   the column ~480px wide and clip every game page on phones. */
 @media (max-width: 1300px) {
-  .game-layout { grid-template-columns: 1fr; }
+  .game-layout { grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); }
+}
+@media (max-width: 1100px) {
+  .game-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 .disconnect-banner {
@@ -1533,10 +1576,15 @@ a { color: inherit; text-decoration: none; }
 }
 .game-result-strip .result-line {
   display: flex;
+  /* Wrap rather than squeeze: a long "<handle> wins" title takes the whole
+     line and the rating change drops beneath it. */
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.85rem;
+  gap: 0.4rem 0.85rem;
 }
+.game-result-strip .result-line .title-group { min-width: 0; }
+.game-result-strip .result-line .title { min-width: 0; text-wrap: balance; }
 .game-result-strip .result-line .title {
   font-family: var(--font-display);
   font-size: 22px;
@@ -2489,6 +2537,27 @@ a { color: inherit; text-decoration: none; }
   flex-direction: column;
   gap: 0.7rem;
 }
+/* Two-column range: the gutter left of the board is the board column's
+   leftover width plus the page margin outside .main's content box, and at
+   laptop widths (1280px: ~150px + 24px) that's less than the 14rem shop, which
+   hung ~10px off the left edge. --fp-room is the widest board that still
+   leaves the shop on screen: column width − shop − gap + the content box's
+   left offset in the viewport (.main is max 1320px + an 11px scrollbar,
+   centred, padded 1.9rem) − a 0.6rem margin. The board (and the header above
+   it) only shrinks when the room is smaller than --max-board, so wide windows
+   keep the full board and the shop hanging in the page margin, as before. */
+@media (min-width: 1101px) {
+  .free-play-board.with-shop {
+    --fp-room: calc(100% - 14.7rem + max(1.9rem, (100vw - 1331px) / 2 + 1.9rem) - 0.6rem);
+  }
+  .free-play-board.with-shop > .free-play-board-wrap,
+  .free-play-board.with-shop > .free-play-header {
+    max-width: min(var(--max-board), var(--fp-room));
+  }
+  .free-play-board.with-shop > .free-play-shop-col {
+    right: calc(min(var(--max-board), var(--fp-room)) + 0.7rem);
+  }
+}
 /* Whole single-column range, not just phones: the absolute gutter anchor
    assumes free space left of the board, but with the board centered in one
    column the gutter is (viewport - board) / 2 — on tablets that's less than
@@ -2662,7 +2731,7 @@ a { color: inherit; text-decoration: none; }
   }
 }
 @media (max-width: 980px) {
-  .game-layout.hero-game-layout { grid-template-columns: 1fr; }
+  .game-layout.hero-game-layout { grid-template-columns: minmax(0, 1fr); }
 }
 .hero-side-column {
   display: flex;
@@ -2703,17 +2772,23 @@ a { color: inherit; text-decoration: none; }
   border-radius: 3px;
   padding: 10px;
 }
+/* The title sits on the dark board scrim, so it's set in paper, not indigo. */
 .hero-picker-title {
+  font-family: var(--font-display);
+  font-variation-settings: "INFM" 100, "BNCE" 45;
   font-weight: 700;
-  font-size: 16px;
-  color: var(--accent);
+  font-size: 1.25rem;
+  color: #fbf6ea;
   text-align: center;
 }
+.hero-picker-overlay .hero-picker-status { color: rgba(251, 246, 234, 0.85); }
 .hero-picker-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+/* Cards are sheets of paper laid on the scrim — near-opaque so the muted
+   blurb keeps its contrast instead of greying into the dark board. */
 .hero-card {
   --hero-color: var(--accent);
   display: flex;
@@ -2721,15 +2796,19 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   gap: 4px;
   padding: 12px 10px;
-  background: var(--glass-soft);
+  font: inherit;
+  background-color: rgba(251, 246, 234, 0.94);
+  background-image: var(--paper, none);
+  background-size: 480px 480px;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--sketch-radius-sm);
+  box-shadow: var(--plate);
   color: var(--text);
   cursor: var(--cursor-pointer);
   transition: background 100ms, border-color 100ms, transform 80ms;
 }
 .hero-card:hover {
-  background: var(--glass-strong);
+  background-color: #fffaf0;
   border-color: var(--hero-color);
 }
 .hero-card.selected {
@@ -6234,4 +6313,395 @@ html, body { font-variation-settings: "INFM" 35; }
 .page-title {
   border-bottom: 0;
   background: url("./textures/ink-rule.svg") left bottom / 100% 12px no-repeat;
+}
+
+/* ===========================================================
+   Phones & tablets.
+   One place for the small-screen pass, kept last so it wins the cascade
+   over the component blocks (and the Sketchbook overrides) above at equal
+   specificity. Breakpoints:
+     ≤1100px            single-column game pages (board between the cards)
+     ≤600px             phone portrait — 15px type floor, short copy
+     short landscape    phone on its side — board left, everything else right
+     (pointer: coarse)  touch — 44px tap targets, no sticky hover tints
+   =========================================================== */
+
+/* ── Laptop (1101–1300px): side panel beside the board ───────────────────
+   The rails float in the board column's left gutter; with the panel back
+   beside the board that gutter is narrower, so cap the board to leave the
+   rail (200px + 12px gap) room, exactly as the deploy tray already does. */
+@media (min-width: 1101px) and (max-width: 1300px) {
+  .board-column.with-cash-shop .board-wrap,
+  .board-column.with-mine-rail .board-wrap {
+    max-width: min(var(--max-board), calc(100% - 212px));
+  }
+  .cash-side-shop,
+  .mine-side-rail {
+    right: calc(min(var(--max-board), 100% - 212px) + 12px);
+  }
+}
+
+/* Hero keeps both player cards inside the board column at every width, so
+   its board has to leave room for them or the bottom clock lands below the
+   fold on a laptop screen. */
+.game-layout.hero-game-layout > .board-column {
+  --max-board: max(17rem, min(56rem, calc(100dvh - 22rem)));
+}
+.game-layout.hero-game-layout > .board-column > .player-card {
+  width: 100%;
+  max-width: var(--max-board);
+  align-self: flex-end;
+}
+
+/* ── Single column (≤1100px): opponent card / board / my card ───────────
+   The side panel's children join the page grid (display: contents) so the
+   opponent's card can sit above the board and the board is sized to leave
+   both clocks on screen. Everything else follows underneath at the board's
+   width, so every edge lines up. */
+@media (max-width: 1100px) {
+  .game-layout,
+  .game-layout > .board-column,
+  .game-layout.hero-game-layout > .board-column {
+    --max-board: max(15rem, min(56rem, calc(100dvh - 19rem)));
+  }
+  .game-layout { row-gap: 0.75rem; }
+  .game-layout > .disconnect-banner { order: -2; }
+  .game-layout:not(.hero-game-layout) > .side-panel { display: contents; }
+  .game-layout:not(.hero-game-layout) > .side-panel > *,
+  .game-layout.hero-game-layout > .side-panel,
+  .game-layout.hero-game-layout > .hero-side-column {
+    width: 100%;
+    max-width: var(--max-board);
+    min-width: 0;
+    justify-self: center;
+  }
+  .game-layout:not(.hero-game-layout) > .side-panel > .player-card:first-child { order: -1; }
+  .game-layout > .board-column > .board-wrap,
+  .game-layout.hero-game-layout > .board-column > .player-card { align-self: center; }
+  /* Rails still float in the left gutter down to 900px: keep the board (and
+     the stack under it) right-aligned so the gutter exists. */
+  .game-layout > .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray) > .board-wrap {
+    align-self: flex-end;
+  }
+  .game-layout:has(> .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray)) > .side-panel > * {
+    justify-self: end;
+  }
+  .history-nav-row { justify-content: center; }
+  .history-nav-row > button { flex: 1 1 auto; }
+  /* The panel no longer competes with the board for height. */
+  .moves-panel { max-height: 8rem; }
+  .chat-log { max-height: 8rem; }
+  /* Compact player cards: they now sit in the board's column twice. */
+  .player-card { gap: 10px; padding: 8px 12px; }
+  .player-avatar { width: 44px; height: 44px; }
+  .player-avatar-initial { font-size: 21px; }
+  .player-clock-time { font-size: 27px; }
+}
+@media (max-width: 980px) {
+  .game-layout.hero-game-layout > .board-column { order: -1; }
+}
+/* Rails stack above the board below 900px: centre everything again. */
+@media (max-width: 900px) {
+  .game-layout > .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray) > .board-wrap,
+  .cash-side-shop,
+  .mine-side-rail,
+  .setup-side-rail {
+    align-self: center;
+  }
+  .game-layout:has(> .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray)) > .side-panel > * {
+    justify-self: center;
+  }
+}
+
+/* ── Phone portrait (≤600px) ───────────────────────────────────────────
+   The viewport-height root size bottoms out at 11.5px on a phone, which
+   put body copy near 12px and every micro-cap label at ~9px. Give phones a
+   fixed 15px root, swap long descriptions for their short versions, and
+   lift the micro-caps to a readable 12px. */
+@media (max-width: 600px) {
+  html, body, #root { font-size: 15px; }
+  .copy-long { display: none; }
+  .copy-short { display: inline; }
+  .small { font-size: 0.82rem; }
+
+  /* Masthead scrolls away with the page — two rows of sticky chrome cost a
+     tenth of the screen. */
+  .topbar { position: relative; }
+  .topnav a {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 0 0.42rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+  }
+  .topnav a::after { left: 0.42rem; right: 0.42rem; bottom: 0.35rem; }
+  /* Basis 0 keeps the chip on the brand's row on a 320px screen: it grows
+     into whatever room is left (up to its natural width) and the handle
+     ellipsizes, instead of the whole chip wrapping onto a row of its own. */
+  .user-chip { flex: 1 1 0; min-width: 0; max-width: max-content; overflow: hidden; }
+  .user-chip .handle { max-width: 7.5rem; }
+
+  .main { padding: 0.9rem 0.75rem 1.4rem; }
+  .page-title { font-size: 2.1rem; }
+  .footer { font-size: 0.8rem; letter-spacing: 0.08em; }
+
+  /* Micro-cap labels and control strips. */
+  .free-play-btn,
+  .time-mode-section-title,
+  .lobby-label,
+  .game-meta-title,
+  .game-meta .muted.small,
+  .sandbox-palette-title,
+  .profile-field > .muted:first-child,
+  .profile-field > .small:first-child,
+  .history-table th {
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+  }
+  .time-mode-count { font-size: 0.8rem; letter-spacing: 0.04em; }
+  .user-chip .rating { font-size: 0.85rem; }
+  .free-play-select { font-size: 0.88rem; }
+  .cash-shop-price, .setup-tray-count, .setup-tray-side-label,
+  .review-import-card h2 { font-size: 0.8rem; }
+  .volume-readout { font-size: 0.88rem; }
+  .label-caps { font-size: 0.75rem; letter-spacing: 0.1em; }
+  .link-btn { font-size: 0.85rem; }
+  .status-msg { font-size: 0.92rem; }
+
+  /* Home: the variant index. */
+  .time-mode-section-body { padding: 0.5rem 0.9rem 1rem; }
+  .time-mode-section-header { padding: 0.7rem 0.9rem; }
+  .time-mode-grid { gap: 0.6rem; }
+  .time-mode-btn { white-space: nowrap; }
+  .play-row { gap: 0.7rem; }
+  .play-row > .primary-btn,
+  .play-row > .secondary-btn { flex: 1 1 9rem; padding-inline: 0.8rem; }
+
+  /* Free-play header: the variant picker takes the first row, the four
+     board actions share the second evenly. */
+  .free-play-header { gap: 0.55rem; padding: 0.5rem 0.6rem; }
+  .free-play-turn-group { flex: 1 1 100%; min-width: 0; }
+  .free-play-turn-group .custom-select-wrap { flex: 1; min-width: 0; }
+  .free-play-turn-group .free-play-select { width: 100%; font-size: 0.92rem; }
+  .free-play-header-actions {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .free-play-header-actions > .free-play-btn { padding-inline: 0.2rem; }
+
+  /* Game pages. */
+  .player-card { gap: 8px; padding: 7px 10px; }
+  .player-avatar { width: 38px; height: 38px; }
+  .player-avatar-initial { font-size: 18px; }
+  .player-handle { font-size: 15px; }
+  .player-clock-time { font-size: 25px; }
+  .voice-indicator { gap: 0.35rem; padding: 0.2rem 0.4rem 0.2rem 0.25rem; }
+  .voice-icon { width: 1.7rem; height: 1.7rem; }
+  .volume-track { width: 2.6rem; }
+  .game-meta { padding: 0.7rem 0.85rem; }
+  .moves-panel { font-size: 0.88rem; }
+  .chat-log { font-size: 0.92rem; }
+  .game-result-strip { flex-direction: column; align-items: stretch; gap: 0.75rem; }
+  .game-result-strip .result-line .title { font-size: 1.15rem; }
+  .game-result-strip .result-line .reason { font-size: 0.75rem; }
+  .game-result-buttons { flex-direction: row; flex-wrap: wrap; }
+  .game-result-buttons > * { flex: 1 1 8rem; }
+
+  /* Hero picker over a ~350px board: drop the king glyph, tighten the
+     cards, and let the overlay scroll rather than clip the last blurbs. */
+  .hero-picker-overlay { align-items: flex-start; overflow-y: auto; padding: 10px; }
+  .hero-picker { gap: 8px; }
+  .hero-picker-title { font-size: 1.1rem; }
+  .hero-picker-grid { gap: 7px; }
+  .hero-card { padding: 8px 7px; gap: 3px; }
+  .hero-card-king { display: none; }
+  .hero-card-name { font-size: 14px; }
+  .hero-card-blurb { font-size: 12px; line-height: 1.28; }
+  .hero-card-cd { font-size: 11.5px; }
+
+  /* Sandbox: the tool cards hugged their content and ended at ragged
+     widths; on a phone they read better as one full-width stack. */
+  .sandbox-controls,
+  .sandbox-palette,
+  .sandbox-tips-card { align-self: stretch; }
+  .sandbox-extras { flex-direction: column; align-items: stretch; }
+  .sandbox-extras > * { max-width: none; }
+  .sandbox-tip-list { max-width: none; font-size: 0.85rem; }
+
+  /* Profile: the handle takes its own row, so the rule that separates the
+     stat fields would otherwise hang at the start of the second row. */
+  .profile-card { padding: 1.1rem 1rem; gap: 1.1rem; }
+  .profile-row { gap: 1rem 1.3rem; }
+  .profile-row > .profile-field:first-child:not(:only-child) { flex-basis: 100%; }
+  .profile-row > .profile-field:first-child + .profile-field { padding-left: 0; border-left: 0; }
+  .profile-row .profile-field + .profile-field:not(.grow) { padding-left: 1.3rem; }
+  .profile-value.big { font-size: 2.2rem; }
+  /* Game history: keep variant, opponent, result, Δ and the actions; time
+     control, colour, rating, reason and the full timestamp drop out (the
+     day is already the heading above the table). */
+  .history-table { display: block; overflow-x: auto; }
+  .history-table th, .history-table td { padding: 0.55rem 0.5rem; }
+  .history-table :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(7), :nth-child(8), :nth-child(9)) {
+    display: none;
+  }
+  .history-table td .mono.small {
+    display: inline-block;
+    max-width: 7.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  .history-row-actions { flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+  .history-section h2 { font-size: 1.35rem; }
+  .history-section > .muted { padding: 1.1rem 1rem; }
+
+  /* Settings. */
+  .settings-row { gap: 1rem; }
+  .settings-title { font-size: 1rem; }
+}
+
+/* ── Touch: tap targets ────────────────────────────────────────────────
+   Sized only for coarse pointers, so a narrow desktop window keeps its
+   compact controls. */
+@media (pointer: coarse) {
+  .topnav a { min-height: 44px; }
+  .free-play-btn,
+  .time-mode-btn,
+  .time-mode-section-header,
+  .voice-btn,
+  .primary-btn,
+  .secondary-btn,
+  .free-play-select,
+  .custom-select-option,
+  .text-input { min-height: 44px; }
+  .history-nav-row > button { min-height: 44px; }
+  .link-btn { min-height: 36px; padding-inline: 0.45rem; }
+  .settings-toggle { width: 3.3rem; height: 1.85rem; }
+  .settings-toggle-knob { width: 1.4rem; }
+  .settings-toggle.on .settings-toggle-knob { transform: translateX(1.6rem); }
+  /* Hover tints stick after a tap on touch screens. */
+  .settings-row:hover { background: none; box-shadow: none; }
+}
+/* Touch has no right-click, scroll-to-delete or arrow keys. */
+@media (hover: none) and (pointer: coarse) {
+  .tip-desktop { display: none; }
+}
+
+/* ── Short landscape (a phone on its side) ─────────────────────────────
+   ~390px of height: stacking left a 250px board with everything else
+   below it. Put the board on the left at the full height under a one-row
+   masthead and run cards, controls and chat down the right. */
+@media (max-height: 500px) and (orientation: landscape) {
+  html, body, #root { font-size: 14px; }
+  .copy-long { display: none; }
+  .copy-short { display: inline; }
+
+  .topbar {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 0.9rem;
+    padding: 0.35rem 0.9rem;
+  }
+  .topnav {
+    order: 0;
+    flex: 1 1 auto;
+    flex-basis: auto;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: 0.1rem;
+    margin-left: 0.4rem;
+  }
+  .topnav a {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 0 0.45rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+  }
+  .main { padding: 0.75rem 0.9rem 1.2rem; }
+  .page-title { font-size: 1.9rem; }
+
+  /* Game pages: board in column 1 spanning every row (the last row is
+     flexible and soaks up the board's extra height so the right-hand
+     stack stays packed), everything else in column 2. */
+  .game-layout,
+  .game-layout > .board-column,
+  .game-layout.hero-game-layout,
+  .game-layout.hero-game-layout > .board-column {
+    --max-board: max(12rem, calc(100dvh - 4.6rem));
+  }
+  .game-layout,
+  .game-layout.hero-game-layout {
+    grid-template-columns: var(--max-board) minmax(0, 1fr);
+    grid-template-rows: repeat(12, auto) minmax(0, 1fr);
+    column-gap: 1rem;
+    row-gap: 0;
+    align-items: start;
+  }
+  .game-layout > .board-column,
+  .game-layout > .side-panel,
+  .game-layout.hero-game-layout > .side-panel { display: contents; }
+  .game-layout > .board-column > .board-wrap,
+  .game-layout > .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray) > .board-wrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+    position: sticky;
+    top: 0.6rem;
+    width: 100%;
+    max-width: none;
+  }
+  .game-layout > :not(.board-column):not(.side-panel),
+  .game-layout > .board-column > :not(.board-wrap),
+  .game-layout > .side-panel > *,
+  .game-layout.hero-game-layout > .hero-side-column,
+  .game-layout.hero-game-layout > .board-column > .player-card,
+  .game-layout:not(.hero-game-layout) > .side-panel > *,
+  .game-layout:has(> .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray)) > .side-panel > * {
+    grid-column: 2;
+    width: auto;
+    max-width: none;
+    justify-self: stretch;
+    margin: 0 0 0.6rem;
+  }
+  .game-layout > .disconnect-banner { order: -3; }
+  .game-layout > .side-panel > .player-card:first-child,
+  .game-layout.hero-game-layout > .board-column > .player-card:first-child { order: -2; }
+  .game-layout > .side-panel > .player-card:nth-child(2),
+  .game-layout.hero-game-layout > .board-column > .player-card:last-child { order: -1; }
+  .game-layout.hero-game-layout > .hero-side-column { order: 0; }
+  .cash-side-shop,
+  .mine-side-rail,
+  .setup-side-rail { position: static; width: auto; max-width: none; }
+  .history-nav-row { justify-content: flex-start; }
+  .player-card { gap: 8px; padding: 6px 10px; }
+  .player-avatar { width: 36px; height: 36px; }
+  .player-clock-time { font-size: 24px; }
+  .hero-picker-overlay { align-items: flex-start; overflow-y: auto; padding: 8px; }
+  .hero-card-king { display: none; }
+  .hero-card { padding: 7px; gap: 2px; }
+  .hero-card-blurb { font-size: 11.5px; }
+
+  /* Home + Sandbox: board beside the controls instead of above them. */
+  .home-play-area {
+    grid-template-columns: var(--max-board) minmax(0, 1fr);
+    --max-board: max(12rem, calc(100dvh - 7.2rem));
+    column-gap: 1.1rem;
+  }
+  .home-play-area:has(> .hero) > .hero { grid-column: 1 / -1; grid-row: 1; }
+  .home-play-area:has(> .hero) > .free-play-board { grid-column: 1; grid-row: 2; }
+  .home-play-area:has(> .hero) > .home-controls {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: none;
+    margin: 0;
+  }
+  .home-play-area .time-mode-box { max-width: none; }
+  .free-play-header { gap: 0.4rem; padding: 0.4rem 0.5rem; }
+  .free-play-header-actions { gap: 0.35rem; }
 }
