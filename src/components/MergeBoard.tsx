@@ -997,9 +997,6 @@ export function MergeBoard({
                 const flagged = flagSet.has(sq);
                 const count = sweeperCountBySq.get(sq);
                 if (!flagged && (count == null || craterSet.has(sq))) return null;
-                // Dark squares (and the darker mine band especially) need a
-                // stronger halo, and the near-black "0" has to flip light.
-                const shade = isLight ? '' : ' on-dark';
                 if (flagged) {
                   return (
                     <div
@@ -1011,13 +1008,15 @@ export function MergeBoard({
                     </div>
                   );
                 }
+                // The digit sits on a scrap of paper (.sweeper-count-chip) so
+                // it reads the same on light, dark and mine-band squares.
                 return (
                   <div
                     className={`sweeper-count n${count}${shade}`}
-                    style={{ fontSize: 0.3 * squarePx }}
+                    style={{ fontSize: 0.27 * squarePx }}
                     aria-hidden
                   >
-                    {count}
+                    <span className="sweeper-count-chip">{count}</span>
                   </div>
                 );
               })()}
@@ -1447,14 +1446,12 @@ export function MergeBoard({
                         <span style={{ position: 'absolute', left: -tick, width: tick, height: 2, background: ringColor }} />
                         <span style={{ position: 'absolute', right: -tick, width: tick, height: 2, background: ringColor }} />
                       </div>
+                      {/* Countdown — a number read as data (mono), set in
+                          ink with a paper outline (.missile-count) so it
+                          reads over a dark piece as well as a light one. */}
                       <span
-                        style={{
-                          color: '#2a221c',
-                          fontFamily: 'var(--font-display)',
-                          fontWeight: 800,
-                          fontSize: Math.max(12, size * 0.38),
-                          lineHeight: 1,
-                        }}
+                        className="missile-count"
+                        style={{ fontSize: Math.max(12, size * 0.38) }}
                       >
                         {m.pliesLeft}
                       </span>
