@@ -6295,25 +6295,30 @@ html, body { font-variation-settings: "INFM" 35; }
 .sandbox-palette-btn:nth-child(3n), .time-mode-cell:nth-child(3n) .time-mode-btn {
   background-image: var(--wash-secondary-3, none);
 }
-/* Selected: the inverse swatch — paint round the edge, paper in the middle. */
+/* Selected: the inverse swatch — paint round the edge, paper in the middle.
+   Drawn as a border-image (9-slice), not a stretched background: each edge of
+   the ring only stretches along its own length, so the stroke is the same
+   width all round whatever the control's shape — a wide dropdown row or a
+   tall shop tile — instead of fat sides and hairline top/bottom. The slice
+   (20 of the 240×80 bake) takes the whole painted band plus its ragged edge;
+   the middle is dropped, so the paper fill shows through. Before the bake
+   lands the source is `none` and the plain border colour shows instead. */
 .time-mode-btn.selected, .time-mode-cell .time-mode-btn.selected,
 .secondary-btn.active, .custom-select-option.selected, .cash-shop-item.selected {
   background-color: rgba(255, 252, 245, 0.7);
-  background-image: var(--wash-ring-1, none);
-  background-position: center;
-  background-size: calc(100% - 3px) calc(100% - 3px);
-  background-repeat: no-repeat;
+  background-image: none;
   border-color: var(--accent-strong);
+  border-image: var(--wash-ring-1, none) 20 / 7px stretch;
   color: var(--accent-strong);
   box-shadow: none;
 }
 .time-mode-cell:nth-child(3n+2) .time-mode-btn.selected,
 .secondary-btn.active:nth-child(3n+2) {
-  background-image: var(--wash-ring-2, none);
+  border-image-source: var(--wash-ring-2, none);
 }
 .time-mode-cell:nth-child(3n) .time-mode-btn.selected,
 .secondary-btn.active:nth-child(3n) {
-  background-image: var(--wash-ring-3, none);
+  border-image-source: var(--wash-ring-3, none);
 }
 .custom-select-option.selected { border-radius: var(--sketch-radius-sm); }
 .settings-toggle.on {

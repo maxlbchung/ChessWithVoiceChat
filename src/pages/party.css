@@ -602,8 +602,9 @@ button.bug-hand-piece:disabled { opacity: 0.45; cursor: var(--cursor-disabled); 
 button.bug-hand-piece.armed {
   border-color: var(--accent-strong);
   background-color: rgba(255, 252, 245, 0.85);
-  background-image: var(--wash-ring-1, none);
-  background-size: 100% 100%;
+  background-image: none;
+  /* Even-width painted ring (9-slice; see the selected-state rule in styles.css). */
+  border-image: var(--wash-ring-1, none) 20 / 5px stretch;
   box-shadow: 2px 3px 0 -0.5px rgba(52, 42, 34, 0.25);
 }
 .bug-hand-count {
@@ -670,8 +671,9 @@ button.bug-hand-piece.armed {
   opacity: 1;
   filter: none;
   background-color: rgba(255, 252, 245, 0.85);
-  background-image: var(--wash-ring-1, none);
-  background-size: calc(100% - 3px) calc(100% - 3px);
+  background-image: none;
+  /* Even-width painted ring (9-slice; see the selected-state rule in styles.css). */
+  border-image: var(--wash-ring-1, none) 20 / 6px stretch;
   border-color: var(--accent-strong);
   box-shadow: 2px 3px 0 -0.5px rgba(52, 42, 34, 0.22);
 }
