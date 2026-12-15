@@ -5616,15 +5616,17 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ---------- Board marks (every mode — "Ink & wash") ----------
-   Square states are a transparent wash over the WHOLE square that pools a
-   little deeper at its edges and is laid a touch heavier from one side;
-   move targets keep the classic dot and rings. Colour = meaning:
-     amber   last move           green  piece in hand + the square aimed at
-     orange  your highlight      red    check (and the capture ripple)
-   Dark squares take more pigment so a mark doesn't sink into the blue.
-   g1-g3 (set per square by MergeBoard) turn the brush direction, so the
-   from/to pair of a move never look stamped. --sq (one square in px, set on
-   .merge-board) scales the pooled edge with the board. No filters. */
+   Square states are watercolor glazes over the WHOLE square, corners
+   included: the colour is masked by one of three glaze bitmaps
+   (src/textures/wash/glaze-*.webp — an even wash, a touch lighter and
+   mottled in the middle, pigment pooled at the edges and a fine dried line).
+   g1-g3 (set per square by MergeBoard) pick the mask, so the from/to pair of
+   a move never wear the same silhouette. Move targets keep the classic dot
+   and rings. Colour = meaning:
+     gold      last move          viridian  piece in hand + the square aimed at
+     orange    your highlight     red       check (and the capture ripple)
+   Dark squares take denser pigment, mixed so the result matches the light
+   squares, so a glaze over the blue stays clean instead of turning muddy. */
 .sq-wash, .move-mark, .check-splash {
   position: absolute;
   inset: 0;
@@ -5632,24 +5634,32 @@ a { color: inherit; text-decoration: none; }
 }
 .sq-wash {
   /* --c: the pigment (r g b); --a: its strength. */
-  --a: 0.6;
-  --dir: 150deg;
-  background: linear-gradient(var(--dir), rgb(var(--c) / calc(var(--a) * 0.78)), rgb(var(--c) / var(--a)) 70%, rgb(var(--c) / calc(var(--a) * 1.12)));
-  box-shadow: inset 0 0 calc(var(--sq, 64px) * 0.16) rgb(var(--c) / calc(var(--a) * 0.75));
+  background-color: rgb(var(--c) / var(--a));
+  -webkit-mask: url("./textures/wash/glaze-1.webp") center / 100% 100% no-repeat;
+  mask: url("./textures/wash/glaze-1.webp") center / 100% 100% no-repeat;
 }
-.sq-wash.g2 { --dir: 245deg; }
-.sq-wash.g3 { --dir: 40deg; }
-.sq-wash.last { --c: 246 194 70; --a: 0.6; }
-.sq-wash.last.on-dark { --c: 240 184 58; --a: 0.78; }
-.sq-wash.sel { --c: 104 176 86; --a: 0.58; }
-.sq-wash.sel.on-dark { --c: 98 172 82; --a: 0.78; }
-.sq-wash.aim { --c: 104 176 86; --a: 0.34; }
-.sq-wash.aim.on-dark { --c: 98 172 82; --a: 0.5; }
-.sq-wash.hl { --c: 232 120 52; --a: 0.6; }
-.sq-wash.hl.on-dark { --c: 232 116 48; --a: 0.8; }
-/* Check: a red wash over the king square, under the glow. */
-.sq-wash.chk { --c: 220 60 48; --a: 0.38; }
-.sq-wash.chk.on-dark { --c: 220 56 44; --a: 0.58; }
+.sq-wash.g2 {
+  -webkit-mask-image: url("./textures/wash/glaze-2.webp");
+  mask-image: url("./textures/wash/glaze-2.webp");
+}
+.sq-wash.g3 {
+  -webkit-mask-image: url("./textures/wash/glaze-3.webp");
+  mask-image: url("./textures/wash/glaze-3.webp");
+}
+/* Each on-dark pigment is solved so that, laid over the blue, it lands on
+   the same colour the light-square glaze shows over the cream — the from/to
+   pair of a move match whatever squares they're on. */
+.sq-wash.last { --c: 232 172 66; --a: 0.62; }
+.sq-wash.last.on-dark { --c: 248 200 114; --a: 0.9; }
+.sq-wash.sel { --c: 56 146 124; --a: 0.75; }
+.sq-wash.sel.on-dark { --c: 95 168 142; --a: 0.9; }
+.sq-wash.aim { --c: 56 146 124; --a: 0.4; }
+.sq-wash.aim.on-dark { --c: 186 220 172; --a: 0.6; }
+.sq-wash.hl { --c: 224 116 58; --a: 0.64; }
+.sq-wash.hl.on-dark { --c: 242 159 101; --a: 0.9; }
+/* Check: a red glaze over the king square, under the glow. */
+.sq-wash.chk { --c: 214 64 52; --a: 0.45; }
+.sq-wash.chk.on-dark { --c: 254 162 133; --a: 0.8; }
 @media (prefers-reduced-motion: no-preference) {
   .sq-wash.last, .sq-wash.sel, .sq-wash.hl {
     animation: sq-wash-in 200ms ease-out both;

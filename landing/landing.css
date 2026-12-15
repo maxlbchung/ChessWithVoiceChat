@@ -38,8 +38,8 @@
 
   /* Board squares for the hero motif. */
   /* Same pair as the in-app board ("Smooth", MergeBoard.tsx). */
-  --sq-light: #f1e9d8;
-  --sq-dark: #7898bf;
+  --sq-light: #f8f0de;
+  --sq-dark: #93aec7;
 
   /* Same single hand-lettered family as the app (Shantell Sans, self-hosted:
      src/fonts/, preloaded by index.html), in three roles. Offline falls back
@@ -366,7 +366,7 @@ a {
   border: solid #2b2621;
   border-width: 1.5px 3px 3px 1.5px;
   /* 8×8 checker: one conic tile covers a 2×2 block of squares, under the
-     app board's faint watercolor mottle. */
+     app board's watercolor mottle. */
   background-image:
     url("../src/textures/wash/board.webp"),
     conic-gradient(
@@ -376,7 +376,7 @@ a {
       var(--sq-light) 0 75%,
       var(--sq-dark) 0
     );
-  background-size: 100% 100%, 25% 25%;
+  background-size: 400px 400px, 25% 25%;
   box-shadow: 0 18px 40px -16px rgba(31, 24, 19, 0.45);
   transform: perspective(1200px) rotateX(6deg) rotateY(-11deg) rotateZ(1.5deg);
   transform-style: preserve-3d;

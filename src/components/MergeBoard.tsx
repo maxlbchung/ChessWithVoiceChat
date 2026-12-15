@@ -230,24 +230,24 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 // a glaze (.sq-wash.hl in styles.css).
 const ARROW_COLOR = 'rgb(201,122,42)';
 
-// Square washes — even cream and slate squares with one faint watercolor
-// mottle (src/textures/wash/board.webp) laid across the WHOLE board: each
-// square paints its own 1/64th of the image, so the wash runs continuously
-// over the grid instead of repeating per square. Keyed by file/rank, so both
-// players see the same board. The mottle is baked faint into the bitmap
-// (a background layer has no opacity of its own).
+// Square washes — the original "Sketchbook" board: soft cream and pale
+// slate squares under one sepia watercolor mottle (src/textures/wash/
+// board.webp, a 400px tile, evened out from the original). Each square paints
+// its own piece of the tile, offset by its file/rank, so the wash runs
+// continuously across the grid and sits UNDER the pieces. Keyed by file/rank,
+// so both players see the same board.
 function buildWashes(base: string): string[] {
   return Array.from({ length: 64 }, (_, i) => {
     const file = i % 8, row = Math.floor(i / 8);   // index 0 = a8
-    return `url(${boardWash}) ${((file / 7) * 100).toFixed(3)}% ${((row / 7) * 100).toFixed(3)}% / 800% 800% no-repeat, ${base}`;
+    return `url(${boardWash}) calc(var(--sq, 64px) * ${-file}) calc(var(--sq, 64px) * ${-row}) / 400px 400px repeat, ${base}`;
   });
 }
 const SQUARE_WASH = {
-  light: buildWashes('#f1e9d8'),
-  dark: buildWashes('#7898bf'),
+  light: buildWashes('#f8f0de'),
+  dark: buildWashes('#93aec7'),
   // Chesssweeper mine band: the same pair a step deeper.
-  lightZone: buildWashes('#e4d8c0'),
-  darkZone: buildWashes('#5d7ea6'),
+  lightZone: buildWashes('#e3cfae'),
+  darkZone: buildWashes('#6d87a3'),
 };
 
 type EmojiBubblePlacement = {
@@ -930,9 +930,8 @@ export function MergeBoard({
           const inMineZone = !!sweeperZone && (r === 3 || r === 4);
 
           const style: CSSProperties = {
-            // Cream against a soft slate blue under one faint watercolor
-            // mottle (SQUARE_WASH). The Chesssweeper mine band is a step
-            // deeper.
+            // Cream against a pale slate blue under one watercolor mottle
+            // (SQUARE_WASH). The Chesssweeper mine band is a step deeper.
             background: (isLight
               ? (inMineZone ? SQUARE_WASH.lightZone : SQUARE_WASH.light)
               : (inMineZone ? SQUARE_WASH.darkZone : SQUARE_WASH.dark))[idx],
@@ -957,7 +956,7 @@ export function MergeBoard({
           // states (last move, selection, aim, highlight) are glazes over the
           // WHOLE square; move targets are marks inside it. `on-dark` loads
           // more pigment so a mark doesn't sink into the blue squares, and
-          // g1-g3 rotate the baked glaze shape so the from/to pair of a move
+          // g1-g3 pick one of three glaze masks so the from/to pair of a move
           // never wear the same silhouette.
           const shade = isLight ? '' : ' on-dark';
           const glaze = ` g${((f * 2 + r) % 3) + 1}`;
@@ -1905,7 +1904,7 @@ export function MergeBoard({
                     top: 1,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#5a7aa3' : '#f1e9d8',
+                    color: isLight ? '#4f6f90' : '#f8f0de',
                     fontWeight: 600,
                     pointerEvents: 'none',
                   }}
@@ -1921,7 +1920,7 @@ export function MergeBoard({
                     bottom: 0,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#5a7aa3' : '#f1e9d8',
+                    color: isLight ? '#4f6f90' : '#f8f0de',
                     fontWeight: 600,
                     pointerEvents: 'none',
                   }}

@@ -254,19 +254,21 @@ record → export → replay → snapshot → scene → canvas → WebM:
   "Watercolor effects" block in `src/styles.css` lists the masked classes; a new
   effect element should join it). Hero colors (`HERO_INFO.glowColor`) are muted
   pigments, and piece "glows" are hard off-register `drop-shadow`s with no blur.
-  **The board is "Ink & wash"** (v2.42.3): no masks, no SVG filters, no grain.
-  Its watercolor comes from three small static bitmaps in `src/textures/wash/`
-  (soft mottle + a few hard-edged blooms, made by `generate.mjs` beside them —
-  rerun it to change them). Pieces in `src/lib/pieceSvgs.tsx`: a smooth gradient
+  **The board is "Ink & wash"** (v2.42.4): no SVG filters at runtime, no grain.
+  Its watercolor comes from small static bitmaps in `src/textures/wash/` (made by
+  `generate.mjs` beside them — rerun it to change them): `piece-{w,b}`, `board`
+  and the `glaze-{1,2,3}` masks. Pieces in `src/lib/pieceSvgs.tsx`: a smooth gradient
   lit from the upper left (ivory / slate-indigo), the `piece-{w,b}.webp` wash as an
   SVG `<pattern>` over it (offset per piece kind), pigment pooled inside the
   outline (a stroke clipped to the body), a faint off-register tint, and broad-nib
   outlines (each ink line drawn 3× nudged along a ~37° nib → calligraphic
-  thick-thin). Squares (`SQUARE_WASH` in `MergeBoard.tsx`) are flat cream
-  `#f1e9d8` / slate `#7898bf` with `board.webp` (baked faint) spread across the
-  whole board, each square painting its 1/64th. Board marks (the "Board marks"
-  block in `styles.css`): square states are washes that pool at their edges;
-  move targets are the classic pre-watercolor dot and rings (dark dot, dark
+  thick-thin). Squares (`SQUARE_WASH` in `MergeBoard.tsx`) are the original
+  Sketchbook cream `#f8f0de` / pale slate `#93aec7` under `board.webp` (the
+  original sepia mottle, evened out; a 400px tile each square offsets into, so
+  it runs continuously and stays under the pieces). Board marks (the "Board
+  marks" block in `styles.css`): square states are colour masked by a
+  `glaze-*` bitmap (lighter mottled middle, pooled edges, a dried line), with
+  on-dark pigments solved to land on the same colour as on cream; move targets are the classic pre-watercolor dot and rings (dark dot, dark
   capture ring, green special/ability ring). Every board wrapper wears
   `--board-frame` (`styles.css` `:root`, a thick-thin rule). Mode-specific
   ability effects keep their full watercolor treatment.
