@@ -742,6 +742,12 @@ button.bug-hand-piece.armed {
    (0.55rem role captions came out at 8px); lift them to readable sizes. */
 @media (max-width: 600px) {
   .hb-role-text .label-caps { font-size: 0.66rem; }
+  /* Mind and hand split the strip evenly, so a long handle on one side
+     can't squeeze the other down to "c…"; the spacer and the clock's
+     desktop min-width give that room back. */
+  .hb-role { flex: 1 1 0; }
+  .party-strip:has(.hb-role) .party-spacer { display: none; }
+  .party-clock { min-width: 3.2rem; }
   .party-strip-sub { font-size: 0.75rem; }
   .party-strip-name { font-size: 0.95rem; }
   .hb-pick-name { font-size: 0.72rem; letter-spacing: 0.08em; }
@@ -755,4 +761,13 @@ button.bug-hand-piece.armed {
   .party-game-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); }
   .party-single { max-width: max(15rem, calc(100dvh - 9rem)); }
   .bug-board-panel { max-width: max(14rem, calc(100dvh - 10rem)); }
+  /* The strips sit over a ~270px board here: same squeeze as a phone. */
+  .hb-role { flex: 1 1 0; }
+  .party-strip:has(.hb-role) .party-spacer { display: none; }
+  .party-clock { min-width: 3.2rem; }
+  .hb-role > .party-avatar { display: none; }
+}
+/* The narrowest phones: the role captions and names need the avatars' room. */
+@media (max-width: 380px) {
+  .hb-role > .party-avatar { display: none; }
 }
