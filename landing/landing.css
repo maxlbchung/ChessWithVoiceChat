@@ -37,9 +37,9 @@
   --sketch-radius-sm: 18px 4px 16px 5px / 5px 16px 4px 18px;
 
   /* Board squares for the hero motif. */
-  /* Same pair as the in-app board ("Bold ink & paint", MergeBoard.tsx). */
-  --sq-light: #f7ebcf;
-  --sq-dark: #6588b3;
+  /* Same pair as the in-app board ("Smooth", MergeBoard.tsx). */
+  --sq-light: #f1e9d8;
+  --sq-dark: #7898bf;
 
   /* Same single hand-lettered family as the app (Shantell Sans, self-hosted:
      src/fonts/, preloaded by index.html), in three roles. Offline falls back
@@ -361,19 +361,19 @@ a {
   position: absolute;
   inset: 0;
   border-radius: 4px;
-  /* Heavy ink frame + hard printed offset, like the app's board. */
-  border: 3px solid #1f1813;
+  /* Clean dark frame + soft lift, like the app's board. */
+  border: 2px solid #2b2621;
   /* 8×8 checker: one conic tile covers a 2×2 block of squares. */
   /* Painted, not printed: the board wash texture over the checker. */
-  background-image: var(--board-tex, none), conic-gradient(
+  background-image: conic-gradient(
     from 90deg at 50% 50%,
     var(--sq-light) 0 25%,
     var(--sq-dark) 0 50%,
     var(--sq-light) 0 75%,
     var(--sq-dark) 0
   );
-  background-size: 400px 400px, 25% 25%;
-  box-shadow: 6px 7px 0 0 rgba(31, 24, 19, 0.18);
+  background-size: 25% 25%;
+  box-shadow: 0 18px 40px -16px rgba(31, 24, 19, 0.45);
   transform: perspective(1200px) rotateX(6deg) rotateY(-11deg) rotateZ(1.5deg);
   transform-style: preserve-3d;
 }
@@ -387,9 +387,8 @@ a {
 .glyph {
   position: absolute;
   line-height: 1;
-  color: #24365c;
-  /* An ink-and-paper edge so the glyphs hold up on the deep squares. */
-  text-shadow: 0 0 2px #fbf3e0, 2px 3px 0 rgba(31, 24, 19, 0.25);
+  color: #2f3647;
+  text-shadow: 0 3px 6px rgba(31, 24, 19, 0.22);
   user-select: none;
 }
 /* Squares are 12.5% each — these sit on d5, g7 and c3-ish. */

@@ -1,22 +1,12 @@
-// Chess piece artwork — "Bold ink & paint": thick confident ink over
-// saturated watercolor. Geometry is Cburnett (CC BY-SA 3.0, via Wikimedia),
-// redrawn as layers:
-//   0. print  — the silhouette in sepia, offset down-right: the piece sits
-//               on the paper like a printed stamp (drawn in the SVG, not a
-//               CSS drop-shadow filter, which would cost frames);
-//   1. bleed  — the body shapes in a saturated tint, nudged off-register so
-//               the paint runs outside the lines;
-//   2. body   — the wash that gives the piece its side (gamboge-cream /
-//               cobalt-indigo), settling darker toward the base;
-//   3. ink    — heavy sepia outline + detail lines (details turn paper-
-//               colored on the dark side, as Cburnett's black set does);
-//   4. sketch — a second, finer pass over the outline with its points
-//               jittered, like a quick double-stroked pen line.
+// Chess piece artwork — "Smooth": clean vector pieces. Geometry is Cburnett
+// (CC BY-SA 3.0, via Wikimedia), rendered as:
+//   1. a soft contact shadow under the base;
+//   2. the body in one smooth gradient lit from the upper left (ivory /
+//      slate-charcoal), with a crisp, even outline;
+//   3. detail lines (ivory on the dark side, as Cburnett's black set does).
 // Deliberately NO SVG filters: pieces repaint on every move and animation,
-// and filter rasterization was the cause of the theme's frame drops (see
-// "Procedural watercolor" in docs/ARCHITECTURE.md). Everything here is plain
-// fills and strokes. The jitter is seeded per piece, so a piece always looks
-// the same.
+// and filter rasterization was the cause of earlier frame drops (see
+// "Procedural watercolor" in docs/ARCHITECTURE.md). Plain fills and strokes.
 
 import type { ReactElement } from 'react';
 
@@ -94,91 +84,55 @@ const GLYPHS: Record<'P' | 'R' | 'N' | 'B' | 'Q' | 'K', Glyph> = {
   K: { bodies: KING_BODIES, lines: KING_LINES, strokes: KING_CROSS },
 };
 
-type Palette = { id: string; body: string; settle: string; bleed: string; bleedOpacity: number; ink: string; detail: string; dot: string };
-
-const INK = '#1f1813';
-const PAPER = '#fbf3e0';
-const PALETTES: Record<'w' | 'b' | 'neutral', Palette> = {
-  // Light side: warm cream body settling into gamboge, with a saturated
-  // gamboge bleed.
-  w: { id: 'w', body: '#fff7e2', settle: '#f5c76a', bleed: '#ec9f1c', bleedOpacity: 0.85, ink: INK, detail: INK, dot: INK },
-  // Dark side: a deep cobalt-indigo wash with a bright cobalt bleed; details
-  // are drawn back out in paper color.
-  b: { id: 'b', body: '#2c4371', settle: '#121b33', bleed: '#2f74d0', bleedOpacity: 0.85, ink: INK, detail: PAPER, dot: PAPER },
-  // Juggernaut (no side): stone grey wash.
-  neutral: { id: 'n', body: '#aaa294', settle: '#77705f', bleed: '#5f8a76', bleedOpacity: 0.7, ink: INK, detail: INK, dot: INK },
+type Palette = {
+  id: string;
+  // Body gradient, lit from the upper left: highlight → body → base shade.
+  top: string; mid: string; bottom: string;
+  outline: string; detail: string; dot: string;
 };
 
-// mulberry32 seeded from the piece key — stable art per piece.
-function rng(seedText: string): () => number {
-  let a = 0;
-  for (let i = 0; i < seedText.length; i++) a = (Math.imul(a, 31) + seedText.charCodeAt(i)) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// Nudge every coordinate of a path by up to ±amp. Paths are absolute or use
-// relative segments whose drift stays tiny at this amplitude, which reads as
-// a hand that didn't quite retrace the line.
-function jitterPath(d: string, r: () => number, amp: number): string {
-  return d.replace(/-?\d*\.?\d+/g, (n) => (parseFloat(n) + (r() - 0.5) * 2 * amp).toFixed(2));
-}
+const OUTLINE = '#26221e';
+const PALETTES: Record<'w' | 'b' | 'neutral', Palette> = {
+  // Light side: warm ivory, a touch of shade toward the base.
+  w: { id: 'w', top: '#ffffff', mid: '#f5efe3', bottom: '#d9ceb8', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
+  // Dark side: slate-charcoal with a cool sheen; details are drawn back out
+  // in ivory, as Cburnett's black set does with white.
+  b: { id: 'b', top: '#56607a', mid: '#2f3647', bottom: '#161a23', outline: '#0d0f13', detail: '#ebe5d9', dot: '#ebe5d9' },
+  // Juggernaut (no side): smooth stone grey.
+  neutral: { id: 'n', top: '#e2ddd2', mid: '#b8b1a4', bottom: '#857e71', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
+};
 
 function shapeEl(s: Shape, k: string | number, props: Record<string, unknown> = {}): ReactElement {
   return 'd' in s ? <path key={k} d={s.d} {...props} /> : <circle key={k} cx={s.cx} cy={s.cy} r={s.r} {...props} />;
 }
 
-function drawGlyph(g: Glyph, pal: Palette, seed: string, size: number): ReactElement {
-  const r = rng(seed);
-  const bx = 1 + r() * 0.8, by = 0.6 + r() * 0.7;
-  const sketch = (s: Shape, i: number) =>
-    'd' in s
-      ? <path key={i} d={jitterPath(s.d, r, 0.45)} />
-      : <circle key={i} cx={s.cx + (r() - 0.5) * 0.6} cy={s.cy + (r() - 0.5) * 0.6} r={s.r + (r() - 0.5) * 0.3} />;
+function drawGlyph(g: Glyph, pal: Palette, size: number): ReactElement {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 45 45" width={size} height={size}>
-      {/* Gravity wash: pigment settles toward the base as it dries. Same id
-          for every piece of a palette — the definitions are identical, so a
-          duplicate id in the document is harmless. */}
+      {/* Same gradient id for every piece of a palette — the definitions are
+          identical, so a duplicate id in the document is harmless. */}
       <defs>
-        <linearGradient id={`vcc-pc-${pal.id}`} x1="0" y1="0" x2="0.25" y2="1">
-          <stop offset="0.3" stopColor={pal.body} />
-          <stop offset="1" stopColor={pal.settle} />
+        <linearGradient id={`vcc-pc-${pal.id}`} x1="0.15" y1="0" x2="0.55" y2="1">
+          <stop offset="0" stopColor={pal.top} />
+          <stop offset="0.45" stopColor={pal.mid} />
+          <stop offset="1" stopColor={pal.bottom} />
         </linearGradient>
       </defs>
-      <g fill={INK} opacity={0.24} transform="translate(1.3 1.7)">
+      {/* Soft contact shadow where the piece meets the board. */}
+      <ellipse cx={22.5} cy={39.4} rx={13} ry={2.4} fill="#000" opacity={0.16} />
+      <g fill={`url(#vcc-pc-${pal.id})`} stroke={pal.outline} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd">
         {g.bodies.map((s, i) => shapeEl(s, i))}
       </g>
-      <g fill={pal.bleed} opacity={pal.bleedOpacity} transform={`translate(${bx.toFixed(2)} ${by.toFixed(2)}) rotate(${(r() * 2 - 1).toFixed(2)} 22.5 24)`}>
-        {g.bodies.map((s, i) => shapeEl(s, i))}
-      </g>
-      <g fill={`url(#vcc-pc-${pal.id})`} fillRule="evenodd">
-        {g.bodies.map((s, i) => shapeEl(s, i))}
-      </g>
-      {/* Pooled edge: pigment collecting along the inside of the outline as
-          the wash dries — a wide, faint bleed-colored stroke under the ink. */}
-      <g fill="none" stroke={pal.bleed} strokeWidth={3.6} strokeLinejoin="round" opacity={0.5}>
-        {g.bodies.map((s, i) => shapeEl(s, i))}
-      </g>
-      <g fill="none" stroke={pal.ink} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
-        {g.bodies.map((s, i) => shapeEl(s, i))}
-        {g.strokes?.map((d, i) => <path key={`s${i}`} d={d} />)}
-      </g>
+      {g.strokes && (
+        <g fill="none" stroke={pal.outline} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+          {g.strokes.map((d, i) => <path key={i} d={d} />)}
+        </g>
+      )}
       {g.lines && (
-        <g fill="none" stroke={pal.detail} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <g fill="none" stroke={pal.detail} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
           {g.lines.map((d, i) => <path key={i} d={d} />)}
         </g>
       )}
-      <g fill="none" stroke={pal.ink} strokeWidth={0.8} strokeLinecap="round" strokeLinejoin="round" opacity={0.5}>
-        {g.bodies.map(sketch)}
-        {pal.detail === pal.ink && g.lines?.map((d, i) => <path key={`l${i}`} d={jitterPath(d, r, 0.35)} />)}
-        {g.strokes?.map((d, i) => <path key={`s${i}`} d={jitterPath(d, r, 0.35)} />)}
-      </g>
       {g.dots && <g fill={pal.dot}>{g.dots.map((s, i) => shapeEl(s, i))}</g>}
     </svg>
   );
@@ -187,13 +141,13 @@ function drawGlyph(g: Glyph, pal: Palette, seed: string, size: number): ReactEle
 export function renderPiece(key: PieceKey, size: number): ReactElement {
   const side = key[0] as 'w' | 'b';
   const kind = key[1] as keyof typeof GLYPHS;
-  return drawGlyph(GLYPHS[kind], PALETTES[side], key, size);
+  return drawGlyph(GLYPHS[kind], PALETTES[side], size);
 }
 
 // Neutral "no color" king — the Juggernaut. Same king geometry, stone-grey
 // wash so it reads as belonging to neither side.
 export function renderNeutralKing(size: number): ReactElement {
-  return drawGlyph(GLYPHS.K, PALETTES.neutral, 'neutralK', size);
+  return drawGlyph(GLYPHS.K, PALETTES.neutral, size);
 }
 
 // Map merge-engine piece letter → list of standard piece codes whose SVG

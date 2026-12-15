@@ -876,8 +876,8 @@ export function MergeBoard({
         ['--sq' as any]: `${squarePx}px`,
       }}
     >
-      {ranksTopDown.map((r, ri) =>
-        filesLeftRight.map((f, fi) => {
+      {ranksTopDown.map((r) =>
+        filesLeftRight.map((f) => {
           const isLight = (f + r) % 2 === 1;
           const sq: Square = `${FILES[f]}${r + 1}`;
           const idx = sqToIdx(sq);
@@ -909,16 +909,11 @@ export function MergeBoard({
           const inMineZone = !!sweeperZone && (r === 3 || r === 4);
 
           const style: CSSProperties = {
-            // Bold ink & paint: warm paper against a deep indigo wash. The
-            // Chesssweeper mine band is the same pair a step darker.
-            backgroundColor: isLight
-              ? (inMineZone ? '#e6cfa2' : '#f7ebcf')
-              : (inMineZone ? '#4d6f97' : '#6588b3'),
-            // One continuous sheet of brush grain across the 64 squares
-            // (offset per square), under the pieces and marks.
-            backgroundImage: 'var(--board-grain, none)',
-            backgroundSize: `${squarePx * 8}px ${squarePx * 8}px`,
-            backgroundPosition: `${-fi * squarePx}px ${-ri * squarePx}px`,
+            // Smooth: flat cream against a soft slate blue. The Chesssweeper
+            // mine band is the same pair a step darker.
+            background: isLight
+              ? (inMineZone ? '#e4d8c0' : '#f1e9d8')
+              : (inMineZone ? '#5d7ea6' : '#7898bf'),
             position: 'relative',
             display: 'flex',
             alignItems: 'center',
@@ -932,7 +927,7 @@ export function MergeBoard({
             // Drop square of a drag: a crisp ink frame on top of whatever
             // glaze the square wears.
             boxShadow: isDragOver
-              ? 'inset 0 0 0 4px rgba(31,24,19,0.78)'
+              ? 'inset 0 0 0 3px rgba(38,34,30,0.6)'
               : undefined,
           };
 
@@ -1889,8 +1884,8 @@ export function MergeBoard({
                     top: 1,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#3f6390' : '#fbf3e0',
-                    fontWeight: 700,
+                    color: isLight ? '#5a7aa3' : '#f1e9d8',
+                    fontWeight: 600,
                     pointerEvents: 'none',
                   }}
                 >
@@ -1905,8 +1900,8 @@ export function MergeBoard({
                     bottom: 0,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#3f6390' : '#fbf3e0',
-                    fontWeight: 700,
+                    color: isLight ? '#5a7aa3' : '#f1e9d8',
+                    fontWeight: 600,
                     pointerEvents: 'none',
                   }}
                 >
@@ -2261,7 +2256,7 @@ function DragFloater({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        filter: 'drop-shadow(3px 5px 0 rgba(52,42,34,0.22))',
+        filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.25))',
       }}
     >
       {slimeGoo && <span className="slime-goo slime-goo-mini" aria-hidden />}

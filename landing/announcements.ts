@@ -35,8 +35,8 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     date: '2026-12-15',
     kind: 'update',
-    title: 'A bolder board',
-    body: 'The board has been repainted in bold ink and paint: heavier hand-inked pieces in saturated gamboge and cobalt, deeper indigo squares with visible brush grain, and stronger marks for the last move, your selection, captures and check.',
+    title: 'A cleaner board',
+    body: 'The board has a new look: smooth, crisp pieces in ivory and charcoal, flat squares with no texture, and clean, clear marks for the last move, your selection, move hints, captures and check.',
   },
   {
     date: '2026-12-14',
