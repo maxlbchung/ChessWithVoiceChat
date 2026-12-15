@@ -36,7 +36,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     date: '2026-12-15',
     kind: 'update',
     title: 'An ink & wash board',
-    body: 'The board has a new look: elegant pieces drawn with a calligraphy pen and filled with real watercolor, the painted board back (a little more even), watercolor glazes in gold and viridian for the last move and your selection, and the classic dots and rings for moves, captures and abilities.',
+    body: 'The board has a new look: elegant pieces drawn with a calligraphy pen and filled with real watercolor, the painted board back (a little more even), watercolor splats in gold and viridian for the last move and your selection, and the classic dots and rings for moves, captures and abilities.',
   },
   {
     date: '2026-12-14',

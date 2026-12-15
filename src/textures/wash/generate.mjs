@@ -5,9 +5,8 @@
 // deterministic (seeded), no grain, output WebP:
 //   piece-w / piece-b  tileable pigment mottle + hard-edged blooms (pieces)
 //   board              tileable sepia mottle laid over the squares
-//   glaze-1..3         full-square glaze MASKS (alpha only) for the square
-//                      highlights: a lighter, mottled middle and a darker
-//                      dried rim, corners covered
+//   glaze-1..3         square-highlight MASKS (alpha only): a watercolor
+//                      splat over a faint wash that tints the whole square
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -106,71 +105,85 @@ save('board', await p.evaluate(async (svg) => {
   return c.toDataURL('image/webp', 0.8);
 }, BOARD_SVG));
 
-// Glaze masks: what a quick wash laid over one square looks like when dry.
+// Glaze masks: a watercolor splat thrown onto one square — a soft wash
+// tinting the whole square, a splash blended wet-in-wet over most of it
+// (built the layered way: dozens of faint, randomly deformed copies of one
+// blob, so the edge comes out soft but organic), a few lobes and droplets
+// flung past it, and a faint tide line where the splash dried.
 for (const seed of [1, 2, 3]) {
   save(`glaze-${seed}`, await p.evaluate((seed) => {
-    const S = 160;
+    const S = 256;
     const c = document.createElement('canvas'); c.width = S; c.height = S;
     const ctx = c.getContext('2d');
-    let s = (seed * 7919) >>> 0;
+    let s = (seed * 7919 + 17) >>> 0;
     const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const smooth = (pts) => {
-      const n = pts.length, path = new Path2D(), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      let m = mid(pts[n - 1], pts[0]); path.moveTo(m[0], m[1]);
-      for (let i = 0; i < n; i++) { const q = pts[i], m2 = mid(pts[i], pts[(i + 1) % n]); path.quadraticCurveTo(q[0], q[1], m2[0], m2[1]); }
-      path.closePath(); return path;
-    };
-    // Rounded-square outline (superellipse) with a wobbling radius.
-    const inner = (R, wob) => {
-      const n = 22, pts = [];
-      const cx = S / 2 + (rnd() - 0.5) * 6, cy = S / 2 + (rnd() - 0.5) * 6;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
-        const r = R / Math.pow(Math.pow(ca, 4) + Math.pow(sa, 4), 0.25) * (1 - wob / 2 + rnd() * wob);
-        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    // Recursive midpoint displacement; each vertex carries its own variance.
+    const deform = (pts, depth, k = 1) => {
+      for (let d = 0; d < depth; d++) {
+        const out = [];
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]), v = ((a[2] + b[2]) / 2) * k;
+          out.push(a, [(a[0] + b[0]) / 2 + gauss() * len * v, (a[1] + b[1]) / 2 + gauss() * len * v, v * (0.85 + rnd() * 0.3)]);
+        }
+        pts = out;
       }
-      return smooth(pts);
+      return pts;
     };
-    const blob = (cx, cy, r) => {
-      const n = 10, pts = [];
-      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, rr = r * (0.7 + rnd() * 0.5); pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
-      return smooth(pts);
+    const ring = (cx, cy, r, n, vlo, vhi, squash = 1, rot = 0) => Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2, rr = r * (0.82 + rnd() * 0.36);
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr * squash;
+      return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot), vlo + rnd() * (vhi - vlo)];
+    });
+    const path = (pts) => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) p.lineTo(q[0], q[1]); p.closePath(); return p; };
+    const layered = (base, layers, alpha, depth, k) => {
+      ctx.fillStyle = `rgba(0,0,0,${alpha})`;
+      for (let i = 0; i < layers; i++) ctx.fill(path(deform(base, depth, k)));
     };
-    // 1. The whole square, evenly — corners always covered.
-    ctx.fillStyle = 'rgba(0,0,0,0.9)';
+    const cx = S / 2 + (rnd() - 0.5) * 18, cy = S / 2 + (rnd() - 0.5) * 18;
+
+    // 1. A faint wash over the whole square, gently mottled, so the square
+    //    is tinted edge to edge and the splat blends into it.
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
     ctx.fillRect(0, 0, S, S);
-    // 2. Pigment pooled along the square's edges as the wash dried: a
-    //    narrow darker band, soft on its inner side.
-    ctx.filter = 'blur(3px)';
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(0, 0, S, S);
-    // 3. The middle dried a little lighter, inside an irregular rounded
-    //    square with a crisp edge.
-    const mid = inner(S * 0.4, 0.1);
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.filter = 'blur(1.2px)';
-    ctx.fillStyle = 'rgba(0,0,0,0.1)';
-    ctx.fill(mid);
-    // 4. Gentle mottle in the middle: a few lighter and darker patches.
+    ctx.filter = 'blur(18px)';
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.06 + rnd() * 0.08})`;
+      ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 30 + rnd() * 40, 0, Math.PI * 2); ctx.fill();
+    }
+    // 2. The splash: one blob, deformed, laid down 40 times very faintly.
+    ctx.filter = 'blur(0.6px)';
+    const body = deform(ring(cx, cy, S * 0.43, 11, 0.12, 0.42), 2);
+    layered(body, 40, 0.042, 4, 0.55);
+    // 3. Lobes flung outward from the splash, the same layered way.
+    const lobes = 3 + Math.floor(rnd() * 2);
+    for (let i = 0; i < lobes; i++) {
+      const a = rnd() * Math.PI * 2, d = S * (0.3 + rnd() * 0.12);
+      const lobe = deform(ring(cx + Math.cos(a) * d, cy + Math.sin(a) * d, S * (0.1 + rnd() * 0.08), 8, 0.1, 0.35, 0.55, a), 1);
+      layered(lobe, 22, 0.05, 3, 0.5);
+    }
+    // 4. Droplets: small and soft, scattered past the splash's edge.
+    ctx.filter = 'blur(0.7px)';
+    for (let i = 0; i < 16; i++) {
+      const a = rnd() * Math.PI * 2, d = S * (0.4 + rnd() * 0.32), r = 1.5 + Math.pow(rnd(), 2) * 9;
+      ctx.fillStyle = `rgba(0,0,0,${0.45 + rnd() * 0.4})`;
+      ctx.fill(path(deform(ring(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r, 6, 0.08, 0.22), 2)));
+    }
+    // 5. Wet-in-wet: pigment drifting inside the splash — a few soft
+    //    denser patches and a few lifted ones.
+    ctx.filter = 'blur(14px)';
     for (let i = 0; i < 4; i++) {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.filter = 'blur(9px)';
-      ctx.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.07})`;
-      ctx.fill(blob(35 + rnd() * 90, 35 + rnd() * 90, 16 + rnd() * 20));
+      ctx.globalCompositeOperation = i % 2 ? 'destination-out' : 'source-over';
+      ctx.fillStyle = `rgba(0,0,0,${0.1 + rnd() * 0.12})`;
+      ctx.beginPath(); ctx.arc(cx + (rnd() - 0.5) * S * 0.5, cy + (rnd() - 0.5) * S * 0.5, 22 + rnd() * 30, 0, Math.PI * 2); ctx.fill();
     }
-    for (let i = 0; i < 3; i++) {
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.filter = 'blur(9px)';
-      ctx.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.06})`;
-      ctx.fill(blob(35 + rnd() * 90, 35 + rnd() * 90, 14 + rnd() * 18));
-    }
-    // 5. The dried edge: a fine darker line where the middle stopped.
+    // 6. A faint tide line where the splash dried.
     ctx.globalCompositeOperation = 'source-over';
-    ctx.filter = 'blur(0.8px)';
-    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-    ctx.lineWidth = 2;
-    ctx.stroke(mid);
+    ctx.filter = 'blur(1.4px)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke(path(deform(body, 3, 0.3)));
     ctx.filter = 'none';
     return c.toDataURL('image/webp', 0.85);
   }, seed));

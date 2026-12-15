@@ -254,7 +254,7 @@ record → export → replay → snapshot → scene → canvas → WebM:
   "Watercolor effects" block in `src/styles.css` lists the masked classes; a new
   effect element should join it). Hero colors (`HERO_INFO.glowColor`) are muted
   pigments, and piece "glows" are hard off-register `drop-shadow`s with no blur.
-  **The board is "Ink & wash"** (v2.42.4): no SVG filters at runtime, no grain.
+  **The board is "Ink & wash"** (v2.42.5): no SVG filters at runtime, no grain.
   Its watercolor comes from small static bitmaps in `src/textures/wash/` (made by
   `generate.mjs` beside them — rerun it to change them): `piece-{w,b}`, `board`
   and the `glaze-{1,2,3}` masks. Pieces in `src/lib/pieceSvgs.tsx`: a smooth gradient
@@ -267,7 +267,8 @@ record → export → replay → snapshot → scene → canvas → WebM:
   original sepia mottle, evened out; a 400px tile each square offsets into, so
   it runs continuously and stays under the pieces). Board marks (the "Board
   marks" block in `styles.css`): square states are colour masked by a
-  `glaze-*` bitmap (lighter mottled middle, pooled edges, a dried line), with
+  `glaze-*` bitmap (a watercolor splat: faint full-square wash, a layered
+  wet-in-wet splash, lobes and droplets, a faint tide line), with
   on-dark pigments solved to land on the same colour as on cream; move targets are the classic pre-watercolor dot and rings (dark dot, dark
   capture ring, green special/ability ring). Every board wrapper wears
   `--board-frame` (`styles.css` `:root`, a thick-thin rule). Mode-specific
