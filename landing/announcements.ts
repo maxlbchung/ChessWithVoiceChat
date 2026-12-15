@@ -6,8 +6,9 @@
 // rendered at runtime.
 //
 // Writing an entry (see the `release` skill):
-//   - roughly one per notable feature — anything worth a minor APP_VERSION
-//     bump. Patch-level fixes don't get announcements.
+//   - big features and patches worth telling players about only — never
+//     small tweaks (a colour, a size, a nudge, a restyle iteration). When
+//     unsure, fold the change into an existing entry or skip it.
 //   - `new` for features, `update` for changes and reworks.
 //   - short punchy title + 1–2 sentence player-facing description. Write for a
 //     player looking at the site, not in commit-message tone.
@@ -33,12 +34,6 @@ export const GRID_COUNT = 5;
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
-    date: '2026-12-15',
-    kind: 'update',
-    title: 'An ink & wash board',
-    body: 'The board has a new look: elegant pieces drawn with a calligraphy pen and filled with real watercolor, an icy-blue board with a light watercolor texture, textured watercolor splats in purple (last move) and green (your selection), just poking past the square, and the classic dots and rings for moves, captures and abilities.',
-  },
-  {
     date: '2026-12-14',
     kind: 'new',
     title: 'Party mode: chess for the whole group',
@@ -47,32 +42,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     date: '2026-12-14',
     kind: 'update',
-    title: 'Faster loads, clearer board',
-    body: 'The app loads about 40% less code up front and runs lighter during games. Last-move paint now fills the whole square, and selection, captures, check and move hints are easier to read at a glance.',
-  },
-  {
-    date: '2026-10-28',
-    kind: 'update',
-    title: 'Every effect, hand-drawn',
-    body: 'All the board effects are now ink-and-watercolor: frozen pieces sit in a sketched ice crystal, the Warlord swings an inked sword, slime kings float in a droplet of green water, explosions bloom in paint, and the Chesssweeper flags, move hints and highlights are painted to match.',
-  },
-  {
-    date: '2026-10-28',
-    kind: 'update',
-    title: 'Heroes in watercolor',
-    body: 'Hero auras are now splashes of paint under each king, in a pigment for every hero, and the ability effects — frost, explosions, Hollow Purple and the rest — burst as watercolor instead of glowing light.',
-  },
-  {
-    date: '2026-10-28',
-    kind: 'update',
-    title: 'Hand-painted pieces',
-    body: 'Every chess piece has been redrawn to match the new look: inked outlines with a watercolor wash, cream for white and deep indigo for black. Same shapes you know, just painted.',
+    title: 'Faster loads, a redrawn board',
+    body: 'The app loads about 40% less code up front and runs lighter during games. The board is redrawn too: calligraphy-pen pieces filled with watercolor, and clear paint splats for the last move and your selection.',
   },
   {
     date: '2026-10-27',
     kind: 'update',
     title: 'A fresh coat of paint',
-    body: 'Chessicles has a new look: watercolor on warm paper, hand-drawn ink lines and hand-lettered type. The washes are painted fresh every time you open a page — buttons included — so it never looks quite the same twice.',
+    body: 'Chessicles has a new look: watercolor on warm paper, hand-drawn ink lines and hand-lettered type. The pieces, hero auras and every board effect — frost, explosions, Hollow Purple and the rest — are painted to match.',
   },
   {
     date: '2026-08-20',
@@ -103,12 +80,6 @@ export const ANNOUNCEMENTS: Announcement[] = [
     kind: 'new',
     title: 'Setup Chess: bring your own opening',
     body: 'A new variant where the opening is yours to invent. Both players get 60 secret seconds to arrange their army anywhere on their own half of the board — castle your king in a corner, stack the center, fan your pawns out wide. When the clock runs out the two halves are revealed and a normal game begins. No castling, no book lines, no mercy for a badly hidden king.',
-  },
-  {
-    date: '2026-07-29',
-    kind: 'update',
-    title: 'A new look, everywhere',
-    body: 'The whole app has been redrawn as a chess bulletin: an editorial serif for headings, a proper monospace for everything you read as a number — clocks, ratings, board coordinates, move lists — and panels that sit on the page like printed plates instead of frosted glass. Same board, same rules, considerably better dressed.',
   },
   {
     date: '2026-07-27',
