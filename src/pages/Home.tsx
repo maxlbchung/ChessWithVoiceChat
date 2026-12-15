@@ -3,6 +3,7 @@ import { kingSquaresForBoard } from '../lib/inGameEmojis';
 import type { DragEvent as ReactDragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chess } from 'chess.js';
+import { plyCount } from '../lib/plyCount';
 import { HOLLOW_PURPLE_DRIFT_MS, MergeBoard } from '../components/MergeBoard';
 import { PromotionPicker, type PromotionLetter } from '../components/PromotionPicker';
 import { CustomSelect } from '../components/CustomSelect';
@@ -369,7 +370,7 @@ export function Home() {
   // temporary. Bounded to the actual chess.js history length so we don't
   // replay past the end while merge / 2.0 are driving freeViewPly.
   const previewChess = useMemo(() => {
-    if (freeViewPly === freeChess.history().length) return freeChess;
+    if (freeViewPly === plyCount(freeChess)) return freeChess;
     const tmp = new Chess();
     const all = freeChess.history();
     const upTo = Math.min(freeViewPly, all.length);
@@ -417,7 +418,7 @@ export function Home() {
   const setupViewState: SetupState | null = setupStates[freeViewPly] ?? setupStates[0] ?? null;
   const secretViewState: SecretState | null = secretStates[freeViewPly] ?? secretStates[0] ?? null;
   const totalFreePly =
-    freeVariant === 'normal' ? freeChess.history().length :
+    freeVariant === 'normal' ? plyCount(freeChess) :
     freeVariant === 'merge' ? mergeResults.length :
     freeVariant === 'two' ? twoResults.length :
     freeVariant === 'cash' ? cashResults.length :
@@ -792,7 +793,7 @@ export function Home() {
   }, [freeVariant, freeViewPly, freeFen, mergeResults, twoResults, cashResults, heroResults, heroStates, sweeperResults, setupResults, secretResults]);
 
   const applyFreeMove = (from: string, to: string, promotion?: string, viaClick = false): boolean => {
-    while (freeChess.history().length > freeViewPly) freeChess.undo();
+    while (plyCount(freeChess) > freeViewPly) freeChess.undo();
     let m;
     try {
       m = freeChess.move({ from, to, promotion: promotion ?? 'q' });
@@ -807,7 +808,7 @@ export function Home() {
     if (freeChess.isCheckmate()) sfx.playWin();
     else if (freeChess.isCheck()) sfx.playCheck();
     setFreeFen(freeChess.fen());
-    setFreeViewPly(freeChess.history().length);
+    setFreeViewPly(plyCount(freeChess));
     setFreeSelected(null);
     if (viaClick && animationsEnabled) {
       const slides: { from: string; to: string }[] = [{ from, to }];

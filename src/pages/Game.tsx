@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import { MergeBoard } from '../components/MergeBoard';
 import { computeCaptures } from '../lib/captures';
+import { plyCount } from '../lib/plyCount';
 import { PromotionPicker, type PromotionLetter } from '../components/PromotionPicker';
 import type { Piece as MergePiece } from '../lib/mergeChess';
 import { PlayerCard, type VoiceState } from '../components/PlayerCard';
@@ -111,7 +112,7 @@ export function Game() {
     return () => clearTimeout(t);
   }, [popAnim]);
   // Move-history viewer: viewPly counts plies from the start. When it equals
-  // chess.history().length, we're "at the present" — input is allowed and
+  // plyCount(chess), we're "at the present" — input is allowed and
   // the board shows live state. Arrow keys scrub through past positions.
   const [viewPly, setViewPly] = useState(0);
   const viewPlyRef = useRef(0);
@@ -450,14 +451,14 @@ export function Game() {
 
   // Also catches the race where the opponent's first move lands before our
   // own StartOverlay onDone fires: the overlay's mount condition keys on
-  // chess.history().length === 0, so an incoming move unmounts the overlay
+  // plyCount(chess) === 0, so an incoming move unmounts the overlay
   // mid-animation and its setTimeout never runs. Without `fen` in the deps,
   // this effect wouldn't re-run after the remote move and gameStarted would
   // be stuck false → board stays non-interactive forever.
   useEffect(() => {
     if (gameStarted) return;
     if (!partnerReady) return;
-    if (chess.history().length > 0) setGameStarted(true);
+    if (plyCount(chess) > 0) setGameStarted(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partnerReady, gameStarted, fen]);
 
@@ -483,7 +484,7 @@ export function Game() {
     if (end) return false;
     if (!gameStarted) return false;
     if (!isMyTurn()) return false;
-    if (viewPlyRef.current !== chess.history().length) return false;
+    if (viewPlyRef.current !== plyCount(chess)) return false;
     const beforeTurn = chess.turn();
     let move;
     try {
@@ -513,7 +514,7 @@ export function Game() {
       setBlackMs((ms) => ms + tc.incrementMs);
     }
 
-    const ply = chess.history().length;
+    const ply = plyCount(chess);
     // Include clock time measured since the last batched commit.
     const liveWhiteMs = liveClockMs(clockAccRef.current, 'w', whiteMs);
     const liveBlackMs = liveClockMs(clockAccRef.current, 'b', blackMs);
@@ -533,7 +534,7 @@ export function Game() {
     };
     setMoves((m) => [...m, signed]);
     setFen(chess.fen());
-    setViewPly(chess.history().length);
+    setViewPly(plyCount(chess));
     // Trigger slide/pop AFTER the fen/board state updates so they batch in
     // one render — otherwise the animations would mount briefly against the
     // stale pre-move board and show the wrong piece.
@@ -563,11 +564,11 @@ export function Game() {
 
   const applyRemoteMove = async (move: Move) => {
     if (end) return;
-    if (move.ply !== chess.history().length + 1) {
-      console.warn('out of order move', move.ply, 'expected', chess.history().length + 1);
+    if (move.ply !== plyCount(chess) + 1) {
+      console.warn('out of order move', move.ply, 'expected', plyCount(chess) + 1);
       return;
     }
-    const wasAtPresent = viewPlyRef.current === chess.history().length;
+    const wasAtPresent = viewPlyRef.current === plyCount(chess);
     const beforeTurn = chess.turn();
     const from = move.uci.slice(0, 2);
     const to = move.uci.slice(2, 4);
@@ -586,7 +587,7 @@ export function Game() {
     else sfx.playMove();
     if (chess.isCheck() && !chess.isCheckmate()) sfx.playCheck();
     setFen(chess.fen());
-    if (wasAtPresent) setViewPly(chess.history().length);
+    if (wasAtPresent) setViewPly(plyCount(chess));
     setMoves((m) => [...m, move]);
     if (tc.perMoveMs != null) {
       // Per-move mode: next mover always starts with a fresh budget.
@@ -733,7 +734,7 @@ export function Game() {
   // ----------------------------------------------------------------------
   const isActiveSide = (c: Color): boolean => {
     if (end) return false;
-    if (chess.history().length === 0) return false;
+    if (plyCount(chess) === 0) return false;
     return (chess.turn() === 'w') === (c === 'white');
   };
 
@@ -821,7 +822,7 @@ export function Game() {
     setSelectedSquare(null);
   };
 
-  const atPresent = viewPly === chess.history().length;
+  const atPresent = viewPly === plyCount(chess);
 
   // The chess.js instance reflecting the position currently being viewed
   // (live at the present, replayed for past plies). All board queries that
@@ -920,7 +921,7 @@ export function Game() {
   };
 
   const canUndoGame = viewPly > 0;
-  const canRedoGame = viewPly < chess.history().length;
+  const canRedoGame = viewPly < plyCount(chess);
 
   // Arrow keys scrub history. Forward plays the move's normal SFX, backward
   // plays the reversed SFX. Each scrub cuts off any in-flight scrub SFX so
@@ -943,14 +944,15 @@ export function Game() {
     if (!atPresent) setSelectedSquare(null);
   }, [atPresent]);
 
+  // Read from `moves` (one entry per ply, appended wherever `chess` takes a
+  // move) rather than chess.history({ verbose }), which replays the whole
+  // game on every move.
   const lastMove = useMemo(() => {
     if (viewPly <= 0) return null;
-    const v = chess.history({ verbose: true }) as Array<{ from: string; to: string }>;
-    const m = v[viewPly - 1];
+    const m = moves[viewPly - 1];
     if (!m) return null;
-    return { from: m.from, to: m.to };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewPly, fen]);
+    return { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4) };
+  }, [viewPly, moves]);
 
   const movesPgn = useMemo(() => {
     return chess.history().reduce<string[]>((acc, mv, i) => {
@@ -1006,7 +1008,7 @@ export function Game() {
               onCancel={() => setPendingPromo(null)}
             />
           )}
-          {partnerReady && !gameStarted && chess.history().length === 0 && (
+          {partnerReady && !gameStarted && plyCount(chess) === 0 && (
             <StartOverlay
               whiteAvatar={handoff.iAmWhite ? avatar : oppDisplayAvatar}
               whiteHandle={handoff.iAmWhite ? me.handle : oppDisplayHandle}
