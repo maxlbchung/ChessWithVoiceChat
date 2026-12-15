@@ -1,4 +1,4 @@
-import { Fragment, forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   CSSProperties,
@@ -8,7 +8,7 @@ import type {
 } from 'react';
 import type { Piece, PieceLetter, Square } from '../lib/mergeChess';
 import { sqToIdx } from '../lib/mergeChess';
-import { lettersToPieceKeys, renderNeutralKing, renderPiece, type PieceKey } from '../lib/pieceSvgs';
+import { lettersToPieceKeys, pieceSpritesReady, renderNeutralKing, renderPiece, subscribePieceSprites, type PieceKey } from '../lib/pieceSvgs';
 import boardWash from '../textures/wash/board.webp';
 import { useSettingsStore } from '../store/settingsStore';
 
@@ -509,6 +509,9 @@ function MergeBoardImpl({
   sweeperZone,
   checkSquares,
 }: Props) {
+  // Re-render once the piece sprites are decoded, so the board swaps its
+  // inline-SVG pieces for the one-node sprite images (pieceSvgs.tsx).
+  const spritesReady = useSyncExternalStore(subscribePieceSprites, pieceSpritesReady, () => false);
   const checkSet = useMemo(() => new Set(checkSquares ?? []), [checkSquares]);
   // Capture splash — a madder blot that bursts under the capturing piece as
   // it lands (.capture-splash). Detected from the board diff rather than a
@@ -640,6 +643,8 @@ function MergeBoardImpl({
   // Stamp pointer-up after a drag so the synthesized click that follows
   // doesn't also fire onSquareClick on the drop target.
   const dragEndedAtRef = useRef<number>(0);
+  // Each square's current piece-sprite key (see spriteKey below).
+  const spriteKeysRef = useRef(new Map<Square, string>());
 
   // Annotation state — orange arrows and highlighted squares are purely visual,
   // not persisted, and shared across both players is intentionally out of scope.
@@ -827,6 +832,41 @@ function MergeBoardImpl({
     setDrag(null);
     setDragOver(null);
   };
+
+  // Stable pointer handlers for the piece sprites, so a sprite whose own
+  // props didn't change can skip re-rendering (PieceSprite is memoized).
+  // They call the handlers of the latest committed render, and a sprite's
+  // pointer-down looks its piece up on the latest board.
+  const pieceHandlersRef = useRef({
+    down: handlePiecePointerDown, move: handlePiecePointerMove,
+    up: handlePiecePointerUp, cancel: handlePiecePointerCancel, board,
+  });
+  useLayoutEffect(() => {
+    pieceHandlersRef.current = {
+      down: handlePiecePointerDown, move: handlePiecePointerMove,
+      up: handlePiecePointerUp, cancel: handlePiecePointerCancel, board,
+    };
+  });
+  const pieceHandlers = useMemo(() => {
+    const downBySq = new Map<Square, (e: ReactPointerEvent<HTMLDivElement>) => void>();
+    return {
+      downFor: (sq: Square) => {
+        let fn = downBySq.get(sq);
+        if (!fn) {
+          fn = (e) => {
+            const h = pieceHandlersRef.current;
+            const p = h.board[sqToIdx(sq)];
+            if (p) h.down(e, sq, p);
+          };
+          downBySq.set(sq, fn);
+        }
+        return fn;
+      },
+      move: (e: ReactPointerEvent<HTMLDivElement>) => pieceHandlersRef.current.move(e),
+      up: (e: ReactPointerEvent<HTMLDivElement>) => pieceHandlersRef.current.up(e),
+      cancel: () => pieceHandlersRef.current.cancel(),
+    };
+  }, []);
 
   // External HTML5 drag (sandbox palette → board). Pointer drag for on-board
   // pieces no longer goes through dataTransfer; the only payload we accept
@@ -1052,6 +1092,7 @@ function MergeBoardImpl({
           const isAim = (!!liveTarget && (drag ? isDragOver : hoverSq === sq && !!selectedSquare))
             || (!!ghostSpawn && hoverSq === sq);
           const isCheck = checkSet.has(sq);
+          if (!piece) spriteKeysRef.current.delete(sq);
 
           return (
             <div
@@ -1064,7 +1105,9 @@ function MergeBoardImpl({
                 if (interactive) onSquareClick?.(sq);
               }}
               onMouseDown={(e) => handleMouseDown(e, sq)}
-              onMouseEnter={() => handleMouseEnter(sq)}
+              // Hover is a mouse / pen thing. On touch, the compatibility
+              // events a tap fires would only cost an extra board render.
+              onPointerEnter={(e) => { if (e.pointerType !== 'touch') handleMouseEnter(sq); }}
               onDragOver={(e) => handleDragOver(e, sq)}
               onDragLeave={() => { if (dragOver === sq) setDragOver(null); }}
               onDrop={(e) => handleDrop(e, sq)}
@@ -1219,7 +1262,7 @@ function MergeBoardImpl({
                 const fadeInSlots = isMergeDest
                   ? computeMergeFadeInSlots(mergeAnim!.toLetter, mergeAnim!.mergedLetter)
                   : undefined;
-                const spriteKey = isFlightDest
+                const animKey = isFlightDest
                   ? `flight-${abilityAnim.key}-${sq}`
                   : isNecroSpawn
                   ? `necro-${abilityAnim.key}-${sq}`
@@ -1231,7 +1274,14 @@ function MergeBoardImpl({
                   ? `slide-${slideKey}-${sq}`
                   : popSet.has(sq)
                   ? `pop-${popKey}-${sq}`
-                  : `piece-${sq}`;
+                  : null;
+                // A new key remounts the sprite so its animation restarts.
+                // When the page clears the animation, the square keeps the
+                // key it last used — otherwise the piece that just moved
+                // would be torn down and rebuilt for nothing (and a drag
+                // started on it in that window would lose its pointer).
+                if (animKey) spriteKeysRef.current.set(sq, animKey);
+                const spriteKey = animKey ?? spriteKeysRef.current.get(sq) ?? `piece-${sq}`;
                 // Twin-Jutsu masked-as-king: swap the real piece's letter for
                 // a king of the same color before handing it to PieceSprite.
                 // Slides / pops still fire because animation drivers key off
@@ -1260,10 +1310,10 @@ function MergeBoardImpl({
                     piece={renderedPiece}
                     squarePx={squarePx}
                     pickable={draggable && interactive}
-                    onPointerDown={(e) => handlePiecePointerDown(e, sq, piece)}
-                    onPointerMove={handlePiecePointerMove}
-                    onPointerUp={handlePiecePointerUp}
-                    onPointerCancel={handlePiecePointerCancel}
+                    onPointerDown={pieceHandlers.downFor(sq)}
+                    onPointerMove={pieceHandlers.move}
+                    onPointerUp={pieceHandlers.up}
+                    onPointerCancel={pieceHandlers.cancel}
                     hidden={isDragSource}
                     glowColor={kingGlowColor}
                     slideFrom={isFlightDest || isNecroSpawn ? undefined : slideMap.get(sq)}
@@ -1276,6 +1326,7 @@ function MergeBoardImpl({
                     juggernautLeap={isJugLeapDest}
                     slimeGoo={slimeMiniSet.has(sq) && !slimeTileSet.has(sq)}
                     explosive={explosiveSet.has(sq)}
+                    spritesReady={spritesReady}
                   />
                 );
               })()}
@@ -3020,7 +3071,25 @@ function JugTierPips({ tier }: { tier: number }) {
   );
 }
 
-function PieceSprite({
+// A sprite re-renders only when what it draws changed: the handlers are
+// stable (see pieceHandlers), and pieces / slide offsets / fade slots are
+// compared by value because the board rebuilds them every render.
+type PieceSpriteProps = Parameters<typeof PieceSpriteView>[0];
+function pieceSpritePropsEqual(a: PieceSpriteProps, b: PieceSpriteProps): boolean {
+  for (const k of Object.keys(a) as (keyof PieceSpriteProps)[]) {
+    if (k === 'piece' || k === 'slideFrom' || k === 'mergeFadeInSlots') continue;
+    if (!Object.is(a[k], b[k])) return false;
+  }
+  if (Object.keys(a).length !== Object.keys(b).length) return false;
+  if (a.piece.color !== b.piece.color || a.piece.letter !== b.piece.letter) return false;
+  if (a.slideFrom?.dx !== b.slideFrom?.dx || a.slideFrom?.dy !== b.slideFrom?.dy) return false;
+  const sa = a.mergeFadeInSlots, sb = b.mergeFadeInSlots;
+  if (sa !== sb && (!sa || !sb || sa.length !== sb.length || sa.some((v, i) => v !== sb[i]))) return false;
+  return true;
+}
+const PieceSprite = memo(PieceSpriteView, pieceSpritePropsEqual);
+
+function PieceSpriteView({
   piece,
   squarePx,
   pickable,
@@ -3077,6 +3146,9 @@ function PieceSprite({
   // moves / drags and snap back at rest.)
   slimeGoo?: boolean;
   explosive?: boolean;
+  // Not drawn from: it changes once, when the piece sprites are decoded, so
+  // the memoized sprite re-renders and picks them up (renderPiece).
+  spritesReady?: boolean;
 }) {
   const keys = lettersToPieceKeys(piece.letter);
   const isMerged = keys.length > 1;

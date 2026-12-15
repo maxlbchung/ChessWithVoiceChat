@@ -7,7 +7,7 @@
 // DEV-gated and lazy-loaded, this module (and renderToStaticMarkup) is
 // code-split out of the production bundle.
 import { renderToStaticMarkup } from 'react-dom/server';
-import { renderNeutralKing, renderPiece, type PieceKey } from './pieceSvgs';
+import { renderPieceSvg, type PieceKey } from './pieceSvgs';
 
 export type SpriteKey = PieceKey | 'neutralK';
 
@@ -37,9 +37,9 @@ function svgToImage(svg: string): Promise<HTMLImageElement> {
 export async function loadAllSprites(srcPx = SRC_PX): Promise<SpriteCache> {
   const specs: [SpriteKey, string][] = PIECE_KEYS.map((k) => [
     k,
-    renderToStaticMarkup(renderPiece(k, srcPx)),
+    renderToStaticMarkup(renderPieceSvg(k, srcPx)),
   ]);
-  specs.push(['neutralK', renderToStaticMarkup(renderNeutralKing(srcPx))]);
+  specs.push(['neutralK', renderToStaticMarkup(renderPieceSvg('nK', srcPx))]);
 
   const cache: SpriteCache = new Map();
   await Promise.all(

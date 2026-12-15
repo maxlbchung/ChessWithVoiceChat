@@ -27,8 +27,19 @@
 //    doesn't hit-test dozens of stroked paths.
 //  - renderPiece() returns the same element for the same piece and size,
 //    so React skips the whole subtree when a board re-renders.
+//  - Once the sprite sheet is ready, renderPiece() draws each piece as one
+//    SVG *image* (`<svg viewBox=cell><image href=blob:sheet/></svg>`): the
+//    artwork below is serialized once, all thirteen kinds side by side in a
+//    standalone SVG sheet (the watercolor textures inlined as data URIs — an
+//    SVG used as an image can't fetch anything), and preloaded. A board then
+//    holds ~2 nodes per piece instead of ~45, which cut every restyle,
+//    layout, paint and hit test of the page, and the browser rasterizes the
+//    sheet once per size and reuses it. Until it is decoded (in idle time
+//    after the first paint) the inline SVG stands in — the same drawing.
+//    renderPieceSvg() always returns the inline SVG markup (the video
+//    exporter rasterizes it).
 
-import type { ReactElement } from 'react';
+import { Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import washW from '../textures/wash/piece-w.webp';
 import washB from '../textures/wash/piece-b.webp';
 
@@ -220,7 +231,9 @@ const TINT_DY = 0.75;
 
 // The artwork inside the <svg> depends only on the piece kind (the viewBox
 // does the scaling), so it is built once per kind and shared by every size.
-function drawGlyphBody(g: Glyph, pal: Palette, key: string): ReactElement {
+// `texRef` (sprite sheet only): the texture is one shared <image> in the
+// sheet's defs, drawn into each pattern with <use> rather than repeated.
+function drawGlyphBody(g: Glyph, pal: Palette, key: string, texRef?: string): ReactElement {
   // Ids are per palette / piece kind; every copy of a piece carries identical
   // definitions, so a duplicate id in the document is harmless.
   const fill = `url(#vcc-pc-${pal.id})`;
@@ -236,7 +249,9 @@ function drawGlyphBody(g: Glyph, pal: Palette, key: string): ReactElement {
           <stop offset="1" stopColor={pal.bottom} />
         </linearGradient>
         <pattern id={texId} patternUnits="userSpaceOnUse" width={TEX} height={TEX} patternTransform={`translate(${-ox} ${-oy})`}>
-          <image href={pal.tex} width={TEX} height={TEX} preserveAspectRatio="none" />
+          {texRef
+            ? <use href={texRef} />
+            : <image href={pal.tex} width={TEX} height={TEX} preserveAspectRatio="none" />}
         </pattern>
         {g.bodies.map((s, i) => (
           <clipPath key={i} id={`vcc-cl-${key}-${i}`}>{shapeEl(s, 0, { clipRule: 'evenodd' })}</clipPath>
@@ -297,16 +312,140 @@ function drawGlyph(g: Glyph, pal: Palette, key: string, size: number): ReactElem
   return el;
 }
 
+type SpriteKey = PieceKey | 'nK';
+const SPRITE_KEYS: SpriteKey[] = ['wP', 'wR', 'wN', 'wB', 'wQ', 'wK', 'bP', 'bR', 'bN', 'bB', 'bQ', 'bK', 'nK'];
+const glyphOf = (key: SpriteKey): [Glyph, Palette] =>
+  key === 'nK' ? [GLYPHS.K, PALETTES.neutral] : [GLYPHS[key[1] as keyof typeof GLYPHS], PALETTES[key[0] as 'w' | 'b']];
+
+// ------------------------------------------------------------------
+// Sprites: each piece kind as one standalone SVG image (see the header).
+// ------------------------------------------------------------------
+
+// React prop → SVG attribute, for the few the artwork uses that aren't
+// spelled the same.
+const ATTR_NAMES: Record<string, string> = {
+  strokeWidth: 'stroke-width', strokeLinecap: 'stroke-linecap', strokeLinejoin: 'stroke-linejoin',
+  strokeOpacity: 'stroke-opacity', fillOpacity: 'fill-opacity', fillRule: 'fill-rule',
+  clipRule: 'clip-rule', clipPath: 'clip-path', stopColor: 'stop-color', pointerEvents: 'pointer-events',
+};
+const escAttr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+// Serializes the artwork's element tree (plain SVG elements, fragments,
+// arrays) — enough of renderToStaticMarkup for this file, without pulling
+// react-dom/server into the app bundle.
+function toMarkup(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (Array.isArray(node)) return node.map(toMarkup).join('');
+  if (typeof node === 'string' || typeof node === 'number') return escAttr(String(node));
+  if (!isValidElement(node)) return '';
+  const { children, ...rest } = node.props as Record<string, unknown> & { children?: ReactNode };
+  if (node.type === Fragment || typeof node.type !== 'string') return toMarkup(children);
+  let attrs = '';
+  for (const [k, v] of Object.entries(rest)) {
+    if (v == null || v === false) continue;
+    attrs += ` ${ATTR_NAMES[k] ?? k}="${escAttr(String(v))}"`;
+  }
+  return `<${node.type}${attrs}>${toMarkup(children)}</${node.type}>`;
+}
+
+// All thirteen glyphs live in ONE sheet image, side by side every SHEET_STEP
+// units: the browser builds a small document for every SVG image it loads,
+// so one sheet costs a fraction of thirteen sprites to prepare. Each piece
+// shows its cell of the sheet through a 45×45 viewport (the <svg> clips, as
+// the inline drawing always did).
+const SHEET_STEP = 50;
+let sheetUrl: string | null = null;
+const spriteListeners = new Set<() => void>();
+// The preloaded sheet, kept alive so its decoded resource stays in the
+// memory cache: an <image> pointing at a cached URL paints on its first frame.
+const sheetHolder: HTMLImageElement[] = [];
+
+async function toDataUrl(url: string): Promise<string> {
+  const blob = await (await fetch(url)).blob();
+  return await new Promise<string>((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result as string);
+    fr.onerror = () => reject(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+// Yields to the first paint: the inline SVG draws the board until then.
+const idleSlot = () => new Promise<void>((resolve) => {
+  if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 1500 });
+  else setTimeout(resolve, 50);
+});
+
+async function prepareSprites(): Promise<void> {
+  await idleSlot();
+  const [texW, texB] = await Promise.all([toDataUrl(washW), toDataUrl(washB)]);
+  let cells = '';
+  SPRITE_KEYS.forEach((key, i) => {
+    const [g, pal] = glyphOf(key);
+    const texRef = pal.id === 'b' ? '#vcc-tex-b' : '#vcc-tex-w';
+    cells += `<svg x="${i * SHEET_STEP}" y="0" width="45" height="45" viewBox="0 0 45 45">${toMarkup(drawGlyphBody(g, pal, key, texRef))}</svg>`;
+  });
+  const tex = (id: string, href: string) =>
+    `<image id="${id}" href="${href}" width="${TEX}" height="${TEX}" preserveAspectRatio="none"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SPRITE_KEYS.length * SHEET_STEP} 45">` +
+    `<defs>${tex('vcc-tex-w', texW)}${tex('vcc-tex-b', texB)}</defs>${cells}</svg>`;
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  await idleSlot();
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  sheetHolder.push(img);
+  sheetUrl = url;
+  for (const l of spriteListeners) l();
+}
+
+// Starts with the module but yields to the first paint. On any failure the
+// inline SVG simply stays in use.
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof Blob !== 'undefined') {
+  prepareSprites().catch(() => {});
+}
+
+/** Subscribe to the sprites becoming ready (for useSyncExternalStore). */
+export function subscribePieceSprites(cb: () => void): () => void {
+  spriteListeners.add(cb);
+  return () => spriteListeners.delete(cb);
+}
+export const pieceSpritesReady = (): boolean => sheetUrl !== null;
+
+const spriteEls = new Map<string, ReactElement>();
+function drawPiece(key: SpriteKey, size: number): ReactElement {
+  if (!sheetUrl) {
+    const [g, pal] = glyphOf(key);
+    return drawGlyph(g, pal, key, size);
+  }
+  const cacheKey = `${key}@${size}`;
+  const hit = spriteEls.get(cacheKey);
+  if (hit) return hit;
+  if (spriteEls.size > 400) spriteEls.clear();
+  const i = SPRITE_KEYS.indexOf(key);
+  const el = (
+    <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox={`${i * SHEET_STEP} 0 45 45`} width={size} height={size} pointerEvents="none">
+      <image href={sheetUrl} width={SPRITE_KEYS.length * SHEET_STEP} height={45} />
+    </svg>
+  );
+  spriteEls.set(cacheKey, el);
+  return el;
+}
+
 export function renderPiece(key: PieceKey, size: number): ReactElement {
-  const side = key[0] as 'w' | 'b';
-  const kind = key[1] as keyof typeof GLYPHS;
-  return drawGlyph(GLYPHS[kind], PALETTES[side], key, size);
+  return drawPiece(key, size);
 }
 
 // Neutral "no color" king — the Juggernaut. Same king geometry, stone-grey
 // wash so it reads as belonging to neither side.
 export function renderNeutralKing(size: number): ReactElement {
-  return drawGlyph(GLYPHS.K, PALETTES.neutral, 'nK', size);
+  return drawPiece('nK', size);
+}
+
+// Always the inline SVG — markup a caller can serialize (pieceSprites.ts).
+export function renderPieceSvg(key: PieceKey | 'nK', size: number): ReactElement {
+  const [g, pal] = glyphOf(key);
+  return drawGlyph(g, pal, key, size);
 }
 
 // Map merge-engine piece letter → list of standard piece codes whose SVG
