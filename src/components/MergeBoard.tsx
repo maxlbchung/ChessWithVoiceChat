@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   CSSProperties,
@@ -386,7 +386,79 @@ function layoutEmojiBubbles(
   });
 }
 
-export function MergeBoard({
+// ------------------------------------------------------------------
+// Re-render gate. Game pages re-render many times a second for reasons
+// that have nothing to do with the board (the clocks commit every 100 ms,
+// chat, voice state), and they hand MergeBoard fresh callbacks and freshly
+// built arrays every time. Re-rendering the whole board for that was the
+// biggest steady cost on phones. The wrapper below gives the board stable
+// callbacks that always call the page's latest ones, and the board itself
+// re-renders only when a data prop actually changed (compared by value).
+// ------------------------------------------------------------------
+
+// Value equality for the board's plain-data props (arrays / objects of
+// primitives, a few levels deep). Pages build these immutably.
+function sameData(a: unknown, b: unknown, depth: number): boolean {
+  if (Object.is(a, b)) return true;
+  if (depth <= 0 || typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!sameData(a[i], b[i], depth - 1)) return false;
+    return true;
+  }
+  if (Array.isArray(b)) return false;
+  if (Object.getPrototypeOf(a) !== Object.prototype || Object.getPrototypeOf(b) !== Object.prototype) return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  for (const k of ka) {
+    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+    if (!sameData((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], depth - 1)) return false;
+  }
+  return true;
+}
+
+function boardPropsEqual(prev: Props, next: Props): boolean {
+  const p = prev as Record<string, unknown>;
+  const n = next as Record<string, unknown>;
+  for (const k in p) if (!sameData(p[k], n[k], 4)) return false;
+  for (const k in n) if (!(k in p) && n[k] !== undefined) return false;
+  return true;
+}
+
+const MergeBoardView = memo(MergeBoardImpl, boardPropsEqual);
+
+export function MergeBoard(props: Props) {
+  // The page's latest props, for the stable callbacks below. Updated before
+  // any event can fire (layout effects run inside the commit).
+  const latest = useRef(props);
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
+  const stable = useMemo(() => ({
+    onSquareClick: (sq: Square) => latest.current.onSquareClick?.(sq),
+    onPieceDrop: (from: Square, to: Square, opts?: { releasePx?: { x: number; y: number } }) =>
+      latest.current.onPieceDrop?.(from, to, opts) ?? false,
+    onDragStartSquare: (from: Square) => latest.current.onDragStartSquare?.(from),
+    onSpawn: (letter: PieceLetter, to: Square) => latest.current.onSpawn?.(letter, to),
+    onRightClickSquare: (sq: Square) => latest.current.onRightClickSquare?.(sq),
+    onWheelDownSquare: (sq: Square) => latest.current.onWheelDownSquare?.(sq),
+  }), []);
+  // Whether a callback is passed at all still matters (it switches
+  // behaviours on and off), so pass the stable one only when the page did.
+  return (
+    <MergeBoardView
+      {...props}
+      onSquareClick={props.onSquareClick && stable.onSquareClick}
+      onPieceDrop={props.onPieceDrop && stable.onPieceDrop}
+      onDragStartSquare={props.onDragStartSquare && stable.onDragStartSquare}
+      onSpawn={props.onSpawn && stable.onSpawn}
+      onRightClickSquare={props.onRightClickSquare && stable.onRightClickSquare}
+      onWheelDownSquare={props.onWheelDownSquare && stable.onWheelDownSquare}
+    />
+  );
+}
+
+function MergeBoardImpl({
   board,
   orientation,
   selectedSquare,
@@ -542,16 +614,19 @@ export function MergeBoard({
   // the same target-hover ring used for the (still-supported) external
   // HTML5 drag from the sandbox palette.
   const [dragOver, setDragOver] = useState<Square | null>(null);
-  // Active in-flight drag for an on-board piece. Re-renders whenever the
-  // cursor moves so the floating sprite tracks the pointer.
+  // Active in-flight drag for an on-board piece. Set once when the drag
+  // starts; the floating sprite then follows the pointer by writing its
+  // position straight to the DOM (dragPosRef / floaterRef) instead of
+  // re-rendering the whole board on every pointermove — on a phone that was
+  // a full board render per touch event. The board re-renders only when the
+  // square under the piece changes (dragOver).
   const [drag, setDrag] = useState<{
     from: Square;
     piece: Piece;
-    // Viewport coords of the cursor. Sprite is centered on this point.
-    x: number;
-    y: number;
-    hoveredSq: Square | null;
   } | null>(null);
+  // Viewport coords of the pointer. The floater is centered on this point.
+  const dragPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const floaterRef = useRef<HTMLDivElement | null>(null);
   // Pending pointer-down on a piece. We defer "drag started" until the cursor
   // moves past a small threshold so a quick click still selects via onClick.
   const pointerDownRef = useRef<{
@@ -712,16 +787,16 @@ export function MergeBoard({
       if (Math.hypot(dx, dy) < 4) return;
       pd.dragging = true;
       onDragStartSquare?.(pd.sq);
+      setDrag({ from: pd.sq, piece: pd.piece });
     }
-    const hoveredSq = squareFromClient(e.clientX, e.clientY);
-    setDrag({
-      from: pd.sq,
-      piece: pd.piece,
-      x: e.clientX,
-      y: e.clientY,
-      hoveredSq,
-    });
-    setDragOver(hoveredSq);
+    dragPosRef.current = { x: e.clientX, y: e.clientY };
+    const floater = floaterRef.current;
+    if (floater) {
+      floater.style.left = `${e.clientX}px`;
+      floater.style.top = `${e.clientY}px`;
+    }
+    // Same-value updates don't re-render.
+    setDragOver(squareFromClient(e.clientX, e.clientY));
   };
 
   const handlePiecePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -2213,10 +2288,11 @@ export function MergeBoard({
       })}
       {drag && typeof document !== 'undefined' && createPortal(
         <DragFloater
+          ref={floaterRef}
           piece={drag.piece}
           squarePx={squarePx}
-          x={drag.x}
-          y={drag.y}
+          x={dragPosRef.current.x}
+          y={dragPosRef.current.y}
           neutralKing={jugBySq.has(drag.from)}
           slimeGoo={slimeMiniSet.has(drag.from) && !slimeTileSet.has(drag.from)}
         />,
@@ -2230,16 +2306,11 @@ export function MergeBoard({
 // <body> so it isn't clipped by the board's overflow:hidden and renders above
 // every other piece of UI. pointer-events:none so it doesn't intercept the
 // pointermove events the captured cell is still receiving.
-function DragFloater({
-  piece,
-  squarePx,
-  x,
-  y,
-  neutralKing,
-  slimeGoo,
-}: {
+const DragFloater = forwardRef<HTMLDivElement, {
   piece: Piece;
   squarePx: number;
+  // Pointer position when this render happened; MergeBoard moves the
+  // element directly between renders.
   x: number;
   y: number;
   // Juggernaut in flight — keep the colorless stone king under the cursor.
@@ -2247,7 +2318,14 @@ function DragFloater({
   // Slime mini-king in flight — wrap the king glyph in the goo bubble so the
   // blob travels with the cursor instead of staying behind on the source.
   slimeGoo?: boolean;
-}) {
+}>(function DragFloater({
+  piece,
+  squarePx,
+  x,
+  y,
+  neutralKing,
+  slimeGoo,
+}, ref) {
   const keys = lettersToPieceKeys(piece.letter);
   const isMerged = keys.length > 1;
   // Slightly larger than a board piece for "picked up" feel.
@@ -2255,6 +2333,7 @@ function DragFloater({
   const pairSize = squarePx * 0.78;
   return (
     <div
+      ref={ref}
       aria-hidden
       style={{
         position: 'fixed',
@@ -2296,7 +2375,7 @@ function DragFloater({
       )}
     </div>
   );
-}
+});
 
 // Slots in the merged piece whose glyph isn't already at that exact slot
 // position in the receiver — those need to fade in at the end of the
