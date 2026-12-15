@@ -90,6 +90,10 @@ export function CashGame() {
   useEffect(() => { viewPlyRef.current = viewPly; }, [viewPly]);
   const [whiteMs, setWhiteMs] = useState(tc.initialMs);
   const [blackMs, setBlackMs] = useState(tc.initialMs);
+  // The clocks as last committed, for the clock loop's "would the display
+  // change?" check (lib/clockLoop.ts).
+  const committedClockRef = useRef({ w: whiteMs, b: blackMs });
+  committedClockRef.current = { w: whiteMs, b: blackMs };
   const [moves, setMoves] = useState<Move[]>([]);
   const [end, setEnd] = useState<EndState | null>(null);
   const endRef = useRef<EndState | null>(null);
@@ -368,6 +372,7 @@ export function CashGame() {
         if (side === 'w') setWhiteMs(tick);
         else setBlackMs(tick);
       },
+      committedMs: (side) => committedClockRef.current[side],
       onTick: () => forceTick((n) => n + 1),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

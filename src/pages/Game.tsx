@@ -69,9 +69,17 @@ export function Game() {
   const lowMs = lowTimeThresholdMs(tc);
 
   const [chess] = useState(() => new Chess());
+  // SAN + capture per ply, appended wherever `chess` takes a move, so the
+  // move list, past positions and scrub SFX never call chess.history()
+  // (which replays the whole game every call).
+  const sanLogRef = useRef<{ san: string; captured?: string }[]>([]);
   const [fen, setFen] = useState(chess.fen());
   const [whiteMs, setWhiteMs] = useState(tc.initialMs);
   const [blackMs, setBlackMs] = useState(tc.initialMs);
+  // The clocks as last committed, for the clock loop's "would the display
+  // change?" check (lib/clockLoop.ts).
+  const committedClockRef = useRef({ w: whiteMs, b: blackMs });
+  committedClockRef.current = { w: whiteMs, b: blackMs };
   const [moves, setMoves] = useState<Move[]>([]);
   const [end, setEnd] = useState<EndState | null>(null);
   const endRef = useRef<EndState | null>(null);
@@ -444,6 +452,7 @@ export function Game() {
         if (side === 'w') setWhiteMs(tick);
         else setBlackMs(tick);
       },
+      committedMs: (side) => committedClockRef.current[side],
       onTick: () => forceTick((n) => n + 1),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -493,6 +502,7 @@ export function Game() {
       return false;
     }
     if (!move) return false;
+    sanLogRef.current.push({ san: move.san, captured: move.captured });
 
     const castled = move.flags && (move.flags.includes('k') || move.flags.includes('q'));
     if (castled) sfx.playCastle();
@@ -581,6 +591,7 @@ export function Game() {
       return;
     }
     if (!r) return;
+    sanLogRef.current.push({ san: r.san, captured: r.captured });
     const castled = r.flags && (r.flags.includes('k') || r.flags.includes('q'));
     if (castled) sfx.playCastle();
     else if (r.captured) sfx.playCapture();
@@ -831,8 +842,8 @@ export function Game() {
   const viewedChess = useMemo(() => {
     if (atPresent) return chess;
     const tmp = new Chess();
-    const all = chess.history();
-    for (let i = 0; i < viewPly; i++) tmp.move(all[i]);
+    const all = sanLogRef.current;
+    for (let i = 0; i < viewPly && i < all.length; i++) tmp.move(all[i].san);
     return tmp;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewPly, fen, atPresent]);
@@ -898,7 +909,7 @@ export function Game() {
   // so they rely on the global button-click SFX instead.
   const navigateGameView = (forward: boolean, playSfx = true) => {
     setViewPly((p) => {
-      const verbose = chess.history({ verbose: true }) as Array<{ captured?: string; san: string }>;
+      const verbose = sanLogRef.current;
       const total = verbose.length;
       const next = forward ? Math.min(total, p + 1) : Math.max(0, p - 1);
       if (next === p) return p;
@@ -955,7 +966,7 @@ export function Game() {
   }, [viewPly, moves]);
 
   const movesPgn = useMemo(() => {
-    return chess.history().reduce<string[]>((acc, mv, i) => {
+    return sanLogRef.current.reduce<string[]>((acc, { san: mv }, i) => {
       if (i % 2 === 0) acc.push(`${i / 2 + 1}. ${mv}`);
       else acc[acc.length - 1] += ` ${mv}`;
       return acc;

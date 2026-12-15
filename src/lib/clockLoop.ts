@@ -1,4 +1,5 @@
 import type { MutableRefObject } from 'react';
+import { formatClock } from './timeControls';
 
 // The online game pages' chess clocks.
 //
@@ -20,6 +21,12 @@ import type { MutableRefObject } from 'react';
 //    value already supersedes it.
 // It keeps requestAnimationFrame (not a timer), so a hidden tab still pauses
 // and then catches up in one step on return, as before.
+//
+// With `committedMs` (the page's committed clocks), a commit happens only
+// when the running clock's *display* would change: once a second above 10 s,
+// every 100 ms below (formatClock shows tenths there). That's one page
+// render a second instead of ten for most of a game, and nothing on screen
+// differs — the low-time threshold and zero both fall on a display change.
 
 export const CLOCK_COMMIT_MS = 100;
 
@@ -48,13 +55,32 @@ export function startClockLoop(opts: {
   commit: (side: ClockSide, elapsedMs: number) => void;
   // Called on every commit tick (the page's forceTick).
   onTick: () => void;
+  // The page's committed clocks (read from a ref the page refreshes each
+  // render). Enables display-driven commits; omit for the fixed 100 ms.
+  committedMs?: (side: ClockSide) => number;
 }): () => void {
-  const { lastTickRef, acc, runningSide, commit, onTick } = opts;
+  const { lastTickRef, acc, runningSide, commit, onTick, committedMs } = opts;
   let raf = 0;
   let lastCommitAt = lastTickRef.current;
+  // Right after a flush the page hasn't re-rendered yet, so its committed
+  // value still reads the old number: remember what it will become.
+  const pending: Partial<Record<ClockSide, { was: number; now: number }>> = {};
+  const committed = (side: ClockSide): number => {
+    const read = committedMs!(side);
+    const p = pending[side];
+    if (p && read === p.was) return p.now;
+    delete pending[side];
+    return read;
+  };
 
   const flush = () => {
-    if (acc.side && acc.ms > 0) commit(acc.side, acc.ms);
+    if (acc.side && acc.ms > 0) {
+      if (committedMs) {
+        const was = committedMs(acc.side);
+        pending[acc.side] = { was, now: committed(acc.side) - acc.ms };
+      }
+      commit(acc.side, acc.ms);
+    }
     acc.side = null;
     acc.ms = 0;
   };
@@ -72,7 +98,11 @@ export function startClockLoop(opts: {
       acc.side = side;
       acc.ms += dt;
     }
-    if (turnChanged || t - lastCommitAt >= CLOCK_COMMIT_MS) {
+    const due = committedMs
+      ? !!acc.side && acc.ms > 0 &&
+        formatClock(committed(acc.side) - acc.ms) !== formatClock(committed(acc.side))
+      : t - lastCommitAt >= CLOCK_COMMIT_MS;
+    if (turnChanged || due) {
       flush();
       lastCommitAt = t;
       onTick();

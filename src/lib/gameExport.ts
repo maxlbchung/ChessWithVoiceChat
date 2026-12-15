@@ -7,6 +7,7 @@
 // the Review page treats those as "no final result, replay what you have".
 
 import { Chess } from 'chess.js';
+import { plyCount } from './plyCount';
 import {
   applyMove as mergeApply,
   initialState as mergeInitial,
@@ -428,7 +429,7 @@ export function buildReplay(exp: ExportedGame): Replay {
       san.push(mv.san);
     }
     // Rewind chess.js back to the start so the Review page can scrub forward.
-    while (chess.history().length > 0) chess.undo();
+    while (plyCount(chess) > 0) chess.undo();
     return { variant: 'normal', initial: chess, san };
   }
   if (exp.variant === 'merge') {

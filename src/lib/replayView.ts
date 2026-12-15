@@ -35,12 +35,13 @@ export function totalPlyOf(r: Replay): number {
 export function displayAt(r: Replay, viewPly: number): DisplaySnapshot {
   if (r.variant === 'normal') {
     const chess = new Chess();
-    const all = r.initial.history(); // empty — we rewound it
-    void all;
     // Rebuild by replaying SAN from san[] since we use it as the canonical
-    // forward record for normal games.
+    // forward record for normal games. The last move comes from the replay
+    // itself (chess.history({ verbose }) would replay it all again).
+    let last: { from: string; to: string } | null = null;
     for (let i = 0; i < Math.min(viewPly, r.san.length); i++) {
-      chess.move(r.san[i]);
+      const m = chess.move(r.san[i]);
+      last = { from: m.from, to: m.to };
     }
     const board: (MergePiece | null)[] = [];
     for (const row of chess.board()) {
@@ -50,12 +51,7 @@ export function displayAt(r: Replay, viewPly: number): DisplaySnapshot {
         board.push({ color: cell.color, letter: letter as MergePiece['letter'] });
       }
     }
-    let lastMove: { from: string; to: string } | null = null;
-    if (viewPly > 0) {
-      const verbose = chess.history({ verbose: true }) as Array<{ from: string; to: string }>;
-      const m = verbose[viewPly - 1];
-      if (m) lastMove = { from: m.from, to: m.to };
-    }
+    const lastMove = viewPly > 0 ? last : null;
     return { board, lastMove };
   }
   if (r.variant === 'merge') {

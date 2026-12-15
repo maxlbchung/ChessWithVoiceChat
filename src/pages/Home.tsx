@@ -161,6 +161,10 @@ export function Home() {
   const [copied, setCopied] = useState(false);
   const [searchingCounts, setSearchingCounts] = useState<Record<string, number>>({});
   const [freeChess] = useState(() => new Chess());
+  // One entry per ply of freeChess, kept in step with it (move / undo /
+  // reset below) so the last move, the move SFX and past positions never
+  // need chess.history(), which replays the whole game every call.
+  const freeLogRef = useRef<{ from: string; to: string; san: string; captured?: string }[]>([]);
   const [freeFen, setFreeFen] = useState(freeChess.fen());
   const [freeOrientation, setFreeOrientation] = useState<'white' | 'black'>('white');
   // Bumped on free-play variant switch / reset so MergeBoard wipes its
@@ -309,6 +313,7 @@ export function Home() {
   // Switching variants resets the board so each mode starts fresh.
   useEffect(() => {
     freeChess.reset();
+    freeLogRef.current = [];
     setFreeFen(freeChess.fen());
     setMergeStates([mergeInitial()]);
     setMergeResults([]);
@@ -372,9 +377,9 @@ export function Home() {
   const previewChess = useMemo(() => {
     if (freeViewPly === plyCount(freeChess)) return freeChess;
     const tmp = new Chess();
-    const all = freeChess.history();
+    const all = freeLogRef.current;
     const upTo = Math.min(freeViewPly, all.length);
-    for (let i = 0; i < upTo; i++) tmp.move(all[i]);
+    for (let i = 0; i < upTo; i++) tmp.move(all[i].san);
     return tmp;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [freeViewPly, freeFen]);
@@ -738,8 +743,7 @@ export function Home() {
     if (freeViewPly <= 0) return null;
     let uci: string | undefined;
     if (freeVariant === 'normal') {
-      const v = freeChess.history({ verbose: true }) as Array<{ from: string; to: string }>;
-      const m = v[freeViewPly - 1];
+      const m = freeLogRef.current[freeViewPly - 1];
       return m ? { from: m.from, to: m.to } : null;
     } else if (freeVariant === 'merge') uci = mergeResults[freeViewPly - 1]?.uci;
     else if (freeVariant === 'two') uci = twoResults[freeViewPly - 1]?.uci;
@@ -793,7 +797,10 @@ export function Home() {
   }, [freeVariant, freeViewPly, freeFen, mergeResults, twoResults, cashResults, heroResults, heroStates, sweeperResults, setupResults, secretResults]);
 
   const applyFreeMove = (from: string, to: string, promotion?: string, viaClick = false): boolean => {
-    while (plyCount(freeChess) > freeViewPly) freeChess.undo();
+    while (plyCount(freeChess) > freeViewPly) {
+      freeChess.undo();
+      freeLogRef.current.pop();
+    }
     let m;
     try {
       m = freeChess.move({ from, to, promotion: promotion ?? 'q' });
@@ -801,6 +808,7 @@ export function Home() {
       return false;
     }
     if (!m) return false;
+    freeLogRef.current.push({ from: m.from, to: m.to, san: m.san, captured: m.captured });
     const castled = m.flags && (m.flags.includes('k') || m.flags.includes('q'));
     if (castled) sfx.playCastle();
     else if (m.captured) sfx.playCapture();
@@ -2121,6 +2129,7 @@ export function Home() {
   const resetFreePlay = () => {
     sfx.playReset();
     freeChess.reset();
+    freeLogRef.current = [];
     setFreeFen(freeChess.fen());
     setMergeStates([mergeInitial()]);
     setMergeResults([]);
@@ -2172,8 +2181,7 @@ export function Home() {
       if (playSfx) {
         sfx.cutoffChessSfx();
         if (freeVariant === 'normal') {
-          const verbose = freeChess.history({ verbose: true }) as Array<{ captured?: string; san: string }>;
-          const m = verbose[forward ? p : next];
+          const m = freeLogRef.current[forward ? p : next];
           if (m) {
             const isCheck = m.san.includes('+') || m.san.includes('#');
             if (forward) {
