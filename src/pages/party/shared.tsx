@@ -2,7 +2,7 @@
 // board-annotation overlay (vote arrows, Mind-and-Hand rings), and the
 // interactive PartyBoard wrapper around MergeBoard.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MergeBoard } from '../../components/MergeBoard';
 import { PromotionPicker, type PromotionLetter } from '../../components/PromotionPicker';
 import { ChatComposer } from '../../components/ChatComposer';
@@ -211,7 +211,7 @@ function RemoteAudio({ stream, muted }: { stream: MediaStream; muted: boolean })
   return <audio ref={ref} autoPlay playsInline />;
 }
 
-export function VoicePanel({ snap, ctrl }: PartyProps) {
+function VoicePanelView({ snap, ctrl }: PartyProps) {
   const v = snap.voice;
   const talkers = snap.view?.players.filter((p) => p.voice.on && p.connected).length ?? 0;
   return (
@@ -242,10 +242,12 @@ export function VoicePanel({ snap, ctrl }: PartyProps) {
     </div>
   );
 }
+// Memoized: the party game re-renders every 100 ms for its clocks.
+export const VoicePanel = memo(VoicePanelView);
 
 // ── Chat ─────────────────────────────────────────────────────────────────
 
-export function ChatPanel({ chat, myId, onSend }: { chat: ChatLine[]; myId: string; onSend: (text: string) => void }) {
+function ChatPanelView({ chat, myId, onSend }: { chat: ChatLine[]; myId: string; onSend: (text: string) => void }) {
   const [input, setInput] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
   const lastId = chat.at(-1)?.id ?? 0;
@@ -288,6 +290,8 @@ export function ChatPanel({ chat, myId, onSend }: { chat: ChatLine[]; myId: stri
     </div>
   );
 }
+// Memoized: the party game re-renders every 100 ms for its clocks.
+export const ChatPanel = memo(ChatPanelView);
 
 // ── Board overlay (arrows / rings) ───────────────────────────────────────
 
@@ -507,7 +511,7 @@ export function moveLines(log: string[]): string[] {
   return lines;
 }
 
-export function MovesList({ log, title }: { log: string[]; title?: string }) {
+function MovesListView({ log, title }: { log: string[]; title?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
@@ -520,6 +524,8 @@ export function MovesList({ log, title }: { log: string[]; title?: string }) {
     </div>
   );
 }
+// Memoized: the party game re-renders every 100 ms for its clocks.
+export const MovesList = memo(MovesListView);
 
 export function modeLabel(mode: PartyMode): string {
   return MODE_LABELS[mode];

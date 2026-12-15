@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { bugColorFor, handBrainRoles, MODE_LABELS, resultText, startProblem, teamMembers, teamName, teamOfSide } from '../../lib/party/room';
 import { turnOf } from '../../lib/party/chessCore';
 import type { PartyPlayer, RoomView, TeamId, VotingGame } from '../../lib/party/types';
@@ -202,10 +202,17 @@ function ResultPanel({ snap, ctrl }: PartyProps) {
   );
 }
 
+// The panels below don't read the clock; memoized so the 100 ms clock
+// re-render (useHostNow) skips them.
+const TeamsPanelMemo = memo(TeamsPanel);
+const ControlsMemo = memo(Controls);
+const ResultPanelMemo = memo(ResultPanel);
+
 export function PartyGame({ snap, ctrl, onLeave }: PartyProps & { onLeave: () => void }) {
   const view = snap.view!;
   const g = view.game!;
   const hostNow = useHostNow(snap.clockOffset);
+  const onChat = useCallback((text: string) => ctrl.dispatch({ t: 'chat', text }), [ctrl]);
   const mine = me(view, snap.myId);
   const isHost = view.hostId === snap.myId;
   useEventSfx(g, mine?.team ?? null);
@@ -243,11 +250,11 @@ export function PartyGame({ snap, ctrl, onLeave }: PartyProps & { onLeave: () =>
           {g.mode === 'voting' && <VotingView snap={snap} ctrl={ctrl} hostNow={hostNow} />}
         </div>
         <aside className="party-game-side">
-          {g.result && <ResultPanel snap={snap} ctrl={ctrl} />}
+          {g.result && <ResultPanelMemo snap={snap} ctrl={ctrl} />}
           {!g.result && g.mode === 'handbrain' && <MindPanel snap={snap} ctrl={ctrl} hostNow={hostNow} />}
           {g.mode === 'voting' && <VotePanel snap={snap} ctrl={ctrl} hostNow={hostNow} />}
-          <TeamsPanel snap={snap} ctrl={ctrl} />
-          <Controls snap={snap} ctrl={ctrl} onLeave={onLeave} />
+          <TeamsPanelMemo snap={snap} ctrl={ctrl} />
+          <ControlsMemo snap={snap} ctrl={ctrl} onLeave={onLeave} />
           {g.mode === 'bughouse' ? (
             <div className="party-moves-pair">
               <MovesList title="Board 1" log={g.boards[0].log} />
@@ -257,7 +264,7 @@ export function PartyGame({ snap, ctrl, onLeave }: PartyProps & { onLeave: () =>
             <MovesList log={g.log} />
           )}
           <VoicePanel snap={snap} ctrl={ctrl} />
-          <ChatPanel chat={view.chat} myId={snap.myId} onSend={(text) => ctrl.dispatch({ t: 'chat', text })} />
+          <ChatPanel chat={view.chat} myId={snap.myId} onSend={onChat} />
         </aside>
       </div>
     </div>
