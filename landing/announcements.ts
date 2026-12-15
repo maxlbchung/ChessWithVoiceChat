@@ -58,22 +58,10 @@ export const ANNOUNCEMENTS: Announcement[] = [
     body: 'Chessicles now fits your phone properly. The header reflows instead of spilling off the edge, nothing scrolls sideways any more, and the page no longer pinch-zooms out from under you mid-game. Boards, menus and settings all reshape themselves for small screens — tablets included.',
   },
   {
-    date: '2026-08-19',
-    kind: 'update',
-    title: 'Secret Queen: deep cover',
-    body: 'The disguise just got better. Your secret queen now stays hidden as long as it moves like a pawn — single steps, the double-step, diagonal captures, even en passant. Only a move a pawn could never make blows its cover. March it up the board in plain sight, then strike.',
-  },
-  {
-    date: '2026-08-18',
-    kind: 'update',
-    title: 'Setup & Secret Queen, now solo too',
-    body: 'The two newest variants have joined free play and the Sandbox. Drill Setup Chess by arranging both armies yourself before the merged game begins, or crown both secret queens and watch the disguise drop — nothing is hidden when you drive both sides, so it’s the perfect place to rehearse your schemes.',
-  },
-  {
     date: '2026-08-17',
     kind: 'new',
     title: 'Secret Queen: one pawn is lying',
-    body: 'Before the game starts, both players get 30 seconds to secretly crown one of their pawns. It moves like a queen from the very first move — but to your opponent it looks like an ordinary pawn until it strikes, and then the disguise drops for good. Pick your moment: an early reveal wins material, a late one wins games.',
+    body: 'Before the game starts, both players get 30 seconds to secretly crown one of their pawns. It moves like a queen from the very first move — but to your opponent it looks like an ordinary pawn until it makes a move no pawn could, and then the disguise drops for good. Pick your moment: an early reveal wins material, a late one wins games.',
   },
   {
     date: '2026-08-17',
@@ -90,50 +78,8 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     date: '2026-07-27',
     kind: 'new',
-    title: 'Kamakaze arms your own pieces',
-    body: 'Mark one of your pieces as a bomb. It detonates when it captures or gets captured, clearing everything within a square — and any other armed piece caught in the blast goes off too.',
-  },
-  {
-    date: '2026-07-27',
-    kind: 'new',
-    title: 'Gojo spawns Hollow Purple',
-    body: 'It appears next to your king and drifts one square every ply in a straight line to the edge of the board, annihilating everything it touches on the way. Your own pieces included.',
-  },
-  {
-    date: '2026-07-27',
-    kind: 'update',
-    title: 'Goofball forces two moves',
-    body: 'One activation now puppets your opponent twice — any pieces, the same piece twice allowed — before they get a move of their own back.',
-  },
-  {
-    date: '2026-06-07',
-    kind: 'new',
-    title: 'Emoji reactions in online games',
-    body: `Fire off a reaction mid-game and it pops up as a speech bubble on your opponent's board — the fastest way to say "really?" without unmuting.`,
-  },
-  {
-    date: '2026-06-06',
-    kind: 'new',
-    title: 'Juggernaut joins the Hero roster',
-    body: 'A king that eats the pieces sent to kill it. Every absorbed attacker tiers it up — earthquake, then edge charge, then the slam.',
-  },
-  {
-    date: '2026-06-06',
-    kind: 'update',
-    title: 'Captured-piece counters',
-    body: "Both sides' captures are tracked next to the board, so material is readable at a glance instead of counted from memory.",
-  },
-  {
-    date: '2026-06-03',
-    kind: 'update',
-    title: 'Flight rework',
-    body: 'Flight now teleports any one of your pieces to any empty square, instead of only the squares next to your king.',
-  },
-  {
-    date: '2026-05-28',
-    kind: 'new',
-    title: 'Pinned games on your profile',
-    body: 'Pin the games worth keeping. They stay at the top of your history and open straight into the review board.',
+    title: 'Two new heroes: Kamakaze and Gojo',
+    body: 'Kamakaze turns your own pieces into bombs that blow when they capture or get captured, setting each other off in chains. Gojo summons Hollow Purple, which drifts across the board annihilating everything it touches — your own pieces included.',
   },
 ];
 
