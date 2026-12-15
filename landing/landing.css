@@ -361,18 +361,23 @@ a {
   position: absolute;
   inset: 0;
   border-radius: 4px;
-  /* Clean dark frame + soft lift, like the app's board. */
-  border: 2px solid #2b2621;
-  /* 8×8 checker: one conic tile covers a 2×2 block of squares. */
-  /* Painted, not printed: the board wash texture over the checker. */
-  background-image: conic-gradient(
-    from 90deg at 50% 50%,
-    var(--sq-light) 0 25%,
-    var(--sq-dark) 0 50%,
-    var(--sq-light) 0 75%,
-    var(--sq-dark) 0
-  );
-  background-size: 25% 25%;
+  /* Broad-nib ink frame (hairline top/left, swelling bottom/right) + soft
+     lift, like the app's board. */
+  border: solid #2b2621;
+  border-width: 1.5px 3px 3px 1.5px;
+  /* 8×8 checker: one conic tile covers a 2×2 block of squares. Two soft
+     blooms over it keep the wash from reading as perfectly even. */
+  background-image:
+    radial-gradient(ellipse 60% 50% at 28% 24%, rgba(255, 251, 242, 0.2), transparent 70%),
+    radial-gradient(ellipse 55% 60% at 78% 80%, rgba(38, 48, 78, 0.1), transparent 70%),
+    conic-gradient(
+      from 90deg at 50% 50%,
+      var(--sq-light) 0 25%,
+      var(--sq-dark) 0 50%,
+      var(--sq-light) 0 75%,
+      var(--sq-dark) 0
+    );
+  background-size: 100% 100%, 100% 100%, 25% 25%;
   box-shadow: 0 18px 40px -16px rgba(31, 24, 19, 0.45);
   transform: perspective(1200px) rotateX(6deg) rotateY(-11deg) rotateZ(1.5deg);
   transform-style: preserve-3d;
@@ -388,7 +393,8 @@ a {
   position: absolute;
   line-height: 1;
   color: #2f3647;
-  text-shadow: 0 3px 6px rgba(31, 24, 19, 0.22);
+  /* A faint off-register wash beside the ink, as on the app's pieces. */
+  text-shadow: 0.04em 0.03em 0 rgba(95, 134, 194, 0.32), 0 3px 6px rgba(31, 24, 19, 0.22);
   user-select: none;
 }
 /* Squares are 12.5% each — these sit on d5, g7 and c3-ish. */

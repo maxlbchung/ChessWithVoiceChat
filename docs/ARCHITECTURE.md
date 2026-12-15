@@ -254,13 +254,17 @@ record → export → replay → snapshot → scene → canvas → WebM:
   "Watercolor effects" block in `src/styles.css` lists the masked classes; a new
   effect element should join it). Hero colors (`HERO_INFO.glowColor`) are muted
   pigments, and piece "glows" are hard off-register `drop-shadow`s with no blur.
-  **The board itself is NOT watercolor** ("Smooth", v2.42.1): no textures or masks.
-  Pieces in `src/lib/pieceSvgs.tsx` are clean vectors — one smooth gradient lit from
-  the upper left (ivory / slate-charcoal), an even 1.5 outline, a soft contact
-  shadow; squares are flat `#f1e9d8` / `#7898bf` (`MergeBoard.tsx`); board marks
-  (the "Board marks" block in `styles.css`) are flat fills and clean circles; every
-  board wrapper wears `--board-frame` (`styles.css` `:root`). Mode-specific ability
-  effects keep their watercolor treatment.
+  **The board only hints at watercolor** ("Ink & wash", v2.42.2): no textures,
+  masks or filters — smooth gradients and plain strokes. Pieces in
+  `src/lib/pieceSvgs.tsx` are one smooth gradient lit from the upper left (ivory /
+  slate-indigo), a faint off-register tint, and broad-nib outlines (each ink line
+  drawn 3× nudged along a ~37° nib → calligraphic thick-thin); squares are
+  per-square seeded radial washes (`SQUARE_WASH` in `MergeBoard.tsx`, cream
+  `#f1e9d8` / slate `#7898bf`); board marks (the "Board marks" block in
+  `styles.css`) are washes that pool at their edges and thick-thin nib rings, turned
+  per square by `g1`-`g3`; every board wrapper wears `--board-frame` (`styles.css`
+  `:root`, a thick-thin rule). Mode-specific ability effects keep their full
+  watercolor treatment.
   The structural parts of effects are **line-art sprites** in `src/textures/fx/`
   (ice crystal, snowflake, shards, sword blade, wings, rubble, specks, slime droplet,
   drops, flag, bomb, star, paper shreds): sepia ink outlines over pigment washes,

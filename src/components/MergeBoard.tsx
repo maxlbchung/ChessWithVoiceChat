@@ -229,6 +229,35 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 // a glaze (.sq-wash.hl in styles.css).
 const ARROW_COLOR = 'rgb(201,122,42)';
 
+// Square washes — each square is laid like a hand-brushed wash rather than a
+// flat swatch: a soft bloom off-centre where the brush landed, settling a
+// shade deeper toward the edge. Placement and strength are seeded by the
+// square, so the board is gently uneven yet identical on every render (and
+// for both players). Smooth gradients only: no grain, no images.
+function shadeHex(hex: string, amt: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt));
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+function buildWashes(base: string): string[] {
+  return Array.from({ length: 64 }, (_, i) => {
+    // Small integer hash → three stable pseudo-random values per square.
+    let h = Math.imul(i + 1, 2654435761) >>> 0;
+    const next = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return (h & 0xffff) / 0xffff; };
+    const x = 22 + next() * 56;
+    const y = 18 + next() * 56;
+    const k = 0.6 + next() * 0.4;
+    return `radial-gradient(ellipse 95% 90% at ${x.toFixed(0)}% ${y.toFixed(0)}%, ${shadeHex(base, 0.07 * k)} 0%, ${base} 58%, ${shadeHex(base, -0.07 * k)} 100%)`;
+  });
+}
+const SQUARE_WASH = {
+  light: buildWashes('#f1e9d8'),
+  dark: buildWashes('#7898bf'),
+  // Chesssweeper mine band: the same pair a step deeper.
+  lightZone: buildWashes('#e4d8c0'),
+  darkZone: buildWashes('#5d7ea6'),
+};
+
 type EmojiBubblePlacement = {
   sq: Square;
   placement: 'above' | 'below';
@@ -909,11 +938,11 @@ export function MergeBoard({
           const inMineZone = !!sweeperZone && (r === 3 || r === 4);
 
           const style: CSSProperties = {
-            // Smooth: flat cream against a soft slate blue. The Chesssweeper
-            // mine band is the same pair a step darker.
-            background: isLight
-              ? (inMineZone ? '#e4d8c0' : '#f1e9d8')
-              : (inMineZone ? '#5d7ea6' : '#7898bf'),
+            // Cream against a soft slate blue, each square a brushed wash
+            // (SQUARE_WASH). The Chesssweeper mine band is a step deeper.
+            background: (isLight
+              ? (inMineZone ? SQUARE_WASH.lightZone : SQUARE_WASH.light)
+              : (inMineZone ? SQUARE_WASH.darkZone : SQUARE_WASH.dark))[idx],
             position: 'relative',
             display: 'flex',
             alignItems: 'center',

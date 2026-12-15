@@ -1,7 +1,9 @@
 :root {
-  /* The chessboard's frame ("Smooth"): a clean dark rule and a soft lift.
-     Shared by every board wrapper. */
-  --board-frame: 0 0 0 2px #2b2621, 0 14px 30px -14px rgba(31, 24, 19, 0.45);
+  /* The chessboard's frame ("Ink & wash"): one pen line drawn with a broad
+     nib — a hairline along the top and left, swelling on the bottom and
+     right (the offset second rule) — and a soft lift. Shared by every board
+     wrapper. */
+  --board-frame: 0 0 0 1.5px #2b2621, 1px 1.5px 0 1.5px #2b2621, 0 14px 30px -14px rgba(31, 24, 19, 0.45);
   /* ── "Sketchbook" ──────────────────────────────────────────────────────
      Watercolor + line art. The page is cold-press paper; structure is drawn
      in sepia ink (--rule, --border, --text) and color arrives as transparent
@@ -1613,7 +1615,8 @@ a { color: inherit; text-decoration: none; }
   /* Reviewing past moves: an ochre wash frame with a pencil offset (was an
      amber glow). */
   box-shadow:
-    0 0 0 3px rgba(226, 160, 30, 0.95),
+    0 0 0 2.5px rgba(226, 160, 30, 0.95),
+    1px 1.5px 0 2.5px rgba(226, 160, 30, 0.95),
     0 14px 30px -14px rgba(31, 24, 19, 0.45);
 }
 
@@ -5612,34 +5615,45 @@ a { color: inherit; text-decoration: none; }
   background: radial-gradient(circle, #fffaf0 0%, rgba(255, 250, 240, 0.7) 40%, transparent 75%);
 }
 
-/* ---------- Board marks (every mode — "Smooth") ----------
-   Square states are flat, even fills over the WHOLE square; move targets are
-   clean circles inside it. Colour = meaning:
+/* ---------- Board marks (every mode — "Ink & wash") ----------
+   Simple and smooth, with a hint of watercolor: square states are a
+   transparent wash over the WHOLE square that pools a little deeper at its
+   edges and is laid a touch heavier from one side; move targets are ink
+   marks with a broad nib's thick-thin swell. Colour = meaning:
      amber   last move           green  piece in hand + the square aimed at
      orange  your highlight      red    check, captures
-   Dark squares take a slightly stronger fill so a mark doesn't sink into the
-   blue. g1-g3 classes (set per square by MergeBoard) are no longer used for
-   shape variation here. --sq (one square in px, set on .merge-board) scales
-   ring weights with the board. */
+   Dark squares take more pigment so a mark doesn't sink into the blue.
+   g1-g3 (set per square by MergeBoard) turn the brush direction, so the
+   from/to pair of a move never look stamped. --sq (one square in px, set on
+   .merge-board) scales every weight with the board. No images, no filters. */
 .sq-wash, .move-mark, .check-splash {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.sq-wash.last { background: rgba(246, 196, 72, 0.62); }
-.sq-wash.last.on-dark { background: rgba(240, 186, 60, 0.8); }
-.sq-wash.sel { background: rgba(104, 176, 86, 0.6); }
-.sq-wash.sel.on-dark { background: rgba(98, 172, 82, 0.8); }
-.sq-wash.aim { background: rgba(104, 176, 86, 0.36); }
-.sq-wash.aim.on-dark { background: rgba(98, 172, 82, 0.52); }
-.sq-wash.hl { background: rgba(232, 120, 52, 0.62); }
-.sq-wash.hl.on-dark { background: rgba(232, 116, 48, 0.82); }
-/* Check: a red fill over the king square, under the glow. */
-.sq-wash.chk { background: rgba(220, 60, 48, 0.4); }
-.sq-wash.chk.on-dark { background: rgba(220, 56, 44, 0.6); }
+.sq-wash {
+  /* --c: the pigment (r g b); --a: its strength. */
+  --a: 0.6;
+  --dir: 150deg;
+  background: linear-gradient(var(--dir), rgb(var(--c) / calc(var(--a) * 0.78)), rgb(var(--c) / var(--a)) 70%, rgb(var(--c) / calc(var(--a) * 1.12)));
+  box-shadow: inset 0 0 calc(var(--sq, 64px) * 0.16) rgb(var(--c) / calc(var(--a) * 0.75));
+}
+.sq-wash.g2 { --dir: 245deg; }
+.sq-wash.g3 { --dir: 40deg; }
+.sq-wash.last { --c: 246 194 70; --a: 0.6; }
+.sq-wash.last.on-dark { --c: 240 184 58; --a: 0.78; }
+.sq-wash.sel { --c: 104 176 86; --a: 0.58; }
+.sq-wash.sel.on-dark { --c: 98 172 82; --a: 0.78; }
+.sq-wash.aim { --c: 104 176 86; --a: 0.34; }
+.sq-wash.aim.on-dark { --c: 98 172 82; --a: 0.5; }
+.sq-wash.hl { --c: 232 120 52; --a: 0.6; }
+.sq-wash.hl.on-dark { --c: 232 116 48; --a: 0.8; }
+/* Check: a red wash over the king square, under the glow. */
+.sq-wash.chk { --c: 220 60 48; --a: 0.38; }
+.sq-wash.chk.on-dark { --c: 220 56 44; --a: 0.58; }
 @media (prefers-reduced-motion: no-preference) {
   .sq-wash.last, .sq-wash.sel, .sq-wash.hl {
-    animation: sq-wash-in 180ms ease-out both;
+    animation: sq-wash-in 200ms ease-out both;
   }
 }
 @keyframes sq-wash-in {
@@ -5647,30 +5661,39 @@ a { color: inherit; text-decoration: none; }
   to   { opacity: 1; }
 }
 
-/* Move targets. Quiet move: a soft round dot. */
+/* Move targets. Quiet move: a drop of ink, not quite round, a shade deeper
+   at its rim where the pigment dried. */
 .move-mark.dot {
   inset: 35%;
-  border-radius: 50%;
-  background: rgba(38, 34, 30, 0.3);
+  border-radius: 47% 53% 51% 49% / 53% 46% 54% 47%;
+  background: radial-gradient(circle at 44% 42%, rgba(38, 34, 30, 0.2), rgba(38, 34, 30, 0.38) 92%);
 }
-.move-mark.dot.on-dark { background: rgba(20, 24, 34, 0.36); }
-/* Capture: a clean red ring round the victim, visible round any piece. */
-.move-mark.capture {
-  inset: 5%;
-  border-radius: 50%;
-  border: max(3px, calc(var(--sq, 64px) * 0.075)) solid rgba(214, 64, 52, 0.82);
-}
-.move-mark.capture.on-dark { border-color: rgba(222, 62, 50, 0.92); }
-/* Special target (merge, ability, purchase, castle) and occupied quiet
-   target: a clean ring — green for special, dark for occupied quiet. */
-.move-mark.special, .move-mark.ring {
+.move-mark.dot.on-dark { background: radial-gradient(circle at 44% 42%, rgba(20, 24, 34, 0.26), rgba(20, 24, 34, 0.46) 92%); }
+/* Capture, special and occupied targets: a ring drawn with a broad nib —
+   uneven side widths on a round box give one smooth thick-thin stroke. */
+.move-mark.capture, .move-mark.special, .move-mark.ring {
   inset: 6%;
   border-radius: 50%;
-  border: max(3px, calc(var(--sq, 64px) * 0.065)) solid rgba(72, 156, 70, 0.88);
+  border-style: solid;
+  border-width:
+    max(1.5px, calc(var(--sq, 64px) * 0.035))
+    max(2.5px, calc(var(--sq, 64px) * 0.075))
+    max(3px, calc(var(--sq, 64px) * 0.095))
+    max(2px, calc(var(--sq, 64px) * 0.045));
 }
-.move-mark.special.on-dark { border-color: rgba(78, 170, 76, 0.95); }
+/* Capture: red, round the victim, visible round any piece. */
+.move-mark.capture { inset: 5%; border-color: rgba(214, 64, 52, 0.85); }
+.move-mark.capture.on-dark { border-color: rgba(222, 62, 50, 0.94); }
+/* Special target (merge, ability, purchase, castle): green. Occupied quiet
+   target: ink. */
+.move-mark.special { border-color: rgba(72, 156, 70, 0.9); }
+.move-mark.special.on-dark { border-color: rgba(78, 170, 76, 0.96); }
 .move-mark.ring { border-color: rgba(38, 34, 30, 0.42); }
 .move-mark.ring.on-dark { border-color: rgba(20, 24, 34, 0.5); }
+/* Turn the nib per square so neighbouring marks don't match. `rotate` is
+   its own property, so it composes with the aim scale below. */
+.move-mark.g2 { rotate: 110deg; }
+.move-mark.g3 { rotate: -95deg; }
 /* Aimed-at target: the dot grows a little; rings fill in softly. */
 .move-mark { transition: transform 120ms ease-out, background-color 120ms; }
 .move-mark.aim { transform: scale(1.18); }
@@ -5678,9 +5701,10 @@ a { color: inherit; text-decoration: none; }
 .move-mark.capture.aim { background: rgba(214, 64, 52, 0.22); }
 .move-mark.special.aim { background: rgba(72, 156, 70, 0.2); }
 
-/* Check: a smooth red glow under the threatened king. */
+/* Check: a soft red bloom under the threatened king, heaviest a little off
+   centre the way a dropped wash settles. */
 .check-splash {
-  background: radial-gradient(circle closest-side, rgba(230, 52, 40, 0.9) 0 35%, rgba(230, 52, 40, 0.45) 70%, rgba(230, 52, 40, 0) 100%);
+  background: radial-gradient(circle closest-side at 47% 54%, rgba(230, 52, 40, 0.9) 0 32%, rgba(230, 52, 40, 0.48) 66%, rgba(230, 52, 40, 0.14) 88%, rgba(230, 52, 40, 0) 100%);
 }
 @media (prefers-reduced-motion: no-preference) {
   .check-splash { animation: check-splash-in 260ms ease-out both; }

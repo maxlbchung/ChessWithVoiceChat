@@ -35,8 +35,8 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     date: '2026-12-15',
     kind: 'update',
-    title: 'A cleaner board',
-    body: 'The board has a new look: smooth, crisp pieces in ivory and charcoal, flat squares with no texture, and clean, clear marks for the last move, your selection, move hints, captures and check.',
+    title: 'An ink & wash board',
+    body: 'The board has a new look: elegant pieces drawn with a calligraphy pen, squares laid like soft watercolor washes, and clear marks for the last move, your selection, move hints, captures and check.',
   },
   {
     date: '2026-12-14',

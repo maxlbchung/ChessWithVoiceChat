@@ -1,9 +1,12 @@
-// Chess piece artwork — "Smooth": clean vector pieces. Geometry is Cburnett
-// (CC BY-SA 3.0, via Wikimedia), rendered as:
+// Chess piece artwork — "Ink & wash": elegant, simple pieces that hint at
+// the app's watercolor without its grain. Geometry is Cburnett (CC BY-SA 3.0,
+// via Wikimedia), rendered as:
 //   1. a soft contact shadow under the base;
-//   2. the body in one smooth gradient lit from the upper left (ivory /
-//      slate-charcoal), with a crisp, even outline;
-//   3. detail lines (ivory on the dark side, as Cburnett's black set does).
+//   2. a faint off-register tint (the paint not quite inside the line);
+//   3. the body in one smooth wash lit from the upper left (ivory /
+//      slate-indigo);
+//   4. broad-nib ink: thick-thin calligraphic outlines and details (ivory on
+//      the dark side, as Cburnett's black set does).
 // Deliberately NO SVG filters: pieces repaint on every move and animation,
 // and filter rasterization was the cause of earlier frame drops (see
 // "Procedural watercolor" in docs/ARCHITECTURE.md). Plain fills and strokes.
@@ -86,27 +89,51 @@ const GLYPHS: Record<'P' | 'R' | 'N' | 'B' | 'Q' | 'K', Glyph> = {
 
 type Palette = {
   id: string;
-  // Body gradient, lit from the upper left: highlight → body → base shade.
+  // Body wash, lit from the upper left: highlight → body → where it settled.
   top: string; mid: string; bottom: string;
+  // A faint tint printed just off-register under the body — the one
+  // watercolor hint: the paint didn't land exactly inside the line.
+  tint: string;
   outline: string; detail: string; dot: string;
 };
 
-const OUTLINE = '#26221e';
+const OUTLINE = '#2a241f';
 const PALETTES: Record<'w' | 'b' | 'neutral', Palette> = {
-  // Light side: warm ivory, a touch of shade toward the base.
-  w: { id: 'w', top: '#ffffff', mid: '#f5efe3', bottom: '#d9ceb8', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
-  // Dark side: slate-charcoal with a cool sheen; details are drawn back out
-  // in ivory, as Cburnett's black set does with white.
-  b: { id: 'b', top: '#56607a', mid: '#2f3647', bottom: '#161a23', outline: '#0d0f13', detail: '#ebe5d9', dot: '#ebe5d9' },
-  // Juggernaut (no side): smooth stone grey.
-  neutral: { id: 'n', top: '#e2ddd2', mid: '#b8b1a4', bottom: '#857e71', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
+  // Light side: warm ivory, settling toward a soft ochre at the base.
+  w: { id: 'w', top: '#fffcf4', mid: '#f5ecda', bottom: '#dfcda9', tint: '#e8bf72', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
+  // Dark side: slate-indigo; details are drawn back out in ivory, as
+  // Cburnett's black set does with white.
+  b: { id: 'b', top: '#56627e', mid: '#2f3648', bottom: '#191d28', tint: '#5f86c2', outline: '#111318', detail: '#efe8da', dot: '#efe8da' },
+  // Juggernaut (no side): stone grey.
+  neutral: { id: 'n', top: '#e4dfd4', mid: '#b9b2a5', bottom: '#878073', tint: '#8fa898', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
 };
+
+// Broad-nib pen: every ink line is drawn three times, nudged along the nib's
+// angle (~37°, up and to the right). Where a line runs across the nib the
+// copies spread into a thick stroke; where it runs along the nib they stack
+// into a hairline — the thick-thin swell of calligraphy, from plain strokes
+// (no SVG filters: pieces repaint on every move).
+const NIB: ReadonlyArray<readonly [number, number]> = [[-0.5, 0.38], [0, 0], [0.5, -0.38]];
+const nibAt = ([dx, dy]: readonly [number, number]) => (dx || dy ? `translate(${dx} ${dy})` : undefined);
 
 function shapeEl(s: Shape, k: string | number, props: Record<string, unknown> = {}): ReactElement {
   return 'd' in s ? <path key={k} d={s.d} {...props} /> : <circle key={k} cx={s.cx} cy={s.cy} r={s.r} {...props} />;
 }
 
+// `nib` narrows the pen for fine work (the bands), which would otherwise
+// read as heavy stripes.
+function inkPaths(ds: string[], color: string, width: number, nib = 1): ReactElement {
+  return (
+    <g fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
+      {NIB.map(([dx, dy], j) => (
+        <g key={j} transform={nibAt([dx * nib, dy * nib])}>{ds.map((d, i) => <path key={i} d={d} />)}</g>
+      ))}
+    </g>
+  );
+}
+
 function drawGlyph(g: Glyph, pal: Palette, size: number): ReactElement {
+  const fill = `url(#vcc-pc-${pal.id})`;
   return (
     <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 45 45" width={size} height={size}>
       {/* Same gradient id for every piece of a palette — the definitions are
@@ -119,20 +146,25 @@ function drawGlyph(g: Glyph, pal: Palette, size: number): ReactElement {
         </linearGradient>
       </defs>
       {/* Soft contact shadow where the piece meets the board. */}
-      <ellipse cx={22.5} cy={39.4} rx={13} ry={2.4} fill="#000" opacity={0.16} />
-      <g fill={`url(#vcc-pc-${pal.id})`} stroke={pal.outline} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd">
+      <ellipse cx={22.5} cy={39.4} rx={13} ry={2.4} fill="#000" opacity={0.13} />
+      {/* Off-register tint: the silhouette in a light wash, a hair down and
+          right of the line work. */}
+      <g fill={pal.tint} opacity={0.42} transform="translate(0.95 0.75)">
         {g.bodies.map((s, i) => shapeEl(s, i))}
       </g>
-      {g.strokes && (
-        <g fill="none" stroke={pal.outline} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-          {g.strokes.map((d, i) => <path key={i} d={d} />)}
+      {/* Bodies in order, each wash then its nib outline, so a later body
+          covers an earlier one's line where they overlap (as Cburnett draws
+          them). */}
+      {g.bodies.map((s, i) => (
+        <g key={i}>
+          {shapeEl(s, 'f', { fill, fillRule: 'evenodd' })}
+          <g fill="none" stroke={pal.outline} strokeWidth={0.95} strokeLinecap="round" strokeLinejoin="round">
+            {NIB.map((o, j) => shapeEl(s, j, { transform: nibAt(o) }))}
+          </g>
         </g>
-      )}
-      {g.lines && (
-        <g fill="none" stroke={pal.detail} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-          {g.lines.map((d, i) => <path key={i} d={d} />)}
-        </g>
-      )}
+      ))}
+      {g.strokes && inkPaths(g.strokes, pal.outline, 0.95)}
+      {g.lines && inkPaths(g.lines, pal.detail, 0.7, 0.5)}
       {g.dots && <g fill={pal.dot}>{g.dots.map((s, i) => shapeEl(s, i))}</g>}
     </svg>
   );
