@@ -1,6 +1,7 @@
 // Procedural watercolor. Every call paints a fresh set of washes and publishes
-// them as CSS custom properties on <html>; the stylesheets only ever
-// reference the variables:
+// them as CSS custom properties (on <html>, except --wash-page, which is
+// declared on body::before — see "Scheduling" below); the stylesheets only
+// ever reference the variables:
 //
 //   --wash-page                 the splotches behind the whole page
 //   --wash-primary-{1,2,3}      indigo fill swatches for primary buttons
@@ -54,6 +55,7 @@ const PALE_PIGMENTS = ['#e0b062', '#cf8a80', '#8fb57c', '#d9b49a', '#c4b3d6'] as
 const INDIGO = ['#3d6c9a', '#45739f', '#36628f'] as const;
 
 import paperSvg from '../textures/paper.svg?raw';
+import { del as idbDel, get as idbGet, set as idbSet } from 'idb-keyval';
 
 // Give an SVG an explicit pixel size so it rasterizes at exactly the size it
 // will be drawn (otherwise it rasterizes at its intrinsic size, then scales).
@@ -62,8 +64,8 @@ function sized(svg: string, w: number, h: number): string {
     tag.replace(/\s(width|height)="[^"]*"/g, '').replace('<svg', `<svg width="${w}" height="${h}"`));
 }
 
-// Rasterize an SVG into a PNG blob URL, wrapped for CSS.
-async function bake(svg: string, w: number, h: number): Promise<string> {
+// Rasterize an SVG into a PNG blob.
+async function bake(svg: string, w: number, h: number): Promise<Blob> {
   const img = new Image();
   img.src = `data:image/svg+xml,${encodeURIComponent(sized(svg, w, h))}`;
   await img.decode();
@@ -73,8 +75,9 @@ async function bake(svg: string, w: number, h: number): Promise<string> {
   canvas.getContext('2d')!.drawImage(img, 0, 0, w, h);
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res));
   if (!blob) throw new Error('watercolor: bake failed');
-  return `url("${URL.createObjectURL(blob)}")`;
+  return blob;
 }
+const cssUrl = (blob: Blob) => `url("${URL.createObjectURL(blob)}")`;
 
 // One bake per idle slot, so the work interleaves with input and rendering.
 function idle(): Promise<void> {
@@ -187,62 +190,216 @@ function panelTile(r: Rng): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><filter id="m" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="2" seed="${seedInt(r)}" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 ${tr} 0 0 0 0 ${tg} 0 0 0 0 ${tb} 0 0 0 0.55 -0.2"/></filter><rect width="360" height="360" filter="url(#m)"/></svg>`;
 }
 
+// ------------------------------------------------------------------
+// Scheduling. Two things kept the paintings off a phone's critical path:
+//
+// 1. Next-visit cache. Every visit bakes, in idle time well after load, the
+//    full set the NEXT visit will wear (the page wash, swatches, panel,
+//    blots, paper) and stores the PNGs in IndexedDB. A load takes that set
+//    and deletes it, so each load still gets a fresh random painting (never
+//    the same one twice) but pays no bakes during start-up. A first visit,
+//    or one right after another, bakes as before.
+// 2. Narrow publishing. --wash-page is declared on `body::before` (the one
+//    place that paints it) by a small style sheet, not on <html>: a custom
+//    property set on <html> restyles every element of the page, this
+//    restyles one. The once-per-document set does live on <html> (buttons
+//    and plates everywhere read it) and is published in a single write.
+//    After each route change the next route's wash is pre-baked in idle
+//    time, so a navigation publishes at once instead of baking.
+// ------------------------------------------------------------------
+
+const CACHE_KEY = 'vcc.washes.v1'; // Record<name, Blob> — names below + 'page'
+const PAGE = 'page';
+
+type WashSet = Record<string, Blob>;
+
+function onceSpecs(r: Rng): [string, string, number, number][] {
+  const out: [string, string, number, number][] = [];
+  for (let i = 1; i <= 3; i++) {
+    out.push([`--wash-primary-${i}`, swatch(r, pick(r, INDIGO), 1, 'fill'), 240, 80]);
+    out.push([`--wash-secondary-${i}`, swatch(r, pick(r, PALE_PIGMENTS), 0.5, 'fill'), 240, 80]);
+    out.push([`--wash-ring-${i}`, swatch(r, pick(r, INDIGO), 0.85, 'ring'), 240, 80]);
+  }
+  out.push(['--wash-panel', panelTile(r), 360, 360]);
+  for (let i = 1; i <= 3; i++) out.push([`--blot-${i}`, blot(r), 160, 160]);
+  out.push(['--paper', paperSvg, 480, 480]);
+  return out;
+}
+const ONCE_NAMES = onceSpecs(rng(1)).map(([name]) => name);
+
+// Third resolution: the wash is soft, and filter cost scales with pixels.
+const pageWashSize = (): [number, number] => {
+  const scale = 0.35;
+  return [Math.max(240, Math.round(innerWidth * scale)), Math.max(240, Math.round(innerHeight * scale))];
+};
+const bakePageWash = () => {
+  const [w, h] = pageWashSize();
+  return bake(pageWash(rng((Math.random() * 2 ** 32) >>> 0)), w, h);
+};
+
+// Idle time with no deadline: only when the page has nothing else to do.
+function quietIdle(): Promise<void> {
+  return new Promise((res) => {
+    if ('requestIdleCallback' in window) requestIdleCallback(() => res());
+    else setTimeout(res, 50);
+  });
+}
+
+// Work for later (the next visit's set, the next route's wash) waits until
+// the player has left the page alone for a few seconds, then for an idle
+// slot — a bake is one indivisible ~50 ms task on a phone, so it must not
+// land while someone is tapping a board.
+let lastInputAt = 0;
+let inputWatch = false;
+async function whenUndisturbed(quietMs = 4000): Promise<void> {
+  if (!inputWatch) {
+    inputWatch = true;
+    lastInputAt = performance.now();
+    const mark = () => { lastInputAt = performance.now(); };
+    for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
+      window.addEventListener(t, mark, { capture: true, passive: true });
+    }
+  }
+  for (;;) {
+    const wait = lastInputAt + quietMs - performance.now();
+    if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+    await quietIdle();
+    if (performance.now() - lastInputAt >= quietMs) return;
+  }
+}
+
+// This load's set from the previous visit, taken out of the cache (so it is
+// never shown twice). Null when there is none or storage is unavailable.
+let cachedSet: Promise<WashSet | null> | null = null;
+function takeCachedSet(): Promise<WashSet | null> {
+  cachedSet ??= (async () => {
+    try {
+      const set = await idbGet<WashSet>(CACHE_KEY);
+      if (!set) return null;
+      await idbDel(CACHE_KEY);
+      const complete = set[PAGE] instanceof Blob && ONCE_NAMES.every((n) => set[n] instanceof Blob);
+      return complete ? set : null;
+    } catch {
+      return null;
+    }
+  })();
+  return cachedSet;
+}
+
 // Bakes that happen once per document: the static paper/board textures and
-// the control/panel swatches. Rasterized at 1x — each stays under ~50ms of
-// main thread — and slotted into idle time after the first page wash.
-// Published together at the end: every custom property set on <html>
-// restyles the whole document (everything inherits it — with a board up
-// that's ~1,700 elements, ~50 ms a time on a phone), so fourteen separate
-// writes meant fourteen full restyles in the first seconds after load.
+// the control/panel swatches — from the cache when there is one, otherwise
+// rasterized at 1x (each under ~50ms) in idle slots after the first page
+// wash. Published together in one write (see "Scheduling").
 let onceBaked: Promise<void> | null = null;
 function bakeOnce(root: HTMLElement): Promise<void> {
   onceBaked ??= (async () => {
-    const r = rng((Math.random() * 2 ** 32) >>> 0);
-    const baked: [string, string][] = [];
-    const set = async (name: string, svg: string, w: number, h: number) => {
-      await idle();
-      baked.push([name, await bake(svg, w, h)]);
-    };
-    for (let i = 1; i <= 3; i++) {
-      await set(`--wash-primary-${i}`, swatch(r, pick(r, INDIGO), 1, 'fill'), 240, 80);
-      await set(`--wash-secondary-${i}`, swatch(r, pick(r, PALE_PIGMENTS), 0.5, 'fill'), 240, 80);
-      await set(`--wash-ring-${i}`, swatch(r, pick(r, INDIGO), 0.85, 'ring'), 240, 80);
+    const cached = await takeCachedSet();
+    const values: [string, string][] = [];
+    if (cached) {
+      for (const name of ONCE_NAMES) values.push([name, cssUrl(cached[name])]);
+    } else {
+      for (const [name, svg, w, h] of onceSpecs(rng((Math.random() * 2 ** 32) >>> 0))) {
+        await idle();
+        values.push([name, cssUrl(await bake(svg, w, h))]);
+      }
     }
-    await set('--wash-panel', panelTile(r), 360, 360);
-    for (let i = 1; i <= 3; i++) await set(`--blot-${i}`, blot(r), 160, 160);
-    await set('--paper', paperSvg, 480, 480);
-    for (const [name, value] of baked) root.style.setProperty(name, value);
+    for (const [name, value] of values) root.style.setProperty(name, value);
+    void bakeNextVisit();
   })();
   return onceBaked;
 }
 
+// The next visit's set, baked well after load in quiet idle time.
+let nextVisitBaking = false;
+async function bakeNextVisit(): Promise<void> {
+  if (nextVisitBaking) return;
+  nextVisitBaking = true;
+  try {
+    await new Promise((res) => setTimeout(res, 8000));
+    const set: WashSet = {};
+    await whenUndisturbed();
+    set[PAGE] = await bakePageWash();
+    for (const [name, svg, w, h] of onceSpecs(rng((Math.random() * 2 ** 32) >>> 0))) {
+      await whenUndisturbed();
+      set[name] = await bake(svg, w, h);
+    }
+    await idbSet(CACHE_KEY, set);
+  } catch {
+    // No storage: the next visit bakes at load, as it always did.
+  }
+}
+
 let generation = 0;
 let liveWash: string | null = null;
+let washSheet: HTMLStyleElement | null = null;
+// A page wash baked ahead for the next navigation, and the generation of
+// the pre-bake in flight (a navigation cancels one that hasn't started).
+let readyWash: Blob | null = null;
+let prebakeGen = 0;
+let cachedPageUsed = false;
+
+function publishPageWash(url: string): void {
+  if (!washSheet) {
+    washSheet = document.createElement('style');
+    washSheet.dataset.wash = '';
+    document.head.appendChild(washSheet);
+  }
+  washSheet.textContent = `body::before{--wash-page:${url}}`;
+}
+
+function prebakeNextWash(): void {
+  const mine = ++prebakeGen;
+  (async () => {
+    await onceBaked;
+    await whenUndisturbed(3000);
+    if (mine !== prebakeGen || readyWash) return;
+    const blob = await bakePageWash();
+    if (mine === prebakeGen && !readyWash) readyWash = blob;
+  })().catch(() => {});
+}
 
 // Paint the page splotches — fresh on every call (every load and route
 // change). The first call also kicks off the once-per-document bakes.
 export async function paintWashes(root: HTMLElement = document.documentElement): Promise<void> {
   const gen = ++generation;
-  const r = rng((Math.random() * 2 ** 32) >>> 0);
-  await idle();
-  if (gen !== generation) return;
-  // Third resolution: the wash is soft, and filter cost scales with pixels.
-  const scale = 0.35;
-  const wash = await bake(pageWash(r), Math.max(240, Math.round(innerWidth * scale)), Math.max(240, Math.round(innerHeight * scale)));
-  if (gen !== generation) {
-    URL.revokeObjectURL(wash.slice(5, -2));
+  prebakeGen++;
+  // A wash baked ahead of time — the previous visit's on load, the one
+  // pre-baked after the last navigation afterwards — else bake one now.
+  let blob: Blob | null = readyWash;
+  readyWash = null;
+  try {
+    if (!blob && !cachedPageUsed) {
+      const cached = await takeCachedSet();
+      if (cached && !cachedPageUsed) {
+        cachedPageUsed = true;
+        blob = cached[PAGE];
+      }
+    }
+    if (!blob) {
+      await idle();
+      if (gen !== generation) return;
+      blob = await bakePageWash();
+    }
+  } catch {
     return;
   }
+  if (gen !== generation) {
+    // Superseded: keep the bitmap for a later navigation.
+    readyWash ??= blob;
+    return;
+  }
+  const wash = cssUrl(blob);
   // Restart the fade on the page layer (.wash-fresh in styles.css): drop the
   // class, then re-add it a frame later alongside the new image — no forced
   // reflow.
   root.classList.remove('wash-fresh');
   await frame();
-  root.style.setProperty('--wash-page', wash);
+  publishPageWash(wash);
   root.classList.add('wash-fresh');
   const old = liveWash;
   liveWash = wash.slice(5, -2);
   // The old bitmap is only safe to drop once nothing references it.
   if (old) setTimeout(() => URL.revokeObjectURL(old), 2000);
   void bakeOnce(root);
+  prebakeNextWash();
 }
