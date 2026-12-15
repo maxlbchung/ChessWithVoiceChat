@@ -574,7 +574,7 @@ a {
   }
   /* Smaller motif on a phone so the call to action is on the first screen. */
   .hero-board {
-    width: min(20rem, 56vw, 34svh);
+    width: min(20rem, 50vw, 32svh);
   }
   .cta-row {
     flex-direction: column;
