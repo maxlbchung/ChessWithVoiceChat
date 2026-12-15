@@ -60,10 +60,16 @@ only learns the variant from `lobby-confirm`). Keep that if you add a new entry
 into a game. `vite.config.ts` `manualChunks` puts vendors in long-lived chunks
 (`react` incl. router + zustand, `chess`, `peerjs` — the last one lazy).
 
-The site has two HTML entries (`vite.config.ts` rollup inputs): root `index.html` is a
+The site has three HTML entries (`vite.config.ts` rollup inputs): root `index.html` is a
 static marketing landing (styles in `landing/landing.css`), `app/index.html` is the real
-app. Live URLs look like `…/app/#/sandbox`; in dev the app is at
-`http://localhost:<port>/app/#/`.
+app, and `party/index.html` is the standalone Party page (Bughouse, Mind and Hand,
+Voting Chess) — its own React root (`src/party/main.tsx` → `PartyShell` →
+`pages/Party.tsx`), no router, linked only from the landing. Live URLs look like
+`…/app/#/sandbox` and `…/party/?room=CODE`; in dev the app is at
+`http://localhost:<port>/app/#/` and the party at `http://localhost:<port>/party/`.
+Old in-app `#/party` links are forwarded to `/party/` by `router.tsx`. Shared
+document setup for both React entries (pinch-zoom block, click SFX) is in
+`lib/pageSetup.ts`.
 
 ## Engine layer
 

@@ -1,4 +1,4 @@
-// Shared chess helpers for the Party modes (Bughouse, Mind in Hand, Voting).
+// Shared chess helpers for the Party modes (Bughouse, Mind and Hand, Voting).
 //
 // Every party board is a plain FEN string plus mode-specific extras; legality
 // is delegated to chess.js (like setupChess / secretChess / sweeperChess).
@@ -140,7 +140,7 @@ export function isPromotionMove(fen: string, from: string, to: string): boolean 
 
 export type StdEnd = 'checkmate' | 'stalemate' | 'insufficient' | 'fifty-move' | 'threefold';
 
-// Standard-chess game end for Mind in Hand and Voting. `history` holds the
+// Standard-chess game end for Mind and Hand and Voting. `history` holds the
 // positionKey of every position reached so far (including the current one).
 export function standardEnd(fen: string, history: string[]): StdEnd | null {
   const c = load(fen);

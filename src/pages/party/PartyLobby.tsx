@@ -24,7 +24,7 @@ export const MODE_INFO: { mode: PartyMode; name: string; meta: string; blurb: st
   },
   {
     mode: 'handbrain',
-    name: 'Mind in Hand',
+    name: 'Mind and Hand',
     meta: '4 players · 1 board',
     blurb: 'The mind names a piece type, the hand moves any piece of that type. No other hints allowed.',
     short: 'The mind names a piece type; the hand moves one. No other hints.',
@@ -234,7 +234,7 @@ export function PartyLobby(props: PartyProps & { onLeave: () => void }) {
   const view = snap.view!;
   const isHost = view.hostId === snap.myId;
   const [copied, setCopied] = useState(false);
-  const shareUrl = `${location.origin}${location.pathname}#/party?room=${view.code}`;
+  const shareUrl = `${location.origin}${location.pathname}?room=${view.code}`;
   const problem = startProblem(view);
   const host = view.players.find((p) => p.isHost);
   const info = MODE_INFO.find((m) => m.mode === view.settings.mode)!;

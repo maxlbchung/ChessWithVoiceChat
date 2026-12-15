@@ -1,10 +1,9 @@
-// Party page (`/party`, `/party?room=CODE`): multiplayer party modes for 3+
-// players — Bughouse, Mind in Hand, Voting Chess. The tab that hosts holds
+// Party page (standalone entry at /party/, `/party/?room=CODE`): multiplayer party modes for 3+
+// players — Bughouse, Mind and Hand, Voting Chess. The tab that hosts holds
 // the authoritative game (src/lib/party/controller.ts); everyone else is a
 // client of it over PeerJS.
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useIdentityStore } from '../store/identityStore';
 import { acquirePartyController, releasePartyController } from '../lib/party/controller';
 import { isValidRoomCode, normalizeRoomCode } from '../lib/party/net';
@@ -14,9 +13,32 @@ import { PartyGame } from './party/PartyGame';
 import { Notice } from './party/shared';
 import './party.css';
 
+// The room code lives in the query string (`/party/?room=CODE`) so an invite
+// link or a reload lands straight in the room. Rewritten in place
+// (replaceState): joining and leaving a room aren't history steps.
+function readRoom(): string {
+  return new URLSearchParams(window.location.search).get('room') ?? '';
+}
+function useRoomParam(): [string, (code: string | null) => void] {
+  const [room, setRoom] = useState(readRoom);
+  useEffect(() => {
+    const onPop = () => setRoom(readRoom());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const set = useCallback((code: string | null) => {
+    const url = new URL(window.location.href);
+    if (code) url.searchParams.set('room', code);
+    else url.searchParams.delete('room');
+    window.history.replaceState(window.history.state, '', url);
+    setRoom(code ?? '');
+  }, []);
+  return [room, set];
+}
+
 export function Party() {
   const { identity, rating, avatar, loaded, signUp } = useIdentityStore();
-  const [params, setParams] = useSearchParams();
+  const [roomRaw, setRoomParam] = useRoomParam();
   const [handleInput, setHandleInput] = useState('');
   const ctrl = useMemo(() => acquirePartyController(), []);
   const snap = useSyncExternalStore(ctrl.subscribe, ctrl.getSnapshot);
@@ -28,7 +50,7 @@ export function Party() {
     return () => releasePartyController();
   }, []);
 
-  const roomParam = normalizeRoomCode(params.get('room') ?? '');
+  const roomParam = normalizeRoomCode(roomRaw);
   const me = identity ? { handle: identity.handle, rating, avatar } : null;
 
   // Arriving with ?room=CODE joins that room (invite links, reloads).
@@ -43,9 +65,9 @@ export function Party() {
   // Put the room in the URL once we're in one, so a reload rejoins.
   useEffect(() => {
     if (snap.status === 'open' && snap.code && roomParam !== snap.code) {
-      setParams({ room: snap.code }, { replace: true });
+      setRoomParam(snap.code);
     }
-  }, [snap.status, snap.code, roomParam, setParams]);
+  }, [snap.status, snap.code, roomParam, setRoomParam]);
 
   // Leaving a running game by closing the tab deserves a prompt.
   const inGame = snap.view?.phase === 'playing';
@@ -61,7 +83,7 @@ export function Party() {
 
   const leave = () => {
     ctrl.leave();
-    setParams({}, { replace: true });
+    setRoomParam(null);
   };
 
   if (!loaded) return <div className="page-narrow muted">Loading…</div>;
@@ -100,8 +122,8 @@ export function Party() {
         snap={snap}
         ctrl={ctrl}
         onHost={() => void ctrl.host(me)}
-        onJoin={(code) => setParams({ room: code }, { replace: true })}
-        onBack={() => setParams({}, { replace: true })}
+        onJoin={(code) => setRoomParam(code)}
+        onBack={() => setRoomParam(null)}
       />
     );
   } else if (snap.view.phase === 'lobby') {

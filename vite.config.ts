@@ -244,7 +244,7 @@ function landingPrefetchPlugin(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        if (!ctx.bundle || !ctx.filename.endsWith('index.html') || ctx.filename.includes('/app/')) {
+        if (!ctx.bundle || !ctx.filename.endsWith('index.html') || ctx.filename.includes('/app/') || ctx.filename.includes('/party/')) {
           return html;
         }
         const bundle = ctx.bundle;
@@ -290,14 +290,16 @@ export default defineConfig({
   },
   base: process.env.GITHUB_PAGES === 'true' ? '/ChessWithVoiceChat/' : '/',
   build: {
-    // Two HTML entries. Rollup keeps each one's path relative to the project
+    // Three HTML entries. Rollup keeps each one's path relative to the project
     // root, so this builds to dist/index.html (the static landing page — no
-    // React, no router) and dist/app/index.html (the game itself, hash-routed
-    // under /app/). Both are served by the same Pages deploy.
+    // React, no router), dist/app/index.html (the game itself, hash-routed
+    // under /app/) and dist/party/index.html (the standalone Party page at
+    // /party/, linked from the landing). All served by the same Pages deploy.
     rollupOptions: {
       input: {
         landing: here('index.html'),
         app: here('app/index.html'),
+        party: here('party/index.html'),
       },
       output: {
         // Third-party code changes far less often than ours, so it gets its own

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { createHashRouter, Navigate } from 'react-router-dom';
 import { Home } from './pages/Home';
 import { GameRoute } from './pages/GameRoute';
@@ -10,7 +10,24 @@ import { ROUTE_PAGES } from './pages/routePages';
 // (routePages.ts; the eight game pages behind GameRoute are in gamePages.ts).
 // Layout wraps the <Outlet> in <Suspense> and preloads a page's chunk on nav
 // intent (hover / focus / touch), so a click rarely has to wait for it.
-const { Join, Sandbox, Review, Profile, Settings, Party } = ROUTE_PAGES;
+const { Join, Sandbox, Review, Profile, Settings } = ROUTE_PAGES;
+
+// Party used to be an in-app route (#/party?room=CODE); it's now its own page
+// at /party/, one level up from /app/. Forward old links — invites already
+// shared — keeping the room code: at boot for a fresh load, and via the
+// `party` route below when the hash changes inside an open app.
+function forwardToPartyPage(): boolean {
+  const path = window.location.hash.replace(/^#/, '');
+  if (!path.startsWith('/party')) return false;
+  const q = path.indexOf('?');
+  window.location.replace('../party/' + (q >= 0 ? path.slice(q) : ''));
+  return true;
+}
+forwardToPartyPage();
+function PartyMoved() {
+  useEffect(() => { forwardToPartyPage(); }, []);
+  return null;
+}
 
 // Opened straight onto a lazy route (a shared join link, a bookmarked
 // sandbox)? Start that chunk now, while React is still booting, rather than
@@ -23,7 +40,6 @@ const { Join, Sandbox, Review, Profile, Settings, Party } = ROUTE_PAGES;
     path.startsWith('/review') ? Review :
     path.startsWith('/profile') ? Profile :
     path.startsWith('/settings') ? Settings :
-    path.startsWith('/party') ? Party :
     null;
   direct?.preload();
 }
@@ -58,7 +74,7 @@ export const router = createHashRouter([
       { path: 'play/:gameId', element: <GameRoute /> },
       { path: 'join/:hostPeerId', element: <Join /> },
       { path: 'sandbox', element: <Sandbox /> },
-      { path: 'party', element: <Party /> },
+      { path: 'party', element: <PartyMoved /> },
       { path: 'review', element: <Review /> },
       { path: 'profile', element: <Profile /> },
       { path: 'settings', element: <Settings /> },

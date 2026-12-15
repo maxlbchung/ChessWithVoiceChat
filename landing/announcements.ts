@@ -36,7 +36,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     date: '2026-12-14',
     kind: 'new',
     title: 'Party mode: chess for the whole group',
-    body: 'Open a party room, share the code, and split into teams for Bughouse, Mind in Hand (one names the piece, one moves it) or Voting Chess, where the team plays whichever move gets the most votes. Voice chat included.',
+    body: 'Hit Party modes on the home page, open a room, share the code, and split into teams for Bughouse, Mind and Hand (one names the piece, one moves it) or Voting Chess, where the team plays whichever move gets the most votes. Voice chat included.',
   },
   {
     date: '2026-12-14',

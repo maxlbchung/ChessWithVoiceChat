@@ -424,6 +424,22 @@ a { color: inherit; text-decoration: none; }
 .topnav a:hover { color: var(--text); }
 .topnav a:hover::after { transform: scaleX(1); }
 .topnav a.active { color: var(--accent-strong); }
+/* Standalone Party page (src/party/PartyShell.tsx): no app nav, just a
+   section label beside the brand. Uses the nav's micro-caps voice. */
+.party-shell-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+  margin-right: auto;
+  padding-left: 1.2rem;
+}
+/* Narrow phones: the page title already says "Party"; give the room to the
+   handle in the user chip. */
+@media (max-width: 420px) {
+  .party-shell-label { display: none; }
+}
 .topnav a.active::after { transform: scaleX(1); }
 
 .user-chip {

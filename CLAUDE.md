@@ -53,7 +53,8 @@ Playwright screenshots you actually look at.
   read the actual port from Vite's output. Before driving a browser at an
   already-running server, verify it serves Chessicles (check the page title).
 - The app is served from **`/app/`** (root `index.html` is a static landing page):
-  dev URLs are `http://localhost:<port>/app/#/`, `/app/#/sandbox`, etc.
+  dev URLs are `http://localhost:<port>/app/#/`, `/app/#/sandbox`, etc. The Party
+  modes are a separate entry at **`/party/`** (`party/index.html`, no router).
 - The identity gate: Home/Join render a sign-up form until a handle exists. Scripts get
   past it by filling `input[placeholder="your handle"]` and clicking Continue.
 - `scripts/` is **gitignored** ad-hoc tooling (Playwright drivers + engine tests).

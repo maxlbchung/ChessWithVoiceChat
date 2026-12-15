@@ -62,7 +62,7 @@ export function isSeatMode(mode: PartyMode): boolean {
 
 export const MODE_LABELS: Record<PartyMode, string> = {
   bughouse: 'Bughouse',
-  handbrain: 'Mind in Hand',
+  handbrain: 'Mind and Hand',
   voting: 'Voting Chess',
 };
 
@@ -109,7 +109,7 @@ function vacantSeats(room: RoomState): { team: TeamId; slot: number }[] {
   });
 }
 
-// Mind in Hand roles for a team, for its current (if it's to move) or next
+// Mind and Hand roles for a team, for its current (if it's to move) or next
 // turn.
 export function handBrainRoles(g: HandBrainGame, team: TeamId): { mindSlot: 0 | 1; handSlot: 0 | 1 } {
   const side = sideOfTeam(team, g.aIsWhite);
@@ -727,7 +727,7 @@ function pick(room: RoomState, actor: PartyPlayer, piece: string, ctx: Ctx): Red
   const gate = gameGate(room, actor, ctx.now);
   if (gate) return { room, error: gate };
   const g = room.game!;
-  if (g.mode !== 'handbrain') return { room, error: 'Not a Mind in Hand game.' };
+  if (g.mode !== 'handbrain') return { room, error: 'Not a Mind and Hand game.' };
   const side = turnOf(g.fen);
   const team = teamOfSide(side, g.aIsWhite);
   if (actor.team !== team) return { room, error: "It's not your team's turn." };
@@ -787,7 +787,7 @@ function move(room: RoomState, actor: PartyPlayer, boardIdx: number, uci: string
     return { room: touch(next) };
   }
 
-  // Mind in Hand: only the hand moves, and only the named piece type.
+  // Mind and Hand: only the hand moves, and only the named piece type.
   const { handSlot } = handBrainRoles(g, team);
   if (actor.slot !== handSlot) return { room, error: 'Only the hand moves the pieces.' };
   if (!g.picked) return { room, error: 'Wait for your mind to name a piece.' };

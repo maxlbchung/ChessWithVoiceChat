@@ -1,5 +1,5 @@
 // Shared bits for the Party page: clocks, player chips, voice, chat, the
-// board-annotation overlay (vote arrows, Mind-in-Hand rings), and the
+// board-annotation overlay (vote arrows, Mind-and-Hand rings), and the
 // interactive PartyBoard wrapper around MergeBoard.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';

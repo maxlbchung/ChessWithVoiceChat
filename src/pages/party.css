@@ -1,5 +1,5 @@
 /* ── Party page (/party) ─────────────────────────────────────────────────
-   Bughouse, Mind in Hand and Voting Chess. Builds on the Sketchbook tokens
+   Bughouse, Mind and Hand and Voting Chess. Builds on the Sketchbook tokens
    in src/styles.css (--rule / --plate / --sketch-radius-sm, the three font
    roles, --wash-* / --paper with cheap fallbacks). Teams carry their own
    pigment through --team: Indigo is the --accent wash, Sienna the --brass. */
@@ -511,7 +511,7 @@
   border-radius: 2px;
 }
 
-/* Annotation overlay: vote arrows and Mind-in-Hand candidate rings. Sits
+/* Annotation overlay: vote arrows and Mind-and-Hand candidate rings. Sits
    just under the board texture (z 4, later in the stacking order) so the
    marks read as painted onto the paper. */
 .party-board-overlay {
@@ -621,7 +621,7 @@ button.bug-hand-piece.armed {
   border-radius: 0.5rem;
 }
 
-/* ── Mind in Hand ── */
+/* ── Mind and Hand ── */
 .hb-role { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; }
 .hb-role.offline { opacity: 0.5; }
 .hb-role-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }

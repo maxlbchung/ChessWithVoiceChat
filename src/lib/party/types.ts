@@ -30,9 +30,9 @@ export type PartySettings = {
   mode: PartyMode;
   // Bughouse: per-player clock.
   bughouseClockMs: number;
-  // Mind in Hand: per-team clock (null = untimed).
+  // Mind and Hand: per-team clock (null = untimed).
   handBrainClockMs: number | null;
-  // Mind in Hand: mind and hand swap roles after every move of their team.
+  // Mind and Hand: mind and hand swap roles after every move of their team.
   handBrainSwap: boolean;
   // Voting: how long each vote round lasts.
   voteMs: number;
@@ -168,7 +168,7 @@ export type PartyAction =
   | { t: 'kick'; playerId: string }
   | { t: 'settings'; patch: Partial<PartySettings> }
   | { t: 'start' }
-  // Bughouse move or drop (`N@f3`), Mind in Hand hand move, or a Voting vote.
+  // Bughouse move or drop (`N@f3`), Mind and Hand hand move, or a Voting vote.
   | { t: 'move'; board: 0 | 1; uci: string }
   | { t: 'unvote' }
   | { t: 'pick'; piece: PieceType }

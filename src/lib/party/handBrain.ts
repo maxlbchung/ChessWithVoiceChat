@@ -1,4 +1,4 @@
-// Mind in Hand (a.k.a. Hand and Brain) — piece-type filtering. Pure.
+// Mind and Hand (a.k.a. Hand and Brain) — piece-type filtering. Pure.
 //
 // Each turn the team's "mind" names a piece type; the "hand" must then move
 // any one piece of that type to any legal square. A type with no legal move

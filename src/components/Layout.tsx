@@ -2,7 +2,8 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useIdentityStore } from '../store/identityStore';
 import { APP_VERSION } from '../lib/version';
-import * as sfx from '../lib/sfx';
+import { useGlobalClickSfx } from '../lib/pageSetup';
+import { UserChip } from './UserChip';
 import { paintWashes } from '../lib/watercolor';
 import { ROUTE_PAGES } from '../pages/routePages';
 
@@ -26,7 +27,7 @@ function RouteFallback() {
 }
 
 export function Layout() {
-  const { identity, rating, avatar, loaded, load } = useIdentityStore();
+  const { loaded, load } = useIdentityStore();
   const location = useLocation();
 
   useEffect(() => {
@@ -71,23 +72,7 @@ export function Layout() {
     };
   }, []);
 
-  // Global click SFX for any interactive control — buttons + router links
-  // (the nav <Link>s render as <a>). Anything that opts out via data-no-sfx
-  // or is disabled is skipped, so action-specific SFX (queue, select,
-  // open/close, chat send) don't double up.
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      const el = target.closest('button, a');
-      if (!el) return;
-      if (el.tagName === 'BUTTON' && (el as HTMLButtonElement).disabled) return;
-      if (el.hasAttribute('data-no-sfx')) return;
-      sfx.playClick();
-    };
-    document.addEventListener('click', handler, { capture: true });
-    return () => document.removeEventListener('click', handler, { capture: true } as any);
-  }, []);
+  useGlobalClickSfx();
 
   return (
     <div className="app-shell">
@@ -110,13 +95,6 @@ export function Layout() {
             className={location.pathname.startsWith('/sandbox') ? 'active' : ''}
           >
             Sandbox
-          </Link>
-          <Link
-            to="/party"
-            {...preloadOnIntent(ROUTE_PAGES.Party)}
-            className={location.pathname.startsWith('/party') ? 'active' : ''}
-          >
-            Party
           </Link>
           <Link
             to="/review"
@@ -148,23 +126,7 @@ export function Layout() {
             Settings
           </Link>
         </nav>
-        <div className="user-chip">
-          {identity ? (
-            <>
-              {avatar ? (
-                <img className="user-chip-avatar" src={avatar} alt="" />
-              ) : (
-                <span className="user-chip-avatar placeholder" aria-hidden>
-                  {identity.handle.slice(0, 1).toUpperCase()}
-                </span>
-              )}
-              <span className="handle">{identity.handle}</span>
-              <span className="rating">{rating}</span>
-            </>
-          ) : (
-            <span className="handle muted">not signed in</span>
-          )}
-        </div>
+        <UserChip />
       </header>
       <main className="main">
         <Suspense fallback={<RouteFallback />}>
