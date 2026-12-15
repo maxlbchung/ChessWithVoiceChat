@@ -5,8 +5,8 @@
 // deterministic (seeded), no grain, output WebP:
 //   piece-w / piece-b  tileable pigment mottle + hard-edged blooms (pieces)
 //   board              tileable cool mottle + faint paper tooth (the board)
-//   glaze-1..3         square-highlight MASKS (alpha only): a round
-//                      watercolor splotch like the page background's
+//   glaze-1..3         square-highlight MASKS (alpha only): one watercolor
+//                      paint splat each, tight to the square
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -118,30 +118,51 @@ save('board', await p.evaluate(async (svg) => {
   return c.toDataURL('image/webp', 0.8);
 }, BOARD_SVG));
 
-// Glaze masks: the square highlights — a round watercolor splotch drawn
-// with the same filter recipe as the page-background splotches
-// (src/lib/watercolor.ts washFilter): outline warped by low-frequency noise,
-// pigment pooled darker at the rim, a mottled body, paper tooth. The image
-// spans 1.7 squares; the circle (r ≈ 0.77 square) covers the square's
-// corners and bleeds a little into its neighbours.
-const washFilter = (seed, warpFreq, warpScale, rim, tooth, octaves) => `<filter id="w" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+// Glaze masks: the square highlights — ONE watercolor paint splat each,
+// built with the page-background splotch recipe (src/lib/watercolor.ts
+// washFilter) tuned for a single, even wash: outline warped by low-frequency
+// noise, pigment pooled darker where the edge dried, only a whisper of
+// mottle and tooth inside. The shape is a rounded core (superellipse,
+// n = 4.2) that covers the square's corners and pokes about a tenth of a
+// square past each edge, a few small lobes on its rim and a couple of
+// droplets — splat-like, but tight to the square. The image spans 1.5
+// squares.
+const washFilter = (seed, warpFreq, warpScale, rim, tooth, octaves, mottle) => `<filter id="w" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency="${warpFreq}" numOctaves="${octaves}" seed="${seed}" result="warp"/>
 <feDisplacementMap in="SourceGraphic" in2="warp" scale="${warpScale}" xChannelSelector="R" yChannelSelector="G" result="shape"/>
 <feGaussianBlur in="shape" stdDeviation="${(warpScale * 0.015 + 0.6).toFixed(2)}" result="crisp"/>
 <feMorphology in="shape" operator="erode" radius="${rim}" result="inner"/>
 <feGaussianBlur in="inner" stdDeviation="${rim * 1.5}" result="innerSoft"/>
-<feComposite in="crisp" in2="innerSoft" operator="arithmetic" k2="1" k3="-0.4" result="pooled"/>
-<feTurbulence type="fractalNoise" baseFrequency="${(warpFreq * 3).toFixed(4)}" numOctaves="3" seed="${seed + 101}" result="bloom"/>
+<feComposite in="crisp" in2="innerSoft" operator="arithmetic" k2="1" k3="-0.38" result="pooled"/>
+<feTurbulence type="fractalNoise" baseFrequency="${(warpFreq * 2).toFixed(4)}" numOctaves="2" seed="${seed + 101}" result="bloom"/>
 <feColorMatrix in="bloom" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.8 -0.25" result="bloomMask"/>
 <feComposite in="crisp" in2="bloomMask" operator="in" result="mottle"/>
-<feComposite in="pooled" in2="mottle" operator="arithmetic" k2="1" k3="0.45" result="body"/>
+<feComposite in="pooled" in2="mottle" operator="arithmetic" k2="1" k3="${mottle}" result="body"/>
 <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="${seed + 202}" result="grain"/>
 <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -${tooth[0]} ${tooth[1]}" result="grainMask"/>
 <feComposite in="body" in2="grainMask" operator="in"/>
 </filter>`;
 for (const seed of [1, 2, 3]) {
-  const S = 256, R = 118 + seed;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><defs>${washFilter(seed * 37, 0.016, 34, 11, [0.85, 1.2], 3)}</defs><g filter="url(#w)"><circle cx="${S / 2}" cy="${S / 2}" r="${R}" fill="#000"/></g></svg>`;
+  const S = 256, SPAN = 1.5, sq = S / SPAN, C = S / 2;
+  let st = (seed * 2654435761) >>> 0;
+  const rnd = () => { st = (st + 0x6d2b79f5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Core: corners need a >= 0.5 * 2^(1/n) squares, plus a margin for the warp.
+  const n = 4.2, a = sq * (0.5 * Math.pow(2, 1 / n) + 0.018);
+  const edge = (t) => { const c = Math.cos(t), si = Math.sin(t); return [C + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), C + a * Math.sign(si) * Math.pow(Math.abs(si), 2 / n)]; };
+  const pts = Array.from({ length: 96 }, (_, i) => edge((i / 96) * Math.PI * 2).map((v) => v.toFixed(2)).join(',')).join(' ');
+  // Lobes: small bulges centred on the core's rim.
+  let extra = '';
+  const lobes = 5 + Math.floor(rnd() * 3);
+  for (let i = 0; i < lobes; i++) {
+    const t = rnd() * Math.PI * 2, [x, y] = edge(t), r = sq * (0.045 + rnd() * 0.04);
+    extra += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`;
+  }
+  // Droplets flicked just past the rim.
+  for (let i = 0; i < 2 + Math.floor(rnd() * 2); i++) {
+    const t = rnd() * Math.PI * 2, [x, y] = edge(t), k = 1 + (0.1 + rnd() * 0.06) * sq / a;
+    extra += `<circle cx="${(C + (x - C) * k).toFixed(1)}" cy="${(C + (y - C) * k).toFixed(1)}" r="${(sq * (0.018 + rnd() * 0.018)).toFixed(1)}"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><defs>${washFilter(seed * 37, 0.014, 28, 9, [0.3, 1.05], 3, 0.15)}</defs><g filter="url(#w)" fill="#000"><polygon points="${pts}"/>${extra}</g></svg>`;
   save(`glaze-${seed}`, await p.evaluate(async (svg) => {
     const img = new Image();
     img.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
@@ -152,11 +173,13 @@ for (const seed of [1, 2, 3]) {
     const c = document.createElement('canvas'); c.width = Z; c.height = Z;
     const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, Z, Z);
-    // Report the coverage at the square's corners (the square spans the
-    // middle 1/1.7 of the image) so a seed that leaves a corner bare shows.
-    const q = Z / 1.7 / 2, m = Z / 2, d = ctx.getImageData(0, 0, Z, Z).data;
+    // Report the coverage at the square's corners and how far it pokes past
+    // an edge (the square spans the middle 1/1.5 of the image) so a seed
+    // that leaves a corner bare shows.
+    const q = Z / 1.5 / 2, m = Z / 2, d = ctx.getImageData(0, 0, Z, Z).data;
     const at = (x, y) => { let t = 0, n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { t += d[((Math.round(y) + j) * Z + Math.round(x) + i) * 4 + 3]; n++; } return (t / n / 255).toFixed(2); };
-    console.log('corners', at(m - q, m - q), at(m + q, m - q), at(m - q, m + q), at(m + q, m + q), 'centre', at(m, m));
+    const out = (k) => at(m + q * k, m);
+    console.log('corners', at(m - q, m - q), at(m + q, m - q), at(m - q, m + q), at(m + q, m + q), 'centre', at(m, m), 'past edge +0.1/+0.2 sq', out(1.2), out(1.4));
     return c.toDataURL('image/webp', 0.8);
   }, svg));
 }

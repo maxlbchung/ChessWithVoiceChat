@@ -5616,11 +5616,11 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ---------- Board marks (every mode — "Ink & wash") ----------
-   Square states are round watercolor splotches, like the page background's:
-   the colour is masked by one of three bitmaps (src/textures/wash/glaze-*
-   .webp — warped edge, pigment pooled at the rim, mottled body, paper
-   tooth). Each splotch is 1.7 squares across, so it covers its square's
-   corners and bleeds a little into the neighbours; z-index -1 puts it
+   Square states are single watercolor paint splats: the colour is masked by
+   one of three bitmaps (src/textures/wash/glaze-*.webp — one even wash,
+   pigment pooled where the warped edge dried, a few lobes and droplets).
+   Each covers its square's corners and pokes under a tenth of a square
+   into the neighbours (the image spans 1.5 squares); z-index -1 puts it
    between the board's ground and the (transparent) squares, under every
    piece and mark (MergeBoard boardGround). g1-g3 (set per square) pick the
    mask, so the from/to pair of a move never wear the same splotch. Move
@@ -5635,7 +5635,7 @@ a { color: inherit; text-decoration: none; }
   pointer-events: none;
 }
 .sq-wash {
-  inset: -35%;
+  inset: -25%;
   z-index: -1;
   /* --c: the pigment (r g b); --a: its strength. */
   background-color: rgb(var(--c) / var(--a));

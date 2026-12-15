@@ -254,7 +254,7 @@ record → export → replay → snapshot → scene → canvas → WebM:
   "Watercolor effects" block in `src/styles.css` lists the masked classes; a new
   effect element should join it). Hero colors (`HERO_INFO.glowColor`) are muted
   pigments, and piece "glows" are hard off-register `drop-shadow`s with no blur.
-  **The board is "Ink & wash"** (v2.43.0): no SVG filters at runtime. Its
+  **The board is "Ink & wash"** (v2.43.1): no SVG filters at runtime. Its
   watercolor comes from small static bitmaps in `src/textures/wash/` (made by
   `generate.mjs` beside them — rerun it to change them): `piece-{w,b}`, `board`
   and the `glaze-{1,2,3}` masks. Pieces in `src/lib/pieceSvgs.tsx`: a smooth
@@ -267,9 +267,10 @@ record → export → replay → snapshot → scene → canvas → WebM:
   checker, Chesssweeper's mine band, and `board.webp` — cool mottle + faint paper
   tooth); the squares are transparent and the board is `isolation: isolate`.
   Square highlights (`.sq-wash`, the "Board marks" block in `styles.css`) are
-  round splotches masked by `glaze-*` (the page-background splotch recipe), 1.7
-  squares across at `z-index: -1` — between the ground and the squares, so they
-  bleed into neighbours under every piece and mark. Don't give squares an opaque
+  single paint splats masked by `glaze-*` (the page-background splotch recipe
+  tuned to one even wash; the image spans 1.5 squares) at `z-index: -1` — between the ground and
+  the squares, so they cover the square and poke a little into neighbours under
+  every piece and mark. Don't give squares an opaque
   background again: it would hide the splotches. Move targets are the classic
   pre-watercolor dot and rings. Every board wrapper wears `--board-frame`
   (`styles.css` `:root`, a thick-thin rule). Mode-specific ability effects keep
