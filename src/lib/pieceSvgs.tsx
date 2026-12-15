@@ -1,12 +1,17 @@
-// Chess piece artwork — "Sketchbook" style: ink line art over watercolor.
-// Geometry is Cburnett (CC BY-SA 3.0, via Wikimedia), redrawn as layers:
-//   1. bleed  — the body shapes in a watercolor tint, nudged off-register so
-//               the paint runs a little outside the lines;
-//   2. body   — the flat wash that gives the piece its side (paper / indigo);
-//   3. ink    — sepia outline + detail lines (details turn paper-colored on
-//               the dark side, as Cburnett's black set does with white);
-//   4. sketch — a second, fainter pass over the outline with its points
-//               jittered, like a quick double-stroked pencil line.
+// Chess piece artwork — "Bold ink & paint": thick confident ink over
+// saturated watercolor. Geometry is Cburnett (CC BY-SA 3.0, via Wikimedia),
+// redrawn as layers:
+//   0. print  — the silhouette in sepia, offset down-right: the piece sits
+//               on the paper like a printed stamp (drawn in the SVG, not a
+//               CSS drop-shadow filter, which would cost frames);
+//   1. bleed  — the body shapes in a saturated tint, nudged off-register so
+//               the paint runs outside the lines;
+//   2. body   — the wash that gives the piece its side (gamboge-cream /
+//               cobalt-indigo), settling darker toward the base;
+//   3. ink    — heavy sepia outline + detail lines (details turn paper-
+//               colored on the dark side, as Cburnett's black set does);
+//   4. sketch — a second, finer pass over the outline with its points
+//               jittered, like a quick double-stroked pen line.
 // Deliberately NO SVG filters: pieces repaint on every move and animation,
 // and filter rasterization was the cause of the theme's frame drops (see
 // "Procedural watercolor" in docs/ARCHITECTURE.md). Everything here is plain
@@ -91,16 +96,17 @@ const GLYPHS: Record<'P' | 'R' | 'N' | 'B' | 'Q' | 'K', Glyph> = {
 
 type Palette = { id: string; body: string; settle: string; bleed: string; bleedOpacity: number; ink: string; detail: string; dot: string };
 
-const INK = '#2a221c';
-const PAPER = '#f6eedd';
+const INK = '#1f1813';
+const PAPER = '#fbf3e0';
 const PALETTES: Record<'w' | 'b' | 'neutral', Palette> = {
-  // Light side: near-paper body with a warm ochre bleed.
-  w: { id: 'w', body: '#fdf8ec', settle: '#f0d9a8', bleed: '#e2b45f', bleedOpacity: 0.7, ink: INK, detail: INK, dot: INK },
-  // Dark side: an indigo-ink wash with a brighter indigo bleed; details are
-  // drawn back out in paper color.
-  b: { id: 'b', body: '#34445e', settle: '#1f2a3d', bleed: '#4f7aa8', bleedOpacity: 0.75, ink: INK, detail: PAPER, dot: PAPER },
+  // Light side: warm cream body settling into gamboge, with a saturated
+  // gamboge bleed.
+  w: { id: 'w', body: '#fff7e2', settle: '#f5c76a', bleed: '#ec9f1c', bleedOpacity: 0.85, ink: INK, detail: INK, dot: INK },
+  // Dark side: a deep cobalt-indigo wash with a bright cobalt bleed; details
+  // are drawn back out in paper color.
+  b: { id: 'b', body: '#2c4371', settle: '#121b33', bleed: '#2f74d0', bleedOpacity: 0.85, ink: INK, detail: PAPER, dot: PAPER },
   // Juggernaut (no side): stone grey wash.
-  neutral: { id: 'n', body: '#a39c90', settle: '#7f786d', bleed: '#6f8a7e', bleedOpacity: 0.6, ink: INK, detail: INK, dot: INK },
+  neutral: { id: 'n', body: '#aaa294', settle: '#77705f', bleed: '#5f8a76', bleedOpacity: 0.7, ink: INK, detail: INK, dot: INK },
 };
 
 // mulberry32 seeded from the piece key — stable art per piece.
@@ -145,6 +151,9 @@ function drawGlyph(g: Glyph, pal: Palette, seed: string, size: number): ReactEle
           <stop offset="1" stopColor={pal.settle} />
         </linearGradient>
       </defs>
+      <g fill={INK} opacity={0.24} transform="translate(1.3 1.7)">
+        {g.bodies.map((s, i) => shapeEl(s, i))}
+      </g>
       <g fill={pal.bleed} opacity={pal.bleedOpacity} transform={`translate(${bx.toFixed(2)} ${by.toFixed(2)}) rotate(${(r() * 2 - 1).toFixed(2)} 22.5 24)`}>
         {g.bodies.map((s, i) => shapeEl(s, i))}
       </g>
@@ -153,19 +162,19 @@ function drawGlyph(g: Glyph, pal: Palette, seed: string, size: number): ReactEle
       </g>
       {/* Pooled edge: pigment collecting along the inside of the outline as
           the wash dries — a wide, faint bleed-colored stroke under the ink. */}
-      <g fill="none" stroke={pal.bleed} strokeWidth={3.2} strokeLinejoin="round" opacity={0.4}>
+      <g fill="none" stroke={pal.bleed} strokeWidth={3.6} strokeLinejoin="round" opacity={0.5}>
         {g.bodies.map((s, i) => shapeEl(s, i))}
       </g>
-      <g fill="none" stroke={pal.ink} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke={pal.ink} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
         {g.bodies.map((s, i) => shapeEl(s, i))}
         {g.strokes?.map((d, i) => <path key={`s${i}`} d={d} />)}
       </g>
       {g.lines && (
-        <g fill="none" stroke={pal.detail} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round">
+        <g fill="none" stroke={pal.detail} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
           {g.lines.map((d, i) => <path key={i} d={d} />)}
         </g>
       )}
-      <g fill="none" stroke={pal.ink} strokeWidth={0.75} strokeLinecap="round" strokeLinejoin="round" opacity={0.55}>
+      <g fill="none" stroke={pal.ink} strokeWidth={0.8} strokeLinecap="round" strokeLinejoin="round" opacity={0.5}>
         {g.bodies.map(sketch)}
         {pal.detail === pal.ink && g.lines?.map((d, i) => <path key={`l${i}`} d={jitterPath(d, r, 0.35)} />)}
         {g.strokes?.map((d, i) => <path key={`s${i}`} d={jitterPath(d, r, 0.35)} />)}

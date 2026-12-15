@@ -876,8 +876,8 @@ export function MergeBoard({
         ['--sq' as any]: `${squarePx}px`,
       }}
     >
-      {ranksTopDown.map((r) =>
-        filesLeftRight.map((f) => {
+      {ranksTopDown.map((r, ri) =>
+        filesLeftRight.map((f, fi) => {
           const isLight = (f + r) % 2 === 1;
           const sq: Square = `${FILES[f]}${r + 1}`;
           const idx = sqToIdx(sq);
@@ -909,9 +909,16 @@ export function MergeBoard({
           const inMineZone = !!sweeperZone && (r === 3 || r === 4);
 
           const style: CSSProperties = {
-            background: isLight
-              ? (inMineZone ? '#e3cfae' : '#f8f0de')
-              : (inMineZone ? '#6d87a3' : '#93aec7'),
+            // Bold ink & paint: warm paper against a deep indigo wash. The
+            // Chesssweeper mine band is the same pair a step darker.
+            backgroundColor: isLight
+              ? (inMineZone ? '#e6cfa2' : '#f7ebcf')
+              : (inMineZone ? '#4d6f97' : '#6588b3'),
+            // One continuous sheet of brush grain across the 64 squares
+            // (offset per square), under the pieces and marks.
+            backgroundImage: 'var(--board-grain, none)',
+            backgroundSize: `${squarePx * 8}px ${squarePx * 8}px`,
+            backgroundPosition: `${-fi * squarePx}px ${-ri * squarePx}px`,
             position: 'relative',
             display: 'flex',
             alignItems: 'center',
@@ -925,7 +932,7 @@ export function MergeBoard({
             // Drop square of a drag: a crisp ink frame on top of whatever
             // glaze the square wears.
             boxShadow: isDragOver
-              ? 'inset 0 0 0 3px rgba(42,34,28,0.62)'
+              ? 'inset 0 0 0 4px rgba(31,24,19,0.78)'
               : undefined,
           };
 
@@ -1882,8 +1889,8 @@ export function MergeBoard({
                     top: 1,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#4f6f90' : '#f8f0de',
-                    fontWeight: 500,
+                    color: isLight ? '#3f6390' : '#fbf3e0',
+                    fontWeight: 700,
                     pointerEvents: 'none',
                   }}
                 >
@@ -1898,8 +1905,8 @@ export function MergeBoard({
                     bottom: 0,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#4f6f90' : '#f8f0de',
-                    fontWeight: 500,
+                    color: isLight ? '#3f6390' : '#fbf3e0',
+                    fontWeight: 700,
                     pointerEvents: 'none',
                   }}
                 >

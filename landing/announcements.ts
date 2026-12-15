@@ -33,6 +33,12 @@ export const GRID_COUNT = 5;
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    date: '2026-12-15',
+    kind: 'update',
+    title: 'A bolder board',
+    body: 'The board has been repainted in bold ink and paint: heavier hand-inked pieces in saturated gamboge and cobalt, deeper indigo squares with visible brush grain, and stronger marks for the last move, your selection, captures and check.',
+  },
+  {
     date: '2026-12-14',
     kind: 'new',
     title: 'Party mode: chess for the whole group',

@@ -248,13 +248,19 @@ record → export → replay → snapshot → scene → canvas → WebM:
   `.active`), all rotated by `:nth-child`, `--wash-panel` (tileable mottle on plates),
   `--paper` (cold-press paper from `src/textures/paper.svg`: lit tooth + pulp
   cloudiness + fibres, as sepia-with-alpha; `body::after`, landing `.grain`, every
-  plate) and `--board-tex` (`src/textures/board.svg`, `.board-wrap::after`, z 4 —
-  under the start/finish overlays), and `--blot-{1,2,3}` (watercolor splash shapes
+  plate), `--board-tex` (`src/textures/board.svg`, `.board-wrap::after`, z 4 —
+  under the start/finish overlays), `--board-grain` (`src/textures/board-grain.svg`:
+  brush streaks laid UNDER the pieces as each square's background, offset per square
+  in `MergeBoard.tsx` so the 64 squares share one continuous sheet), and `--blot-{1,2,3}` (watercolor splash shapes
   used only as CSS **masks**: hero auras and every hero/minefield burst, flash, orb
   and ring are masked by a blot so their gradients land as paint splashes — the
   "Watercolor effects" block in `src/styles.css` lists the masked classes; a new
   effect element should join it). Hero colors (`HERO_INFO.glowColor`) are muted
   pigments, and piece "glows" are hard off-register `drop-shadow`s with no blur.
+  Board look ("Bold ink & paint", v2.42): pieces in `src/lib/pieceSvgs.tsx` are heavy
+  sepia ink over saturated washes with an in-SVG printed offset shadow; squares are
+  warm paper `#f7ebcf` / deep indigo `#6588b3` (`MergeBoard.tsx`); every board
+  wrapper wears `--board-frame` (heavy ink rule + hard offset, `styles.css` `:root`).
   The structural parts of effects are **line-art sprites** in `src/textures/fx/`
   (ice crystal, snowflake, shards, sword blade, wings, rubble, specks, slime droplet,
   drops, flag, bomb, star, paper shreds): sepia ink outlines over pigment washes,

@@ -8,6 +8,7 @@
 //   --wash-ring-{1,2,3}         indigo ring swatches — the selected state
 //   --wash-panel                tileable pigment mottle for plates
 //   --paper, --board-tex        the static paper and board textures
+//   --board-grain               brush streaks laid under the pieces, on the squares
 //   --blot-{1,2,3}              watercolor blot shapes used as MASKS — any
 //                               element masked by one becomes a paint splash
 //                               of its own color (hero auras and effects)
@@ -58,6 +59,7 @@ const INDIGO = ['#3d6c9a', '#45739f', '#36628f'] as const;
 
 import paperSvg from '../textures/paper.svg?raw';
 import boardSvg from '../textures/board.svg?raw';
+import boardGrainSvg from '../textures/board-grain.svg?raw';
 
 // Give an SVG an explicit pixel size so it rasterizes at exactly the size it
 // will be drawn (otherwise it rasterizes at its intrinsic size, then scales).
@@ -238,6 +240,7 @@ function bakeOnce(root: HTMLElement): Promise<void> {
     for (let i = 1; i <= 3; i++) await set(`--wash-square-${i}`, squareGlaze(r), 160, 160);
     await set('--paper', paperSvg, 480, 480);
     await set('--board-tex', boardSvg, 400, 400);
+    await set('--board-grain', boardGrainSvg, 512, 512);
   })();
   return onceBaked;
 }

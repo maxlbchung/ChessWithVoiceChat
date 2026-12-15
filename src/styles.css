@@ -1,4 +1,7 @@
 :root {
+  /* The chessboard's frame ("Bold ink & paint"): heavy sepia-ink rule plus a
+     hard printed offset. Shared by every board wrapper. */
+  --board-frame: 0 0 0 3px #1f1813, 6px 7px 0 0 rgba(31, 24, 19, 0.18);
   /* ── "Sketchbook" ──────────────────────────────────────────────────────
      Watercolor + line art. The page is cold-press paper; structure is drawn
      in sepia ink (--rule, --border, --text) and color arrives as transparent
@@ -890,7 +893,7 @@ a { color: inherit; text-decoration: none; }
   aspect-ratio: 1 / 1;
   border-radius: 4px;
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(60, 45, 30, 0.09);
+  box-shadow: var(--board-frame);
 }
 .free-play-header {
   align-self: flex-end;
@@ -1364,9 +1367,9 @@ a { color: inherit; text-decoration: none; }
      overlay's inset: 0 has to line up with these corners exactly. */
   border-radius: 4px;
   overflow: hidden;
-  /* Seated in the page rather than floating: a hairline frame plus a deeper,
-     tighter drop than the old soft 24px blur. */
-  box-shadow: 0 0 0 1px var(--rule-strong), 0 14px 36px -10px rgba(60, 45, 30, 0.27);
+  /* Bold ink & paint: a heavy ink frame and a hard printed offset, like a
+     plate pressed onto the page. */
+  box-shadow: var(--board-frame);
   transition: box-shadow 220ms;
 }
 /* Watercolor over the painted squares: mottled pigment + paper tooth, so
@@ -1627,8 +1630,8 @@ a { color: inherit; text-decoration: none; }
   /* Reviewing past moves: an ochre wash frame with a pencil offset (was an
      amber glow). */
   box-shadow:
-    0 0 0 3px rgba(212, 165, 42, 0.75),
-    4px 5px 0 1px rgba(168, 100, 42, 0.3);
+    0 0 0 3px rgba(222, 156, 20, 0.95),
+    6px 7px 0 0 rgba(168, 100, 42, 0.3);
 }
 
 .player-card {
@@ -5656,17 +5659,19 @@ a { color: inherit; text-decoration: none; }
   -webkit-mask-image: var(--wash-square-3, none);
   mask-image: var(--wash-square-3, none);
 }
-.sq-wash.last { background: rgba(226, 166, 40, 0.62); }
-.sq-wash.last.on-dark { background: rgba(238, 174, 36, 0.95); }
-.sq-wash.sel { background: rgba(86, 150, 66, 0.52); }
-.sq-wash.sel.on-dark { background: rgba(84, 152, 62, 0.88); }
-.sq-wash.aim { background: rgba(86, 150, 66, 0.32); }
-.sq-wash.aim.on-dark { background: rgba(84, 152, 62, 0.55); }
-.sq-wash.hl { background: rgba(214, 108, 38, 0.58); }
+/* Bold ink & paint: fully loaded brushes — saturated enough to read at a
+   glance on paper and on the deep indigo squares alike. */
+.sq-wash.last { background: rgba(240, 158, 18, 0.74); }
+.sq-wash.last.on-dark { background: rgba(250, 176, 28, 0.97); }
+.sq-wash.sel { background: rgba(62, 152, 52, 0.68); }
+.sq-wash.sel.on-dark { background: rgba(70, 168, 56, 0.95); }
+.sq-wash.aim { background: rgba(62, 152, 52, 0.42); }
+.sq-wash.aim.on-dark { background: rgba(70, 168, 56, 0.66); }
+.sq-wash.hl { background: rgba(226, 98, 24, 0.72); }
 /* Check: a madder glaze over the whole king square, under the blot. */
-.sq-wash.chk { background: rgba(204, 44, 36, 0.42); }
-.sq-wash.chk.on-dark { background: rgba(204, 44, 36, 0.7); }
-.sq-wash.hl.on-dark { background: rgba(224, 108, 34, 0.9); }
+.sq-wash.chk { background: rgba(212, 38, 30, 0.58); }
+.sq-wash.chk.on-dark { background: rgba(214, 36, 28, 0.86); }
+.sq-wash.hl.on-dark { background: rgba(236, 104, 24, 0.95); }
 /* The paint lands: a glaze blooms out from the middle of the square
    (opacity + transform only — two elements per move). */
 @media (prefers-reduced-motion: no-preference) {
@@ -5682,46 +5687,36 @@ a { color: inherit; text-decoration: none; }
 /* Move targets. Quiet move: a dab of sepia ink with a hand-drawn edge,
    darker where it pooled at the rim. */
 .move-mark.dot {
-  inset: 34%;
+  inset: 35%;
   border-radius: 52% 46% 50% 48% / 47% 52% 46% 53%;
-  background: radial-gradient(circle closest-side, rgba(42, 34, 28, 0.42) 0 50%, rgba(42, 34, 28, 0.68) 82%, rgba(42, 34, 28, 0.6) 100%);
-  box-shadow: 1px 1.5px 0 -0.5px rgba(42, 34, 28, 0.26);
+  background: radial-gradient(circle closest-side, rgba(31, 24, 19, 0.7) 0 55%, rgba(31, 24, 19, 0.86) 85%, rgba(31, 24, 19, 0.78) 100%);
+  box-shadow: 1.5px 2px 0 -0.5px rgba(31, 24, 19, 0.28);
 }
 .move-mark.dot.g2 { border-radius: 47% 53% 46% 52% / 52% 47% 53% 46%; }
 .move-mark.dot.g3 { border-radius: 50% 48% 53% 46% / 46% 51% 48% 53%; }
 .move-mark.dot.on-dark {
-  background: radial-gradient(circle closest-side, rgba(34, 27, 22, 0.54) 0 50%, rgba(34, 27, 22, 0.78) 82%, rgba(34, 27, 22, 0.7) 100%);
+  background: radial-gradient(circle closest-side, rgba(24, 18, 14, 0.78) 0 55%, rgba(24, 18, 14, 0.92) 85%, rgba(24, 18, 14, 0.85) 100%);
 }
-/* Capture: madder painted into the corners round the victim — the square's
-   glaze with a ragged blot-shaped hole cut where the piece stands, so the
-   mark stays visible however big the piece is. */
+/* Capture: a bold madder brush ring round the victim, with an ink
+   printed offset and a light madder glaze inside — visible round any piece,
+   on either square colour. */
 .move-mark.capture {
-  background: rgba(184, 52, 44, 0.68);
-  -webkit-mask-image: var(--wash-square-1, linear-gradient(#000, #000)), var(--blot-2, radial-gradient(circle closest-side, #000 82%, transparent 86%));
-  mask-image: var(--wash-square-1, linear-gradient(#000, #000)), var(--blot-2, radial-gradient(circle closest-side, #000 82%, transparent 86%));
-  -webkit-mask-size: 100% 100%, 118% 118%;
-  mask-size: 100% 100%, 118% 118%;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-composite: source-out;
-  mask-composite: subtract;
+  inset: 4%;
+  border: max(3px, calc(var(--sq, 64px) * 0.085)) solid rgba(200, 40, 32, 0.94);
+  border-radius: 52% 46% 50% 48% / 47% 52% 46% 53%;
+  box-shadow: 2px 2.5px 0 -0.5px rgba(31, 24, 19, 0.38), inset 0 0 0 999px rgba(212, 44, 36, 0.14);
 }
-.move-mark.capture.on-dark { background: rgba(180, 40, 34, 0.84); }
-.move-mark.capture.g2 {
-  -webkit-mask-image: var(--wash-square-2, linear-gradient(#000, #000)), var(--blot-3, radial-gradient(circle closest-side, #000 82%, transparent 86%));
-  mask-image: var(--wash-square-2, linear-gradient(#000, #000)), var(--blot-3, radial-gradient(circle closest-side, #000 82%, transparent 86%));
+.move-mark.capture.on-dark {
+  border-color: rgba(214, 42, 32, 0.98);
+  box-shadow: 2px 2.5px 0 -0.5px rgba(31, 24, 19, 0.45), inset 0 0 0 999px rgba(222, 52, 40, 0.22);
 }
-.move-mark.capture.g3 {
-  -webkit-mask-image: var(--wash-square-3, linear-gradient(#000, #000)), var(--blot-1, radial-gradient(circle closest-side, #000 82%, transparent 86%));
-  mask-image: var(--wash-square-3, linear-gradient(#000, #000)), var(--blot-1, radial-gradient(circle closest-side, #000 82%, transparent 86%));
-}
+.move-mark.capture.g2 { border-radius: 47% 53% 46% 52% / 52% 47% 53% 46%; }
+.move-mark.capture.g3 { border-radius: 50% 48% 53% 46% / 46% 51% 48% 53%; }
 /* Special target (merge, ability, purchase, castle) and occupied quiet
    target: a hand-drawn brush ring with a hard pencil offset. */
 .move-mark.special, .move-mark.ring {
   inset: 6%;
-  border: max(2.5px, calc(var(--sq, 64px) * 0.055)) solid rgba(54, 126, 62, 0.92);
+  border: max(3px, calc(var(--sq, 64px) * 0.075)) solid rgba(48, 132, 56, 0.95);
   border-radius: 52% 46% 50% 48% / 47% 52% 46% 53%;
   box-shadow: 2px 2px 0 -0.5px rgba(54, 126, 62, 0.35), inset 0 0 0 999px rgba(86, 150, 66, 0.12);
 }
@@ -5732,14 +5727,14 @@ a { color: inherit; text-decoration: none; }
 .move-mark.special.g2, .move-mark.ring.g2 { border-radius: 47% 53% 46% 52% / 52% 47% 53% 46%; }
 .move-mark.special.g3, .move-mark.ring.g3 { border-radius: 50% 48% 53% 46% / 46% 51% 48% 53%; }
 .move-mark.ring {
-  border-color: rgba(42, 34, 28, 0.66);
-  box-shadow: 2px 2px 0 -0.5px rgba(42, 34, 28, 0.22);
+  border-color: rgba(31, 24, 19, 0.8);
+  box-shadow: 2px 2px 0 -0.5px rgba(31, 24, 19, 0.26);
 }
-.move-mark.ring.on-dark { border-color: rgba(36, 28, 22, 0.8); }
+.move-mark.ring.on-dark { border-color: rgba(24, 18, 14, 0.9); }
 /* Aimed-at target: the mark swells a little under the cursor. */
 .move-mark.aim { transform: scale(1.12); }
 .move-mark.special.aim, .move-mark.ring.aim, .move-mark.capture.aim { transform: none; }
-.move-mark.capture.aim { background: rgba(196, 44, 36, 0.92); }
+.move-mark.capture.aim { box-shadow: 2px 2.5px 0 -0.5px rgba(31, 24, 19, 0.4), inset 0 0 0 999px rgba(214, 44, 36, 0.36); }
 
 /* Check: a madder splash under the threatened king (blot-masked radial wash,
    strongest toward the rim so it shows round the king's silhouette). */
