@@ -216,7 +216,8 @@ record → export → replay → snapshot → scene → canvas → WebM:
      `<!--announcements-->` marker in the root `index.html` at dev and build time,
      so the landing page ships as static HTML with no JS. Sorting, the lead-card
      split and date formatting are derived — adding an entry is the whole edit
-     (see the `release` skill).
+     (see the `release` skill). Entries are for big features and patches only,
+     never small tweaks.
 - **CSS**: one monolithic `src/styles.css`. No modules/Tailwind. `:root` design tokens,
   BEM-ish kebab-case classes, per-instance color via inline CSS vars
   (`['--hero-color' as any]`). Landing page has its own `landing/landing.css`, which

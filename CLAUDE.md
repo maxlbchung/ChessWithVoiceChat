@@ -33,8 +33,13 @@ Playwright screenshots you actually look at.
   for single-value tweaks (a pitch, a margin nudge). Related version systems: export
   `formatVersion` constants, versioned storage keys (never mutate a stored shape —
   bump key + migrate), and the landing-page Announcements column (the user-facing
-  changelog — add an entry to `landing/announcements.ts`; it renders itself into
+  changelog — entries live in `landing/announcements.ts`; it renders itself into
   `index.html`) — see "Versioning" in docs/ARCHITECTURE.md.
+- **Public changelogs cover only big features and patches, not small tweaks.** Add
+  a `landing/announcements.ts` entry for a big feature or a patch worth telling
+  players about; don't add one for small tweaks (a colour, a size, a nudge, a
+  restyle iteration). When unsure, fold the change into an existing entry or skip
+  it.
 - **Generalize edits across variants.** Six modes share `MergeBoard.tsx` and one
   `styles.css`; if a change makes sense on other boards/modes, apply it everywhere it
   fits.

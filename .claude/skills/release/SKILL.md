@@ -33,8 +33,9 @@ in `vite.config.ts` renders them into the `<!--announcements-->` marker in the r
 `index.html` at dev and build time (the shipped page stays static HTML — no runtime JS).
 Never hand-edit cards into `index.html`.
 
-For a notable feature (roughly: anything worth a minor bump), add one entry at the top
-of `ANNOUNCEMENTS`:
+Public changelogs cover only **big features and patches, not small tweaks** (rule in
+CLAUDE.md). For a big feature, or a patch worth telling players about, add one entry
+at the top of `ANNOUNCEMENTS`:
 
 ```ts
 { date: '2026-07-27', kind: 'new', title: 'Kamakaze arms your own pieces', body: '…' },
@@ -48,7 +49,8 @@ of `ANNOUNCEMENTS`:
   (5) follow in the column, the rest stay in the file as history. No demoting by hand.
 - Copy style: short punchy `title` + 1–2 sentence player-facing `body` — match the
   existing entries' voice, not commit-message tone.
-- Patch-level fixes don't get announcements.
+- Small tweaks (a colour, a size, a nudge, another pass on a restyle) don't get
+  announcements — fold them into an existing entry or skip them.
 - Verify with `node scripts/verify-announcements.mjs` (dev on 5199 + preview on 5184).
   A bad date throws at build time rather than rendering "NaN".
 
