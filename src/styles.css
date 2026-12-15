@@ -5617,18 +5617,19 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------- Board marks (every mode — "Ink & wash") ----------
    Square states are single watercolor paint splats: the colour is masked by
-   one of three bitmaps (src/textures/wash/glaze-*.webp — one even wash,
-   pigment pooled where the warped edge dried, a few lobes and droplets).
-   Each covers its square's corners and pokes under a tenth of a square
-   into the neighbours (the image spans 1.5 squares); z-index -1 puts it
+   one of three bitmaps (src/textures/wash/glaze-*.webp — warped edge,
+   pigment pooled where it dried, mottled body and paper tooth like the page
+   splotches, a few lobes and droplets). Each is near-circular, pokes about a
+   tenth of a square into the neighbours and may leave the corners bare (the
+   image spans 1.5 squares); z-index -1 puts it
    between the board's ground and the (transparent) squares, under every
    piece and mark (MergeBoard boardGround). g1-g3 (set per square) pick the
    mask, so the from/to pair of a move never wear the same splotch. Move
    targets keep the classic dot and rings. Colour = meaning:
-     cerulean   last move          turquoise  piece in hand + the square aimed at
+     purple     last move          green      piece in hand + the square aimed at
      orange     your highlight     red        check (and the capture ripple)
-   Splotches are transparent like real glazes; dark squares take a touch
-   more pigment. */
+   Splats are transparent like real glazes; on dark squares they take a
+   touch more pigment, pushed warmer so the blue doesn't swallow the hue. */
 .sq-wash, .move-mark, .check-splash {
   position: absolute;
   inset: 0;
@@ -5650,17 +5651,17 @@ a { color: inherit; text-decoration: none; }
   -webkit-mask-image: url("./textures/wash/glaze-3.webp");
   mask-image: url("./textures/wash/glaze-3.webp");
 }
-.sq-wash.last { --c: 84 178 212; --a: 0.95; }
-.sq-wash.last.on-dark { --c: 92 186 218; --a: 1; }
-.sq-wash.sel { --c: 34 158 160; --a: 0.95; }
-.sq-wash.sel.on-dark { --c: 40 168 170; --a: 1; }
-.sq-wash.aim { --c: 34 158 160; --a: 0.5; }
-.sq-wash.aim.on-dark { --c: 40 168 170; --a: 0.65; }
-.sq-wash.hl { --c: 236 132 62; --a: 0.95; }
-.sq-wash.hl.on-dark { --c: 240 136 64; --a: 1; }
+.sq-wash.last { --c: 146 98 196; --a: 0.72; }
+.sq-wash.last.on-dark { --c: 170 104 204; --a: 0.82; }
+.sq-wash.sel { --c: 96 170 84; --a: 0.74; }
+.sq-wash.sel.on-dark { --c: 128 198 88; --a: 0.84; }
+.sq-wash.aim { --c: 96 170 84; --a: 0.4; }
+.sq-wash.aim.on-dark { --c: 128 198 88; --a: 0.52; }
+.sq-wash.hl { --c: 236 132 62; --a: 0.8; }
+.sq-wash.hl.on-dark { --c: 240 136 64; --a: 0.88; }
 /* Check: a red splotch over the king square, under the glow. */
-.sq-wash.chk { --c: 222 74 62; --a: 0.8; }
-.sq-wash.chk.on-dark { --c: 226 76 64; --a: 0.95; }
+.sq-wash.chk { --c: 222 74 62; --a: 0.7; }
+.sq-wash.chk.on-dark { --c: 226 76 64; --a: 0.82; }
 @media (prefers-reduced-motion: no-preference) {
   .sq-wash.last, .sq-wash.sel, .sq-wash.hl {
     animation: sq-wash-in 200ms ease-out both;

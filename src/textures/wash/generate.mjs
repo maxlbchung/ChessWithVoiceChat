@@ -120,13 +120,12 @@ save('board', await p.evaluate(async (svg) => {
 
 // Glaze masks: the square highlights — ONE watercolor paint splat each,
 // built with the page-background splotch recipe (src/lib/watercolor.ts
-// washFilter) tuned for a single, even wash: outline warped by low-frequency
-// noise, pigment pooled darker where the edge dried, only a whisper of
-// mottle and tooth inside. The shape is a rounded core (superellipse,
-// n = 4.2) that covers the square's corners and pokes about a tenth of a
-// square past each edge, a few small lobes on its rim and a couple of
-// droplets — splat-like, but tight to the square. The image spans 1.5
-// squares.
+// washFilter): outline warped by low-frequency noise, pigment pooled darker
+// where the edge dried, a mottled body and paper tooth, like the page's
+// splotches. The shape is a near-circle (superellipse, n = 2.3, half-size
+// 0.6 square) that pokes about a tenth of a square past each edge and may
+// leave the corners bare, with a few small lobes on its rim and a couple of
+// droplets. The image spans 1.5 squares.
 const washFilter = (seed, warpFreq, warpScale, rim, tooth, octaves, mottle) => `<filter id="w" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency="${warpFreq}" numOctaves="${octaves}" seed="${seed}" result="warp"/>
 <feDisplacementMap in="SourceGraphic" in2="warp" scale="${warpScale}" xChannelSelector="R" yChannelSelector="G" result="shape"/>
@@ -147,14 +146,14 @@ for (const seed of [1, 2, 3]) {
   let st = (seed * 2654435761) >>> 0;
   const rnd = () => { st = (st + 0x6d2b79f5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   // Core: corners need a >= 0.5 * 2^(1/n) squares, plus a margin for the warp.
-  const n = 4.2, a = sq * (0.5 * Math.pow(2, 1 / n) + 0.018);
+  const n = 2.3, a = sq * 0.6;
   const edge = (t) => { const c = Math.cos(t), si = Math.sin(t); return [C + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), C + a * Math.sign(si) * Math.pow(Math.abs(si), 2 / n)]; };
   const pts = Array.from({ length: 96 }, (_, i) => edge((i / 96) * Math.PI * 2).map((v) => v.toFixed(2)).join(',')).join(' ');
   // Lobes: small bulges centred on the core's rim.
   let extra = '';
-  const lobes = 5 + Math.floor(rnd() * 3);
+  const lobes = 4 + Math.floor(rnd() * 3);
   for (let i = 0; i < lobes; i++) {
-    const t = rnd() * Math.PI * 2, [x, y] = edge(t), r = sq * (0.045 + rnd() * 0.04);
+    const t = rnd() * Math.PI * 2, [x, y] = edge(t), r = sq * (0.04 + rnd() * 0.035);
     extra += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`;
   }
   // Droplets flicked just past the rim.
@@ -162,7 +161,7 @@ for (const seed of [1, 2, 3]) {
     const t = rnd() * Math.PI * 2, [x, y] = edge(t), k = 1 + (0.1 + rnd() * 0.06) * sq / a;
     extra += `<circle cx="${(C + (x - C) * k).toFixed(1)}" cy="${(C + (y - C) * k).toFixed(1)}" r="${(sq * (0.018 + rnd() * 0.018)).toFixed(1)}"/>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><defs>${washFilter(seed * 37, 0.014, 28, 9, [0.3, 1.05], 3, 0.15)}</defs><g filter="url(#w)" fill="#000"><polygon points="${pts}"/>${extra}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><defs>${washFilter(seed * 37, 0.014, 28, 9, [1.0, 1.25], 3, 0.42)}</defs><g filter="url(#w)" fill="#000"><polygon points="${pts}"/>${extra}</g></svg>`;
   save(`glaze-${seed}`, await p.evaluate(async (svg) => {
     const img = new Image();
     img.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
