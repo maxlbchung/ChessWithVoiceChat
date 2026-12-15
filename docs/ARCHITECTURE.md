@@ -254,17 +254,22 @@ record → export → replay → snapshot → scene → canvas → WebM:
   "Watercolor effects" block in `src/styles.css` lists the masked classes; a new
   effect element should join it). Hero colors (`HERO_INFO.glowColor`) are muted
   pigments, and piece "glows" are hard off-register `drop-shadow`s with no blur.
-  **The board only hints at watercolor** ("Ink & wash", v2.42.2): no textures,
-  masks or filters — smooth gradients and plain strokes. Pieces in
-  `src/lib/pieceSvgs.tsx` are one smooth gradient lit from the upper left (ivory /
-  slate-indigo), a faint off-register tint, and broad-nib outlines (each ink line
-  drawn 3× nudged along a ~37° nib → calligraphic thick-thin); squares are
-  per-square seeded radial washes (`SQUARE_WASH` in `MergeBoard.tsx`, cream
-  `#f1e9d8` / slate `#7898bf`); board marks (the "Board marks" block in
-  `styles.css`) are washes that pool at their edges and thick-thin nib rings, turned
-  per square by `g1`-`g3`; every board wrapper wears `--board-frame` (`styles.css`
-  `:root`, a thick-thin rule). Mode-specific ability effects keep their full
-  watercolor treatment.
+  **The board is "Ink & wash"** (v2.42.3): no masks, no SVG filters, no grain.
+  Its watercolor comes from three small static bitmaps in `src/textures/wash/`
+  (soft mottle + a few hard-edged blooms, made by `generate.mjs` beside them —
+  rerun it to change them). Pieces in `src/lib/pieceSvgs.tsx`: a smooth gradient
+  lit from the upper left (ivory / slate-indigo), the `piece-{w,b}.webp` wash as an
+  SVG `<pattern>` over it (offset per piece kind), pigment pooled inside the
+  outline (a stroke clipped to the body), a faint off-register tint, and broad-nib
+  outlines (each ink line drawn 3× nudged along a ~37° nib → calligraphic
+  thick-thin). Squares (`SQUARE_WASH` in `MergeBoard.tsx`) are flat cream
+  `#f1e9d8` / slate `#7898bf` with `board.webp` (baked faint) spread across the
+  whole board, each square painting its 1/64th. Board marks (the "Board marks"
+  block in `styles.css`): square states are washes that pool at their edges;
+  move targets are the classic pre-watercolor dot and rings (dark dot, dark
+  capture ring, green special/ability ring). Every board wrapper wears
+  `--board-frame` (`styles.css` `:root`, a thick-thin rule). Mode-specific
+  ability effects keep their full watercolor treatment.
   The structural parts of effects are **line-art sprites** in `src/textures/fx/`
   (ice crystal, snowflake, shards, sword blade, wings, rubble, specks, slime droplet,
   drops, flag, bomb, star, paper shreds): sepia ink outlines over pigment washes,

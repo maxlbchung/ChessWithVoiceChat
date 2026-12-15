@@ -1,17 +1,23 @@
-// Chess piece artwork — "Ink & wash": elegant, simple pieces that hint at
-// the app's watercolor without its grain. Geometry is Cburnett (CC BY-SA 3.0,
-// via Wikimedia), rendered as:
+// Chess piece artwork — "Ink & wash": calligraphic ink over a watercolor
+// fill. Geometry is Cburnett (CC BY-SA 3.0, via Wikimedia), rendered as:
 //   1. a soft contact shadow under the base;
 //   2. a faint off-register tint (the paint not quite inside the line);
-//   3. the body in one smooth wash lit from the upper left (ivory /
-//      slate-indigo);
+//   3. the body: a smooth wash lit from the upper left (ivory /
+//      slate-indigo), then a watercolor texture over it — soft pigment
+//      mottle and a few hard-edged blooms (src/textures/wash/piece-*.webp,
+//      made by scripts/gen-wash-textures.mjs) — then pigment pooled along
+//      the inside of the outline, the way a wash dries darker at its edge;
 //   4. broad-nib ink: thick-thin calligraphic outlines and details (ivory on
 //      the dark side, as Cburnett's black set does).
 // Deliberately NO SVG filters: pieces repaint on every move and animation,
 // and filter rasterization was the cause of earlier frame drops (see
-// "Procedural watercolor" in docs/ARCHITECTURE.md). Plain fills and strokes.
+// "Procedural watercolor" in docs/ARCHITECTURE.md). The watercolor is a
+// pre-made bitmap pattern, so it costs no more than a gradient. Until it
+// loads, the smooth wash under it stands alone.
 
 import type { ReactElement } from 'react';
+import washW from '../textures/wash/piece-w.webp';
+import washB from '../textures/wash/piece-b.webp';
 
 type PieceKey = 'wP' | 'wR' | 'wN' | 'wB' | 'wQ' | 'wK' | 'bP' | 'bR' | 'bN' | 'bB' | 'bQ' | 'bK';
 
@@ -91,28 +97,31 @@ type Palette = {
   id: string;
   // Body wash, lit from the upper left: highlight → body → where it settled.
   top: string; mid: string; bottom: string;
-  // A faint tint printed just off-register under the body — the one
-  // watercolor hint: the paint didn't land exactly inside the line.
+  // Watercolor texture laid over the body wash, and how strongly.
+  tex: string; texOpacity: number;
+  // Pigment that pools along the inside of the outline.
+  pool: string;
+  // A faint tint printed just off-register under the body: the paint
+  // didn't land exactly inside the line.
   tint: string;
   outline: string; detail: string; dot: string;
 };
 
 const OUTLINE = '#2a241f';
 const PALETTES: Record<'w' | 'b' | 'neutral', Palette> = {
-  // Light side: warm ivory, settling toward a soft ochre at the base.
-  w: { id: 'w', top: '#fffcf4', mid: '#f5ecda', bottom: '#dfcda9', tint: '#e8bf72', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
+  // Light side: warm ivory, ochre pigment settling toward the base.
+  w: { id: 'w', top: '#fffbf2', mid: '#f6ecd8', bottom: '#e3d0ab', tex: washW, texOpacity: 0.9, pool: '#a9824c', tint: '#e8bf72', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
   // Dark side: slate-indigo; details are drawn back out in ivory, as
   // Cburnett's black set does with white.
-  b: { id: 'b', top: '#56627e', mid: '#2f3648', bottom: '#191d28', tint: '#5f86c2', outline: '#111318', detail: '#efe8da', dot: '#efe8da' },
+  b: { id: 'b', top: '#5a6786', mid: '#323b52', bottom: '#1b2030', tex: washB, texOpacity: 0.95, pool: '#0b0e17', tint: '#5f86c2', outline: '#111318', detail: '#efe8da', dot: '#efe8da' },
   // Juggernaut (no side): stone grey.
-  neutral: { id: 'n', top: '#e4dfd4', mid: '#b9b2a5', bottom: '#878073', tint: '#8fa898', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
+  neutral: { id: 'n', top: '#e4dfd4', mid: '#b9b2a5', bottom: '#878073', tex: washW, texOpacity: 0.6, pool: '#5e584e', tint: '#8fa898', outline: OUTLINE, detail: OUTLINE, dot: OUTLINE },
 };
 
 // Broad-nib pen: every ink line is drawn three times, nudged along the nib's
 // angle (~37°, up and to the right). Where a line runs across the nib the
 // copies spread into a thick stroke; where it runs along the nib they stack
-// into a hairline — the thick-thin swell of calligraphy, from plain strokes
-// (no SVG filters: pieces repaint on every move).
+// into a hairline — the thick-thin swell of calligraphy, from plain strokes.
 const NIB: ReadonlyArray<readonly [number, number]> = [[-0.5, 0.38], [0, 0], [0.5, -0.38]];
 const nibAt = ([dx, dy]: readonly [number, number]) => (dx || dy ? `translate(${dx} ${dy})` : undefined);
 
@@ -132,18 +141,36 @@ function inkPaths(ds: string[], color: string, width: number, nib = 1): ReactEle
   );
 }
 
-function drawGlyph(g: Glyph, pal: Palette, size: number): ReactElement {
+// The texture tile spans TEX units of the 45-unit piece, so a piece shows a
+// few large blooms rather than a busy pattern; each piece kind samples it at
+// its own offset so a rook and a knight never wear the same wash.
+const TEX = 64;
+function texOffset(key: string): [number, number] {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return [(h >>> 0) % TEX, ((h >>> 8) >>> 0) % TEX];
+}
+
+function drawGlyph(g: Glyph, pal: Palette, key: string, size: number): ReactElement {
+  // Ids are per palette / piece kind; every copy of a piece carries identical
+  // definitions, so a duplicate id in the document is harmless.
   const fill = `url(#vcc-pc-${pal.id})`;
+  const texId = `vcc-wt-${key}`;
+  const [ox, oy] = texOffset(key);
   return (
     <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 45 45" width={size} height={size}>
-      {/* Same gradient id for every piece of a palette — the definitions are
-          identical, so a duplicate id in the document is harmless. */}
       <defs>
         <linearGradient id={`vcc-pc-${pal.id}`} x1="0.15" y1="0" x2="0.55" y2="1">
           <stop offset="0" stopColor={pal.top} />
           <stop offset="0.45" stopColor={pal.mid} />
           <stop offset="1" stopColor={pal.bottom} />
         </linearGradient>
+        <pattern id={texId} patternUnits="userSpaceOnUse" width={TEX} height={TEX} patternTransform={`translate(${-ox} ${-oy})`}>
+          <image href={pal.tex} width={TEX} height={TEX} preserveAspectRatio="none" />
+        </pattern>
+        {g.bodies.map((s, i) => (
+          <clipPath key={i} id={`vcc-cl-${key}-${i}`}>{shapeEl(s, 0, { clipRule: 'evenodd' })}</clipPath>
+        ))}
       </defs>
       {/* Soft contact shadow where the piece meets the board. */}
       <ellipse cx={22.5} cy={39.4} rx={13} ry={2.4} fill="#000" opacity={0.13} />
@@ -152,12 +179,17 @@ function drawGlyph(g: Glyph, pal: Palette, size: number): ReactElement {
       <g fill={pal.tint} opacity={0.42} transform="translate(0.95 0.75)">
         {g.bodies.map((s, i) => shapeEl(s, i))}
       </g>
-      {/* Bodies in order, each wash then its nib outline, so a later body
-          covers an earlier one's line where they overlap (as Cburnett draws
-          them). */}
+      {/* Bodies in order — wash, watercolor, pooled edge, then the nib
+          outline — so a later body covers an earlier one's line where they
+          overlap (as Cburnett draws them). */}
       {g.bodies.map((s, i) => (
         <g key={i}>
           {shapeEl(s, 'f', { fill, fillRule: 'evenodd' })}
+          {shapeEl(s, 't', { fill: `url(#${texId})`, fillRule: 'evenodd', opacity: pal.texOpacity })}
+          <g clipPath={`url(#vcc-cl-${key}-${i})`} fill="none" stroke={pal.pool} strokeLinejoin="round">
+            {shapeEl(s, 'p1', { strokeWidth: 3.4, opacity: 0.16 })}
+            {shapeEl(s, 'p2', { strokeWidth: 1.8, opacity: 0.22 })}
+          </g>
           <g fill="none" stroke={pal.outline} strokeWidth={0.95} strokeLinecap="round" strokeLinejoin="round">
             {NIB.map((o, j) => shapeEl(s, j, { transform: nibAt(o) }))}
           </g>
@@ -173,13 +205,13 @@ function drawGlyph(g: Glyph, pal: Palette, size: number): ReactElement {
 export function renderPiece(key: PieceKey, size: number): ReactElement {
   const side = key[0] as 'w' | 'b';
   const kind = key[1] as keyof typeof GLYPHS;
-  return drawGlyph(GLYPHS[kind], PALETTES[side], size);
+  return drawGlyph(GLYPHS[kind], PALETTES[side], key, size);
 }
 
 // Neutral "no color" king — the Juggernaut. Same king geometry, stone-grey
 // wash so it reads as belonging to neither side.
 export function renderNeutralKing(size: number): ReactElement {
-  return drawGlyph(GLYPHS.K, PALETTES.neutral, size);
+  return drawGlyph(GLYPHS.K, PALETTES.neutral, 'nK', size);
 }
 
 // Map merge-engine piece letter → list of standard piece codes whose SVG

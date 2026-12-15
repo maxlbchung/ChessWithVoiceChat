@@ -72,7 +72,9 @@ Playwright screenshots you actually look at.
   labels. Never hardcode a font stack — and don't reintroduce a system-sans default.
   Use `--rule`/`--plate` for panel edges. `landing/landing.css` mirrors these tokens.
   Watercolor washes are runtime CSS vars (`--wash-*`, `--paper`, `--blot-*`,
-  `src/lib/watercolor.ts`) — reference them with a cheap fallback. Never put an
+  `src/lib/watercolor.ts`) — reference them with a cheap fallback. The board and
+  pieces instead use static bitmaps in `src/textures/wash/` (regenerate with
+  `generate.mjs` there). Never put an
   SVG with filters straight into CSS, and no blend modes on big/repainting layers:
   both caused 0.5 s stalls (rules in docs/ARCHITECTURE.md "Procedural watercolor").
 - Per-hero behavior is wired through copy-pasted `if/else` chains in multiple files

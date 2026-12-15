@@ -365,11 +365,10 @@ a {
      lift, like the app's board. */
   border: solid #2b2621;
   border-width: 1.5px 3px 3px 1.5px;
-  /* 8×8 checker: one conic tile covers a 2×2 block of squares. Two soft
-     blooms over it keep the wash from reading as perfectly even. */
+  /* 8×8 checker: one conic tile covers a 2×2 block of squares, under the
+     app board's faint watercolor mottle. */
   background-image:
-    radial-gradient(ellipse 60% 50% at 28% 24%, rgba(255, 251, 242, 0.2), transparent 70%),
-    radial-gradient(ellipse 55% 60% at 78% 80%, rgba(38, 48, 78, 0.1), transparent 70%),
+    url("../src/textures/wash/board.webp"),
     conic-gradient(
       from 90deg at 50% 50%,
       var(--sq-light) 0 25%,
@@ -377,7 +376,7 @@ a {
       var(--sq-light) 0 75%,
       var(--sq-dark) 0
     );
-  background-size: 100% 100%, 100% 100%, 25% 25%;
+  background-size: 100% 100%, 25% 25%;
   box-shadow: 0 18px 40px -16px rgba(31, 24, 19, 0.45);
   transform: perspective(1200px) rotateX(6deg) rotateY(-11deg) rotateZ(1.5deg);
   transform-style: preserve-3d;

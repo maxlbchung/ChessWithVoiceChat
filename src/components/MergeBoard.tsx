@@ -9,6 +9,7 @@ import type {
 import type { Piece, PieceLetter, Square } from '../lib/mergeChess';
 import { sqToIdx } from '../lib/mergeChess';
 import { lettersToPieceKeys, renderNeutralKing, renderPiece, type PieceKey } from '../lib/pieceSvgs';
+import boardWash from '../textures/wash/board.webp';
 import { useSettingsStore } from '../store/settingsStore';
 
 type Props = {
@@ -229,25 +230,16 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 // a glaze (.sq-wash.hl in styles.css).
 const ARROW_COLOR = 'rgb(201,122,42)';
 
-// Square washes — each square is laid like a hand-brushed wash rather than a
-// flat swatch: a soft bloom off-centre where the brush landed, settling a
-// shade deeper toward the edge. Placement and strength are seeded by the
-// square, so the board is gently uneven yet identical on every render (and
-// for both players). Smooth gradients only: no grain, no images.
-function shadeHex(hex: string, amt: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = (v: number) => Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt));
-  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
-}
+// Square washes — even cream and slate squares with one faint watercolor
+// mottle (src/textures/wash/board.webp) laid across the WHOLE board: each
+// square paints its own 1/64th of the image, so the wash runs continuously
+// over the grid instead of repeating per square. Keyed by file/rank, so both
+// players see the same board. The mottle is baked faint into the bitmap
+// (a background layer has no opacity of its own).
 function buildWashes(base: string): string[] {
   return Array.from({ length: 64 }, (_, i) => {
-    // Small integer hash → three stable pseudo-random values per square.
-    let h = Math.imul(i + 1, 2654435761) >>> 0;
-    const next = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return (h & 0xffff) / 0xffff; };
-    const x = 22 + next() * 56;
-    const y = 18 + next() * 56;
-    const k = 0.6 + next() * 0.4;
-    return `radial-gradient(ellipse 95% 90% at ${x.toFixed(0)}% ${y.toFixed(0)}%, ${shadeHex(base, 0.07 * k)} 0%, ${base} 58%, ${shadeHex(base, -0.07 * k)} 100%)`;
+    const file = i % 8, row = Math.floor(i / 8);   // index 0 = a8
+    return `url(${boardWash}) ${((file / 7) * 100).toFixed(3)}% ${((row / 7) * 100).toFixed(3)}% / 800% 800% no-repeat, ${base}`;
   });
 }
 const SQUARE_WASH = {
@@ -938,8 +930,9 @@ export function MergeBoard({
           const inMineZone = !!sweeperZone && (r === 3 || r === 4);
 
           const style: CSSProperties = {
-            // Cream against a soft slate blue, each square a brushed wash
-            // (SQUARE_WASH). The Chesssweeper mine band is a step deeper.
+            // Cream against a soft slate blue under one faint watercolor
+            // mottle (SQUARE_WASH). The Chesssweeper mine band is a step
+            // deeper.
             background: (isLight
               ? (inMineZone ? SQUARE_WASH.lightZone : SQUARE_WASH.light)
               : (inMineZone ? SQUARE_WASH.darkZone : SQUARE_WASH.dark))[idx],
@@ -973,11 +966,10 @@ export function MergeBoard({
           // both signals. (Clicks on the entered squares still work.)
           const showSelection = isSelected && !slimeArrowsActive;
           const liveTarget = slimeArrowsActive ? undefined : target;
-          // Quiet move = an ink dab; capture = madder painted into the
-          // corners around the victim; special (merge, ability, purchase,
-          // castle) = a green brush ring; a quiet target that's occupied
-          // (ability on a piece) = an ink ring, since a dab would hide under
-          // the sprite.
+          // Quiet move = a dark dot; capture = a dark ring round the victim;
+          // special (merge, ability, purchase, castle) = a green ring; a
+          // quiet target that's occupied (ability on a piece) = a dark ring,
+          // since a dot would hide under the sprite.
           const targetMark = !liveTarget
             ? null
             : liveTarget.isMerge
