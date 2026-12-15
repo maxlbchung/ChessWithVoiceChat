@@ -307,6 +307,31 @@ record → export → replay → snapshot → scene → canvas → WebM:
      gradient), never an SVG file.
   Measure with `scripts/perf-theme.mjs` against `npm run preview` (long tasks and
   frame times; pre-rebrand baseline: FCP ~0.4 s, no long tasks during navigation).
+  5. Publish custom properties on `<html>` in batches: each write restyles the
+     whole document (`bakeOnce` sets all fourteen at the end).
+
+  **Board performance** (v2.43.3; measured on a Pixel 7 profile with 4× CPU
+  throttling — tap-to-paint, long tasks, clock-tick cost):
+  - The piece SVGs are most of the document's elements (~1,600 of ~2,500 with
+    a board up), so they amplify every restyle, paint and layerize. Inside a
+    piece: no `transform` or `opacity` on shapes (each makes a paint property
+    node — offsets are baked into the coordinates, single-shape opacity is
+    fill-/stroke-opacity), `pointer-events: none` on the `<svg>`, and
+    `renderPiece()` returns a cached element per piece + size so React skips
+    the subtree.
+  - `MergeBoard` is a thin wrapper around a memoized board: callbacks are
+    made stable (they call the page's latest ones) and data props are
+    compared by value, so page re-renders that don't change the board (clock
+    commits every 100 ms, chat, voice) cost nothing. Pages must keep building
+    props immutably — mutating a prop array in place would no longer
+    re-render the board.
+  - A piece drag moves the floater by writing its position to the DOM; the
+    board re-renders only when the square under it changes.
+  - Never call `chess.history()` on a render path: it replays the whole game
+    with SAN generation (~5 ms at 80 plies on a desktop). Use `plyCount()`
+    (`src/lib/plyCount.ts`).
+  - `[data-sq]:active *` (the grabbing cursor) restyles a whole square per
+    press; it is gated to `(any-pointer: fine)`.
 
 - **Scrollbars** (block at the top of `src/styles.css`, mirrored in `landing.css`).
   Three things that are easy to get wrong:
