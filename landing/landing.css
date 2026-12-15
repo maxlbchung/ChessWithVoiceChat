@@ -38,8 +38,8 @@
 
   /* Board squares for the hero motif. */
   /* Same pair as the in-app board ("Smooth", MergeBoard.tsx). */
-  --sq-light: #f8f0de;
-  --sq-dark: #93aec7;
+  --sq-light: #d4e0e5;
+  --sq-dark: #7599af;
 
   /* Same single hand-lettered family as the app (Shantell Sans, self-hosted:
      src/fonts/, preloaded by index.html), in three roles. Offline falls back

@@ -5616,23 +5616,27 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ---------- Board marks (every mode — "Ink & wash") ----------
-   Square states are watercolor splats: the colour is masked by one of three
-   glaze bitmaps (src/textures/wash/glaze-*.webp — a faint wash tinting the
-   whole square, a splash blended wet-in-wet over most of it, lobes and
-   droplets flung past it, a faint tide line). g1-g3 (set per square by
-   MergeBoard) pick the mask, so the from/to pair of a move never wear the
-   same splat. Move targets keep the classic dot
-   and rings. Colour = meaning:
-     gold      last move          viridian  piece in hand + the square aimed at
-     orange    your highlight     red       check (and the capture ripple)
-   Dark squares take denser pigment, mixed so the result matches the light
-   squares, so a glaze over the blue stays clean instead of turning muddy. */
+   Square states are round watercolor splotches, like the page background's:
+   the colour is masked by one of three bitmaps (src/textures/wash/glaze-*
+   .webp — warped edge, pigment pooled at the rim, mottled body, paper
+   tooth). Each splotch is 1.7 squares across, so it covers its square's
+   corners and bleeds a little into the neighbours; z-index -1 puts it
+   between the board's ground and the (transparent) squares, under every
+   piece and mark (MergeBoard boardGround). g1-g3 (set per square) pick the
+   mask, so the from/to pair of a move never wear the same splotch. Move
+   targets keep the classic dot and rings. Colour = meaning:
+     cerulean   last move          turquoise  piece in hand + the square aimed at
+     orange     your highlight     red        check (and the capture ripple)
+   Splotches are transparent like real glazes; dark squares take a touch
+   more pigment. */
 .sq-wash, .move-mark, .check-splash {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .sq-wash {
+  inset: -35%;
+  z-index: -1;
   /* --c: the pigment (r g b); --a: its strength. */
   background-color: rgb(var(--c) / var(--a));
   -webkit-mask: url("./textures/wash/glaze-1.webp") center / 100% 100% no-repeat;
@@ -5646,20 +5650,17 @@ a { color: inherit; text-decoration: none; }
   -webkit-mask-image: url("./textures/wash/glaze-3.webp");
   mask-image: url("./textures/wash/glaze-3.webp");
 }
-/* Each on-dark pigment is solved so that, laid over the blue, it lands on
-   the same colour the light-square glaze shows over the cream — the from/to
-   pair of a move match whatever squares they're on. */
-.sq-wash.last { --c: 232 172 66; --a: 0.62; }
-.sq-wash.last.on-dark { --c: 248 200 114; --a: 0.9; }
-.sq-wash.sel { --c: 56 146 124; --a: 0.85; }
-.sq-wash.sel.on-dark { --c: 78 158 132; --a: 0.9; }
-.sq-wash.aim { --c: 56 146 124; --a: 0.4; }
-.sq-wash.aim.on-dark { --c: 186 220 172; --a: 0.6; }
-.sq-wash.hl { --c: 224 116 58; --a: 0.64; }
-.sq-wash.hl.on-dark { --c: 242 159 101; --a: 0.9; }
-/* Check: a red glaze over the king square, under the glow. */
-.sq-wash.chk { --c: 214 64 52; --a: 0.45; }
-.sq-wash.chk.on-dark { --c: 254 162 133; --a: 0.8; }
+.sq-wash.last { --c: 84 178 212; --a: 0.95; }
+.sq-wash.last.on-dark { --c: 92 186 218; --a: 1; }
+.sq-wash.sel { --c: 34 158 160; --a: 0.95; }
+.sq-wash.sel.on-dark { --c: 40 168 170; --a: 1; }
+.sq-wash.aim { --c: 34 158 160; --a: 0.5; }
+.sq-wash.aim.on-dark { --c: 40 168 170; --a: 0.65; }
+.sq-wash.hl { --c: 236 132 62; --a: 0.95; }
+.sq-wash.hl.on-dark { --c: 240 136 64; --a: 1; }
+/* Check: a red splotch over the king square, under the glow. */
+.sq-wash.chk { --c: 222 74 62; --a: 0.8; }
+.sq-wash.chk.on-dark { --c: 226 76 64; --a: 0.95; }
 @media (prefers-reduced-motion: no-preference) {
   .sq-wash.last, .sq-wash.sel, .sq-wash.hl {
     animation: sq-wash-in 200ms ease-out both;

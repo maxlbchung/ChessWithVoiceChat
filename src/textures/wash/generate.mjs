@@ -4,9 +4,9 @@
 // (Playwright isn't in package.json — see CLAUDE.md.) Drawn in Chromium,
 // deterministic (seeded), no grain, output WebP:
 //   piece-w / piece-b  tileable pigment mottle + hard-edged blooms (pieces)
-//   board              tileable sepia mottle laid over the squares
-//   glaze-1..3         square-highlight MASKS (alpha only): a watercolor
-//                      splat over a faint wash that tints the whole square
+//   board              tileable cool mottle + faint paper tooth (the board)
+//   glaze-1..3         square-highlight MASKS (alpha only): a round
+//                      watercolor splotch like the page background's
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -20,6 +20,7 @@ const SPECS = {
 };
 const b = await chromium.launch();
 const p = await b.newPage();
+p.on('console', (m) => console.log('  ', m.text()));
 for (const [name, spec] of Object.entries(SPECS)) {
   const url = await p.evaluate((spec) => {
     const W = spec.size;
@@ -86,107 +87,78 @@ const save = (name, url) => {
   console.log(name, buf.length, 'bytes');
 };
 
-// Board: the original "Sketchbook" board wash (sepia fractal-noise mottle,
-// 400px tile) with its contrast lowered so the board reads more even. Baked
-// at the strength it is shown (a CSS background layer has no opacity).
+// Board: a light watercolor ground for the icy-blue squares — a cool,
+// low-contrast pigment mottle plus a faint cold-press paper tooth (the same
+// lit-height-map trick as the page's paper), 400px tileable. Baked at the
+// strength it is shown (a CSS background layer has no opacity).
 const BOARD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
-  <filter id="b" x="0" y="0" width="100%" height="100%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="9" stitchTiles="stitch"/>
-    <feColorMatrix type="matrix" values="0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.16  0 0 0 0.34 -0.075"/>
+  <filter id="m" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="9" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.14  0 0 0 0 0.24  0 0 0 0 0.36  0 0 0 0.42 -0.13"/>
   </filter>
-  <rect width="400" height="400" filter="url(#b)"/>
+  <filter id="t" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="4" seed="17" stitchTiles="stitch" result="h"/>
+    <feDiffuseLighting in="h" surfaceScale="1.3" diffuseConstant="1.05" lighting-color="#ffffff" result="lit">
+      <feDistantLight azimuth="225" elevation="52"/>
+    </feDiffuseLighting>
+    <feColorMatrix in="lit" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.16  0 0 0 0 0.22  -0.26 0 0 0 0.24"/>
+  </filter>
+  <rect width="400" height="400" filter="url(#m)"/>
+  <rect width="400" height="400" filter="url(#t)"/>
 </svg>`;
 save('board', await p.evaluate(async (svg) => {
   const img = new Image();
   img.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
   await img.decode();
-  const c = document.createElement('canvas'); c.width = 400; c.height = 400;
-  c.getContext('2d').drawImage(img, 0, 0);
+  // Stored at 256px (shown as a 400px tile): it's soft, and alpha is stored
+  // losslessly, so pixels are what cost bytes.
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, 256, 256);
   return c.toDataURL('image/webp', 0.8);
 }, BOARD_SVG));
 
-// Glaze masks: a watercolor splat thrown onto one square — a soft wash
-// tinting the whole square, a splash blended wet-in-wet over most of it
-// (built the layered way: dozens of faint, randomly deformed copies of one
-// blob, so the edge comes out soft but organic), a few lobes and droplets
-// flung past it, and a faint tide line where the splash dried.
+// Glaze masks: the square highlights — a round watercolor splotch drawn
+// with the same filter recipe as the page-background splotches
+// (src/lib/watercolor.ts washFilter): outline warped by low-frequency noise,
+// pigment pooled darker at the rim, a mottled body, paper tooth. The image
+// spans 1.7 squares; the circle (r ≈ 0.77 square) covers the square's
+// corners and bleeds a little into its neighbours.
+const washFilter = (seed, warpFreq, warpScale, rim, tooth, octaves) => `<filter id="w" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="${warpFreq}" numOctaves="${octaves}" seed="${seed}" result="warp"/>
+<feDisplacementMap in="SourceGraphic" in2="warp" scale="${warpScale}" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+<feGaussianBlur in="shape" stdDeviation="${(warpScale * 0.015 + 0.6).toFixed(2)}" result="crisp"/>
+<feMorphology in="shape" operator="erode" radius="${rim}" result="inner"/>
+<feGaussianBlur in="inner" stdDeviation="${rim * 1.5}" result="innerSoft"/>
+<feComposite in="crisp" in2="innerSoft" operator="arithmetic" k2="1" k3="-0.4" result="pooled"/>
+<feTurbulence type="fractalNoise" baseFrequency="${(warpFreq * 3).toFixed(4)}" numOctaves="3" seed="${seed + 101}" result="bloom"/>
+<feColorMatrix in="bloom" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.8 -0.25" result="bloomMask"/>
+<feComposite in="crisp" in2="bloomMask" operator="in" result="mottle"/>
+<feComposite in="pooled" in2="mottle" operator="arithmetic" k2="1" k3="0.45" result="body"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="${seed + 202}" result="grain"/>
+<feColorMatrix in="grain" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -${tooth[0]} ${tooth[1]}" result="grainMask"/>
+<feComposite in="body" in2="grainMask" operator="in"/>
+</filter>`;
 for (const seed of [1, 2, 3]) {
-  save(`glaze-${seed}`, await p.evaluate((seed) => {
-    const S = 256;
-    const c = document.createElement('canvas'); c.width = S; c.height = S;
-    const ctx = c.getContext('2d');
-    let s = (seed * 7919 + 17) >>> 0;
-    const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-    // Recursive midpoint displacement; each vertex carries its own variance.
-    const deform = (pts, depth, k = 1) => {
-      for (let d = 0; d < depth; d++) {
-        const out = [];
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[i], b = pts[(i + 1) % pts.length];
-          const len = Math.hypot(b[0] - a[0], b[1] - a[1]), v = ((a[2] + b[2]) / 2) * k;
-          out.push(a, [(a[0] + b[0]) / 2 + gauss() * len * v, (a[1] + b[1]) / 2 + gauss() * len * v, v * (0.85 + rnd() * 0.3)]);
-        }
-        pts = out;
-      }
-      return pts;
-    };
-    const ring = (cx, cy, r, n, vlo, vhi, squash = 1, rot = 0) => Array.from({ length: n }, (_, i) => {
-      const a = (i / n) * Math.PI * 2, rr = r * (0.82 + rnd() * 0.36);
-      const x = Math.cos(a) * rr, y = Math.sin(a) * rr * squash;
-      return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot), vlo + rnd() * (vhi - vlo)];
-    });
-    const path = (pts) => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) p.lineTo(q[0], q[1]); p.closePath(); return p; };
-    const layered = (base, layers, alpha, depth, k) => {
-      ctx.fillStyle = `rgba(0,0,0,${alpha})`;
-      for (let i = 0; i < layers; i++) ctx.fill(path(deform(base, depth, k)));
-    };
-    const cx = S / 2 + (rnd() - 0.5) * 18, cy = S / 2 + (rnd() - 0.5) * 18;
-
-    // 1. A faint wash over the whole square, gently mottled, so the square
-    //    is tinted edge to edge and the splat blends into it.
-    ctx.fillStyle = 'rgba(0,0,0,0.26)';
-    ctx.fillRect(0, 0, S, S);
-    ctx.filter = 'blur(18px)';
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = `rgba(0,0,0,${0.06 + rnd() * 0.08})`;
-      ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 30 + rnd() * 40, 0, Math.PI * 2); ctx.fill();
-    }
-    // 2. The splash: one blob, deformed, laid down 40 times very faintly.
-    ctx.filter = 'blur(0.6px)';
-    const body = deform(ring(cx, cy, S * 0.43, 11, 0.12, 0.42), 2);
-    layered(body, 40, 0.042, 4, 0.55);
-    // 3. Lobes flung outward from the splash, the same layered way.
-    const lobes = 3 + Math.floor(rnd() * 2);
-    for (let i = 0; i < lobes; i++) {
-      const a = rnd() * Math.PI * 2, d = S * (0.3 + rnd() * 0.12);
-      const lobe = deform(ring(cx + Math.cos(a) * d, cy + Math.sin(a) * d, S * (0.1 + rnd() * 0.08), 8, 0.1, 0.35, 0.55, a), 1);
-      layered(lobe, 22, 0.05, 3, 0.5);
-    }
-    // 4. Droplets: small and soft, scattered past the splash's edge.
-    ctx.filter = 'blur(0.7px)';
-    for (let i = 0; i < 16; i++) {
-      const a = rnd() * Math.PI * 2, d = S * (0.4 + rnd() * 0.32), r = 1.5 + Math.pow(rnd(), 2) * 9;
-      ctx.fillStyle = `rgba(0,0,0,${0.45 + rnd() * 0.4})`;
-      ctx.fill(path(deform(ring(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r, 6, 0.08, 0.22), 2)));
-    }
-    // 5. Wet-in-wet: pigment drifting inside the splash — a few soft
-    //    denser patches and a few lifted ones.
-    ctx.filter = 'blur(14px)';
-    for (let i = 0; i < 4; i++) {
-      ctx.globalCompositeOperation = i % 2 ? 'destination-out' : 'source-over';
-      ctx.fillStyle = `rgba(0,0,0,${0.1 + rnd() * 0.12})`;
-      ctx.beginPath(); ctx.arc(cx + (rnd() - 0.5) * S * 0.5, cy + (rnd() - 0.5) * S * 0.5, 22 + rnd() * 30, 0, Math.PI * 2); ctx.fill();
-    }
-    // 6. A faint tide line where the splash dried.
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.filter = 'blur(1.4px)';
-    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke(path(deform(body, 3, 0.3)));
-    ctx.filter = 'none';
-    return c.toDataURL('image/webp', 0.85);
-  }, seed));
+  const S = 256, R = 118 + seed;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><defs>${washFilter(seed * 37, 0.016, 34, 11, [0.85, 1.2], 3)}</defs><g filter="url(#w)"><circle cx="${S / 2}" cy="${S / 2}" r="${R}" fill="#000"/></g></svg>`;
+  save(`glaze-${seed}`, await p.evaluate(async (svg) => {
+    const img = new Image();
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    await img.decode();
+    // Painted at 256px, stored at 192px (alpha is lossless in WebP, so
+    // pixels are what cost bytes).
+    const Z = 192;
+    const c = document.createElement('canvas'); c.width = Z; c.height = Z;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, Z, Z);
+    // Report the coverage at the square's corners (the square spans the
+    // middle 1/1.7 of the image) so a seed that leaves a corner bare shows.
+    const q = Z / 1.7 / 2, m = Z / 2, d = ctx.getImageData(0, 0, Z, Z).data;
+    const at = (x, y) => { let t = 0, n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { t += d[((Math.round(y) + j) * Z + Math.round(x) + i) * 4 + 3]; n++; } return (t / n / 255).toFixed(2); };
+    console.log('corners', at(m - q, m - q), at(m + q, m - q), at(m - q, m + q), at(m + q, m + q), 'centre', at(m, m));
+    return c.toDataURL('image/webp', 0.8);
+  }, svg));
 }
 
 await b.close();

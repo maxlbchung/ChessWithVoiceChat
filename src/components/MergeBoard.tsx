@@ -230,25 +230,21 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 // a glaze (.sq-wash.hl in styles.css).
 const ARROW_COLOR = 'rgb(201,122,42)';
 
-// Square washes — the original "Sketchbook" board: soft cream and pale
-// slate squares under one sepia watercolor mottle (src/textures/wash/
-// board.webp, a 400px tile, evened out from the original). Each square paints
-// its own piece of the tile, offset by its file/rank, so the wash runs
-// continuously across the grid and sits UNDER the pieces. Keyed by file/rank,
-// so both players see the same board.
-function buildWashes(base: string): string[] {
-  return Array.from({ length: 64 }, (_, i) => {
-    const file = i % 8, row = Math.floor(i / 8);   // index 0 = a8
-    return `url(${boardWash}) calc(var(--sq, 64px) * ${-file}) calc(var(--sq, 64px) * ${-row}) / 400px 400px repeat, ${base}`;
-  });
-}
-const SQUARE_WASH = {
-  light: buildWashes('#f8f0de'),
-  dark: buildWashes('#93aec7'),
-  // Chesssweeper mine band: the same pair a step deeper.
-  lightZone: buildWashes('#e3cfae'),
-  darkZone: buildWashes('#6d87a3'),
-};
+// The board ground — painted on the board itself, not on the squares: icy
+// blue-grey light squares and steel-blue dark squares under one light
+// watercolor texture (src/textures/wash/board.webp, a 400px tile: cool
+// mottle + faint paper tooth). The squares stay transparent so a highlight
+// splotch (.sq-wash, z-index -1 inside the board's stacking context) can
+// paint between the ground and the squares and bleed into the neighbouring
+// squares, under every piece and mark. The checker is the same for either
+// orientation (the top-left square is light both ways); Chesssweeper's mine
+// band (the middle two ranks either way) is a shade deeper.
+const BOARD_LIGHT = '#d4e0e5';
+const BOARD_DARK = '#7599af';
+const BOARD_CHECKER = `conic-gradient(from 90deg at 50% 50%, ${BOARD_LIGHT} 0 25%, ${BOARD_DARK} 0 50%, ${BOARD_LIGHT} 0 75%, ${BOARD_DARK} 0) 0 0 / 25% 25%`;
+const BOARD_ZONE_BAND = 'linear-gradient(to bottom, transparent 37.5%, rgba(24, 52, 78, 0.16) 37.5% 62.5%, transparent 62.5%)';
+const boardGround = (zone: boolean) =>
+  `url(${boardWash}) 0 0 / 400px 400px repeat, ${zone ? `${BOARD_ZONE_BAND}, ` : ''}${BOARD_CHECKER}`;
 
 type EmojiBubblePlacement = {
   sq: Square;
@@ -892,6 +888,10 @@ export function MergeBoard({
         borderRadius: 8,
         overflow: 'hidden',
         userSelect: 'none',
+        background: boardGround(!!sweeperZone),
+        // Own stacking context, so the highlight splotches' z-index -1 lands
+        // between this ground and the squares (see boardGround).
+        isolation: 'isolate',
         // One square's edge in px, so CSS marks (ring weights, chip sizes)
         // scale with the board instead of staying a fixed pixel width.
         ['--sq' as any]: `${squarePx}px`,
@@ -925,16 +925,8 @@ export function MergeBoard({
           const isFrozen = !!frozenSquares && frozenSquares.includes(sq);
           const isFrozenCracking = isFrozen && !!frozenCrackingSquares && frozenCrackingSquares.includes(sq);
 
-          // Chesssweeper buries its mines in ranks 4-5 only; shading that band
-          // a step darker makes the danger zone obvious without a legend.
-          const inMineZone = !!sweeperZone && (r === 3 || r === 4);
-
           const style: CSSProperties = {
-            // Cream against a pale slate blue under one watercolor mottle
-            // (SQUARE_WASH). The Chesssweeper mine band is a step deeper.
-            background: (isLight
-              ? (inMineZone ? SQUARE_WASH.lightZone : SQUARE_WASH.light)
-              : (inMineZone ? SQUARE_WASH.darkZone : SQUARE_WASH.dark))[idx],
+            // No background: the board paints the ground (boardGround).
             position: 'relative',
             display: 'flex',
             alignItems: 'center',
@@ -1904,7 +1896,7 @@ export function MergeBoard({
                     top: 1,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#4f6f90' : '#f8f0de',
+                    color: isLight ? '#5b8098' : '#e6eef2',
                     fontWeight: 600,
                     pointerEvents: 'none',
                   }}
@@ -1920,7 +1912,7 @@ export function MergeBoard({
                     bottom: 0,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#4f6f90' : '#f8f0de',
+                    color: isLight ? '#5b8098' : '#e6eef2',
                     fontWeight: 600,
                     pointerEvents: 'none',
                   }}
