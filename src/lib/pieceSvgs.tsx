@@ -14,6 +14,19 @@
 // "Procedural watercolor" in docs/ARCHITECTURE.md). The watercolor is a
 // pre-made bitmap pattern, so it costs no more than a gradient. Until it
 // loads, the smooth wash under it stands alone.
+//
+// Kept cheap for phones (see "Board performance" in docs/ARCHITECTURE.md):
+//  - No `transform` and no `opacity` on the shapes inside. Each one gives
+//    the element its own paint property node, and with ~40 of them per piece
+//    the browser's per-frame layerization (Chrome's "Layerize") cost several
+//    ms per frame on a throttled phone. Offsets (nib copies, the off-register
+//    tint) are baked into the coordinates (shiftShape) and a lone shape's
+//    opacity is its fill-/stroke-opacity — the same pixels. The only nodes
+//    left are each body's clip and the multi-body tint group.
+//  - The <svg> ignores pointer events: its wrapper takes them, so a tap
+//    doesn't hit-test dozens of stroked paths.
+//  - renderPiece() returns the same element for the same piece and size,
+//    so React skips the whole subtree when a board re-renders.
 
 import type { ReactElement } from 'react';
 import washW from '../textures/wash/piece-w.webp';
@@ -123,7 +136,59 @@ const PALETTES: Record<'w' | 'b' | 'neutral', Palette> = {
 // copies spread into a thick stroke; where it runs along the nib they stack
 // into a hairline — the thick-thin swell of calligraphy, from plain strokes.
 const NIB: ReadonlyArray<readonly [number, number]> = [[-0.5, 0.38], [0, 0], [0.5, -0.38]];
-const nibAt = ([dx, dy]: readonly [number, number]) => (dx || dy ? `translate(${dx} ${dy})` : undefined);
+
+// Translates a path's coordinates by (dx, dy): the same geometry as
+// `transform="translate(dx dy)"` on the element, without the transform (see
+// the header). Absolute commands move; relative ones ride along, except a
+// leading `m`, which SVG reads as absolute.
+const ARITY: Record<string, number> = { m: 2, l: 2, t: 2, h: 1, v: 1, c: 6, s: 4, q: 4, a: 7, z: 0 };
+const shiftedPaths = new Map<string, string>();
+function shiftPath(d: string, dx: number, dy: number): string {
+  if (!dx && !dy) return d;
+  const memoKey = `${dx},${dy},${d}`;
+  const hit = shiftedPaths.get(memoKey);
+  if (hit != null) return hit;
+  const out: string[] = [];
+  const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) ?? [];
+  let cmd = '';
+  let n = 0; // parameter index within the current command's run
+  let first = true; // still inside the path's first command
+  const fmt = (v: number) => String(Math.round(v * 1e4) / 1e4);
+  for (const t of tokens) {
+    if (/[a-z]/i.test(t)) {
+      if (cmd) first = false;
+      cmd = t;
+      n = 0;
+      out.push(t);
+      continue;
+    }
+    const v = parseFloat(t);
+    const lower = cmd.toLowerCase();
+    const arity = ARITY[lower] || 1;
+    const i = n % arity;
+    let x = false;
+    let y = false;
+    if (cmd !== lower) {
+      if (lower === 'h') x = true;
+      else if (lower === 'v') y = true;
+      else if (lower === 'a') { x = i === 5; y = i === 6; }
+      else { x = i % 2 === 0; y = i % 2 === 1; }
+    } else if (lower === 'm' && first && n < 2) {
+      // A leading relative moveto is absolute.
+      x = n === 0;
+      y = n === 1;
+    }
+    out.push(fmt(v + (x ? dx : 0) + (y ? dy : 0)));
+    n++;
+  }
+  const res = out.join(' ');
+  shiftedPaths.set(memoKey, res);
+  return res;
+}
+
+function shiftShape(s: Shape, dx: number, dy: number): Shape {
+  return 'd' in s ? { d: shiftPath(s.d, dx, dy) } : { cx: s.cx + dx, cy: s.cy + dy, r: s.r };
+}
 
 function shapeEl(s: Shape, k: string | number, props: Record<string, unknown> = {}): ReactElement {
   return 'd' in s ? <path key={k} d={s.d} {...props} /> : <circle key={k} cx={s.cx} cy={s.cy} r={s.r} {...props} />;
@@ -134,9 +199,7 @@ function shapeEl(s: Shape, k: string | number, props: Record<string, unknown> = 
 function inkPaths(ds: string[], color: string, width: number, nib = 1): ReactElement {
   return (
     <g fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
-      {NIB.map(([dx, dy], j) => (
-        <g key={j} transform={nibAt([dx * nib, dy * nib])}>{ds.map((d, i) => <path key={i} d={d} />)}</g>
-      ))}
+      {NIB.map(([dx, dy], j) => ds.map((d, i) => <path key={`${j}-${i}`} d={shiftPath(d, dx * nib, dy * nib)} />))}
     </g>
   );
 }
@@ -151,14 +214,21 @@ function texOffset(key: string): [number, number] {
   return [(h >>> 0) % TEX, ((h >>> 8) >>> 0) % TEX];
 }
 
-function drawGlyph(g: Glyph, pal: Palette, key: string, size: number): ReactElement {
+// Offset of the off-register tint (down and right of the line work).
+const TINT_DX = 0.95;
+const TINT_DY = 0.75;
+
+// The artwork inside the <svg> depends only on the piece kind (the viewBox
+// does the scaling), so it is built once per kind and shared by every size.
+function drawGlyphBody(g: Glyph, pal: Palette, key: string): ReactElement {
   // Ids are per palette / piece kind; every copy of a piece carries identical
   // definitions, so a duplicate id in the document is harmless.
   const fill = `url(#vcc-pc-${pal.id})`;
   const texId = `vcc-wt-${key}`;
   const [ox, oy] = texOffset(key);
+  const tint = g.bodies.map((s) => shiftShape(s, TINT_DX, TINT_DY));
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 45 45" width={size} height={size}>
+    <>
       <defs>
         <linearGradient id={`vcc-pc-${pal.id}`} x1="0.15" y1="0" x2="0.55" y2="1">
           <stop offset="0" stopColor={pal.top} />
@@ -173,33 +243,58 @@ function drawGlyph(g: Glyph, pal: Palette, key: string, size: number): ReactElem
         ))}
       </defs>
       {/* Soft contact shadow where the piece meets the board. */}
-      <ellipse cx={22.5} cy={39.4} rx={13} ry={2.4} fill="#000" opacity={0.13} />
+      <ellipse cx={22.5} cy={39.4} rx={13} ry={2.4} fill="#000" fillOpacity={0.13} />
       {/* Off-register tint: the silhouette in a light wash, a hair down and
-          right of the line work. */}
-      <g fill={pal.tint} opacity={0.42} transform="translate(0.95 0.75)">
-        {g.bodies.map((s, i) => shapeEl(s, i))}
-      </g>
+          right of the line work. Several bodies keep a group opacity, so
+          where they overlap the wash isn't laid twice. */}
+      {tint.length === 1
+        ? shapeEl(tint[0], 'tint', { fill: pal.tint, fillOpacity: 0.42 })
+        : <g fill={pal.tint} opacity={0.42}>{tint.map((s, i) => shapeEl(s, i))}</g>}
       {/* Bodies in order — wash, watercolor, pooled edge, then the nib
           outline — so a later body covers an earlier one's line where they
           overlap (as Cburnett draws them). */}
       {g.bodies.map((s, i) => (
         <g key={i}>
           {shapeEl(s, 'f', { fill, fillRule: 'evenodd' })}
-          {shapeEl(s, 't', { fill: `url(#${texId})`, fillRule: 'evenodd', opacity: pal.texOpacity })}
+          {shapeEl(s, 't', { fill: `url(#${texId})`, fillRule: 'evenodd', fillOpacity: pal.texOpacity })}
           <g clipPath={`url(#vcc-cl-${key}-${i})`} fill="none" stroke={pal.pool} strokeLinejoin="round">
-            {shapeEl(s, 'p1', { strokeWidth: 3.4, opacity: 0.16 })}
-            {shapeEl(s, 'p2', { strokeWidth: 1.8, opacity: 0.22 })}
+            {shapeEl(s, 'p1', { strokeWidth: 3.4, strokeOpacity: 0.16 })}
+            {shapeEl(s, 'p2', { strokeWidth: 1.8, strokeOpacity: 0.22 })}
           </g>
           <g fill="none" stroke={pal.outline} strokeWidth={0.95} strokeLinecap="round" strokeLinejoin="round">
-            {NIB.map((o, j) => shapeEl(s, j, { transform: nibAt(o) }))}
+            {NIB.map(([dx, dy], j) => shapeEl(shiftShape(s, dx, dy), j))}
           </g>
         </g>
       ))}
       {g.strokes && inkPaths(g.strokes, pal.outline, 0.95)}
       {g.lines && inkPaths(g.lines, pal.detail, 0.7, 0.5)}
       {g.dots && <g fill={pal.dot}>{g.dots.map((s, i) => shapeEl(s, i))}</g>}
+    </>
+  );
+}
+
+const glyphBodies = new Map<string, ReactElement>();
+const glyphSvgs = new Map<string, ReactElement>();
+
+function drawGlyph(g: Glyph, pal: Palette, key: string, size: number): ReactElement {
+  const cacheKey = `${key}@${size}`;
+  const hit = glyphSvgs.get(cacheKey);
+  if (hit) return hit;
+  let body = glyphBodies.get(key);
+  if (!body) {
+    body = drawGlyphBody(g, pal, key);
+    glyphBodies.set(key, body);
+  }
+  // Sizes follow the board's measured width, so a resize mints new ones;
+  // drop the lot now and then rather than grow without bound.
+  if (glyphSvgs.size > 400) glyphSvgs.clear();
+  const el = (
+    <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 45 45" width={size} height={size} pointerEvents="none">
+      {body}
     </svg>
   );
+  glyphSvgs.set(cacheKey, el);
+  return el;
 }
 
 export function renderPiece(key: PieceKey, size: number): ReactElement {
