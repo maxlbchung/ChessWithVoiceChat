@@ -207,7 +207,8 @@ record → export → replay → snapshot → scene → canvas → WebM:
      schema changes shape, and keep `parse*Import` accepting older versions (parsers
      currently default missing `formatVersion` to 1).
   3. Storage key versions — IndexedDB/localStorage keys embed a version
-     (`chess.summaries.v2.*`, `chess.identity.v1`, `vcc.settings.v1`). Never mutate a
+     (`chess.summaries.v2.*`, `chess.identity.v1`, `vcc.settings.v1`,
+     `vcc.washes.v1` — the watercolor next-visit cache). Never mutate a
      stored shape in place: bump the key version and write a migration; the pattern is
      `ensureMigrated()` in `storage.ts` (memoized one-shot v1→v2 fan-out).
   4. Landing-page Announcements — the news column at `/` is the user-facing
@@ -308,17 +309,26 @@ record → export → replay → snapshot → scene → canvas → WebM:
   Measure with `scripts/perf-theme.mjs` against `npm run preview` (long tasks and
   frame times; pre-rebrand baseline: FCP ~0.4 s, no long tasks during navigation).
   5. Publish custom properties on `<html>` in batches: each write restyles the
-     whole document (`bakeOnce` sets all fourteen at the end).
+     whole document (`bakeOnce` sets all fourteen at the end). `--wash-page`
+     is declared on `body::before` by a small `<style data-wash>` sheet
+     instead, so a route change restyles one element.
+  6. Keep bakes off the critical path: each visit bakes the NEXT visit's full
+     set (IndexedDB `vcc.washes.v1`, taken and deleted on load, so no painting
+     is ever shown twice) and the next route's page wash, both only after the
+     player has left the page alone for a few seconds (`whenUndisturbed`).
 
-  **Board performance** (v2.43.3; measured on a Pixel 7 profile with 4× CPU
-  throttling — tap-to-paint, long tasks, clock-tick cost):
-  - The piece SVGs are most of the document's elements (~1,600 of ~2,500 with
-    a board up), so they amplify every restyle, paint and layerize. Inside a
-    piece: no `transform` or `opacity` on shapes (each makes a paint property
-    node — offsets are baked into the coordinates, single-shape opacity is
-    fill-/stroke-opacity), `pointer-events: none` on the `<svg>`, and
-    `renderPiece()` returns a cached element per piece + size so React skips
-    the subtree.
+  **Board performance** (v2.43.3–2.43.4; measured on a Pixel 7 profile with
+  4× CPU throttling — tap-to-paint, long tasks, clock-tick cost):
+  - Pieces are drawn from one SVG sprite sheet (all 13 kinds, textures
+    inlined as data URIs) once it has been decoded in idle time after the
+    first paint: each piece is `<svg viewBox=cell><image href=sheet/></svg>`,
+    2 nodes instead of ~45 (a board went from ~1,600 elements to ~240). Until
+    then the inline SVG stands in; `renderPieceSvg()` keeps the inline markup
+    for the video exporter. Inside the inline drawing: no `transform` or
+    `opacity` on shapes (each makes a paint property node — offsets are
+    baked into the coordinates, single-shape opacity is fill-/stroke-opacity)
+    and `pointer-events: none` on the `<svg>`. `renderPiece()` returns a
+    cached element per piece + size so React skips the subtree.
   - `MergeBoard` is a thin wrapper around a memoized board: callbacks are
     made stable (they call the page's latest ones) and data props are
     compared by value, so page re-renders that don't change the board (clock
@@ -326,10 +336,18 @@ record → export → replay → snapshot → scene → canvas → WebM:
     props immutably — mutating a prop array in place would no longer
     re-render the board.
   - A piece drag moves the floater by writing its position to the DOM; the
-    board re-renders only when the square under it changes.
-  - Never call `chess.history()` on a render path: it replays the whole game
+    board re-renders only when the square under it changes. Piece sprites
+    are memoized with stable pointer handlers, keep their React key after a
+    slide/pop animation clears (no remount), and hover tracking ignores
+    touch pointers.
+  - Clocks: with `committedMs` (every game page passes it), `clockLoop.ts`
+    commits only when the running clock's display would change — once a
+    second above 10 s — instead of every 100 ms.
+  - Never call `chess.history()` (verbose or not): it replays the whole game
     with SAN generation (~5 ms at 80 plies on a desktop). Use `plyCount()`
-    (`src/lib/plyCount.ts`).
+    (`src/lib/plyCount.ts`) for lengths, and keep a per-ply log next to the
+    chess.js instance for SAN / last move (`freeLogRef` in `Home.tsx`,
+    `sanLogRef` + `moves` in `Game.tsx`).
   - `[data-sq]:active *` (the grabbing cursor) restyles a whole square per
     press; it is gated to `(any-pointer: fine)`.
 
@@ -363,7 +381,8 @@ record → export → replay → snapshot → scene → canvas → WebM:
 - **SFX**: `src/lib/sfx.ts` — fully procedural Web Audio, no audio files, one master
   gain. `Layout.tsx` plays a click for every `button, a` via a capture-phase listener;
   opt out with `data-no-sfx`.
-- **Sprites**: pieces are inline SVG (`pieceSvgs.tsx`): Cburnett geometry (CC BY-SA)
+- **Sprites**: pieces are SVG (`pieceSvgs.tsx`; drawn from a sprite-sheet image once
+  it's ready — see "Board performance"): Cburnett geometry (CC BY-SA)
   redrawn as ink line art over watercolor — off-register bleed, gradient body wash,
   pooled edge, ink outline, seeded-jitter sketch pass. Plain fills/strokes only, never
   SVG filters (pieces repaint every move); the video
