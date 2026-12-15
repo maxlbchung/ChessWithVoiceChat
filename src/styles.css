@@ -103,8 +103,15 @@ input[type="number"], textarea, [contenteditable="true"] {
    the piece sprite inside them, sandbox palette buttons) flips to the
    filled-circle grabbing cursor. Buttons / X-pointer regions keep their
    own cursor while pressed. `!important` overrides the per-element grab
-   styles (some of which are inline). */
-[data-sq]:active, [data-sq]:active *,
+   styles (some of which are inline). Only where there's a mouse: the
+   `[data-sq]:active *` half restyles the whole square (every node of the
+   piece's SVG) on each press and release, which on a phone cost two style
+   passes per tap for a cursor nobody sees. */
+@media (any-pointer: fine) {
+  [data-sq]:active, [data-sq]:active * {
+    cursor: var(--cursor-grabbing) !important;
+  }
+}
 .sandbox-palette-btn:active {
   cursor: var(--cursor-grabbing) !important;
 }

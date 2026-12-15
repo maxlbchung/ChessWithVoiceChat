@@ -190,13 +190,18 @@ function panelTile(r: Rng): string {
 // Bakes that happen once per document: the static paper/board textures and
 // the control/panel swatches. Rasterized at 1x — each stays under ~50ms of
 // main thread — and slotted into idle time after the first page wash.
+// Published together at the end: every custom property set on <html>
+// restyles the whole document (everything inherits it — with a board up
+// that's ~1,700 elements, ~50 ms a time on a phone), so fourteen separate
+// writes meant fourteen full restyles in the first seconds after load.
 let onceBaked: Promise<void> | null = null;
 function bakeOnce(root: HTMLElement): Promise<void> {
   onceBaked ??= (async () => {
     const r = rng((Math.random() * 2 ** 32) >>> 0);
+    const baked: [string, string][] = [];
     const set = async (name: string, svg: string, w: number, h: number) => {
       await idle();
-      root.style.setProperty(name, await bake(svg, w, h));
+      baked.push([name, await bake(svg, w, h)]);
     };
     for (let i = 1; i <= 3; i++) {
       await set(`--wash-primary-${i}`, swatch(r, pick(r, INDIGO), 1, 'fill'), 240, 80);
@@ -206,6 +211,7 @@ function bakeOnce(root: HTMLElement): Promise<void> {
     await set('--wash-panel', panelTile(r), 360, 360);
     for (let i = 1; i <= 3; i++) await set(`--blot-${i}`, blot(r), 160, 160);
     await set('--paper', paperSvg, 480, 480);
+    for (const [name, value] of baked) root.style.setProperty(name, value);
   })();
   return onceBaked;
 }
