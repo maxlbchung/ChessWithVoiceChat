@@ -3,6 +3,7 @@ import type { Piece as MergePiece } from './mergeChess';
 import type { Replay } from './gameExport';
 import { HERO_INFO, goofballSlides, hollowPurpleOrigin, idxToSq as heroIdxToSq, kingSquareOf } from './heroChess';
 import { idxToSq as sweeperIdxToSq, revealedCounts } from './sweeperChess';
+import { GravityChess } from './gravityChess';
 
 // A board snapshot at a given ply, normalized across every variant into the
 // shared MergePiece board shape plus the optional Hero/Slime/etc. overlays.
@@ -92,6 +93,18 @@ export function displayAt(r: Replay, viewPly: number): DisplaySnapshot {
     const state = r.states[viewPly] ?? r.states[0];
     const lastMove = lastMoveFromUci(viewPly, r.results.map((x) => x.uci));
     return { board: state.board as (MergePiece | null)[], lastMove };
+  }
+  if (r.variant === 'gravity') {
+    const fen = r.fens[viewPly] ?? r.fens[0];
+    const board: (MergePiece | null)[] = [];
+    for (const row of new GravityChess(fen).board()) {
+      for (const cell of row) {
+        if (cell == null) { board.push(null); continue; }
+        const letter = cell.color === 'w' ? cell.type.toUpperCase() : cell.type;
+        board.push({ color: cell.color, letter: letter as MergePiece['letter'] });
+      }
+    }
+    return { board, lastMove: lastMoveFromUci(viewPly, r.results.map((x) => x.uci)) };
   }
   if (r.variant === 'sweeper') {
     const state = r.states[viewPly] ?? r.states[0];

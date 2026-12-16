@@ -2,4 +2,4 @@
 //   major — only when explicitly requested
 //   minor — new feature
 //   patch — bug fix, small change, visual tweak
-export const APP_VERSION = '2.43.4';
+export const APP_VERSION = '2.44.0';

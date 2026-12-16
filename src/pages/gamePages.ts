@@ -15,6 +15,7 @@ export const GAME_PAGES = {
   sweeper: lazyPage(() => import('./SweeperGame').then((m) => m.SweeperGame)),
   setup: lazyPage(() => import('./SetupGame').then((m) => m.SetupGame)),
   secret: lazyPage(() => import('./SecretGame').then((m) => m.SecretGame)),
+  gravity: lazyPage(() => import('./GravityGame').then((m) => m.GravityGame)),
 } satisfies Record<GameVariant, unknown>;
 
 // Resolves once the page for this time control is loaded. Never rejects: a

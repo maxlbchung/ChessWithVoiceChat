@@ -538,6 +538,7 @@ const VARIANT_LABEL: Record<ExportedGame['variant'], string> = {
   sweeper: 'Chesssweeper',
   setup: 'Setup',
   secret: 'Secret Queen',
+  gravity: 'Gravity',
 };
 
 function MovesPanel({
@@ -551,6 +552,8 @@ function MovesPanel({
 }) {
   const moves = replay.variant === 'normal'
     ? replay.san
+    : replay.variant === 'gravity'
+    ? replay.results.map((r) => r.san)
     : replay.results.map((r) => r.uci);
 
   if (moves.length === 0) return <div className="moves-panel"><div className="muted small">No moves.</div></div>;

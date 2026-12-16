@@ -79,7 +79,10 @@ type Props = {
   // at `to` should appear to slide in from `from`". The `key` bumps on every
   // new animation event so React remounts the piece wrapper and the CSS
   // animation re-fires from 0%.
-  slideMoves?: { from: Square; to: Square }[] | null;
+  // `fall` marks a piece that dropped under gravity (from → resting square).
+  // With `via` it first slid from `from` to `via` (the square it moved onto)
+  // and then dropped to `to`.
+  slideMoves?: { from: Square; to: Square; fall?: boolean; via?: Square }[] | null;
   slideKey?: string | number;
   // Squares whose piece should pop in (scale-bounce). Used for pawn
   // promotions. Combines with `slideMoves` so a promotion can both slide
@@ -715,22 +718,41 @@ function MergeBoardImpl({
   }, [hollowPurples]);
 
   const slideMap = useMemo(() => {
-    const m = new Map<Square, { dx: number; dy: number }>();
+    const m = new Map<Square, SlideFrom>();
     if (!slideMoves) return m;
+    // Board-grid position (col/row on screen) of a square, for the offsets.
+    const grid = (sq: Square) => {
+      const file = sq.charCodeAt(0) - 97;
+      const rank = parseInt(sq[1], 10) - 1;
+      return {
+        col: orientation === 'white' ? file : 7 - file,
+        row: orientation === 'white' ? 7 - rank : rank,
+      };
+    };
     for (const mv of slideMoves) {
       if (mv.from === mv.to) continue;
-      const fromFile = mv.from.charCodeAt(0) - 97;
-      const fromRank = parseInt(mv.from[1], 10) - 1;
-      const toFile = mv.to.charCodeAt(0) - 97;
-      const toRank = parseInt(mv.to[1], 10) - 1;
-      const fromCol = orientation === 'white' ? fromFile : 7 - fromFile;
-      const fromRow = orientation === 'white' ? 7 - fromRank : fromRank;
-      const toCol = orientation === 'white' ? toFile : 7 - toFile;
-      const toRow = orientation === 'white' ? 7 - toRank : toRank;
-      m.set(mv.to, {
-        dx: (fromCol - toCol) * squarePx,
-        dy: (fromRow - toRow) * squarePx,
-      });
+      const from = grid(mv.from);
+      const to = grid(mv.to);
+      const dx = (from.col - to.col) * squarePx;
+      const dy = (from.row - to.row) * squarePx;
+      if (!mv.fall) {
+        m.set(mv.to, { dx, dy, kind: 'slide' });
+        continue;
+      }
+      // Gravity drop: the fall distance sets the duration (≈70ms a square).
+      const drop = Math.max(1, Math.abs(to.row - (mv.via ? grid(mv.via).row : from.row)));
+      const durationMs = Math.min(640, 170 + 70 * drop);
+      if (mv.via) {
+        const via = grid(mv.via);
+        m.set(mv.to, {
+          dx, dy, kind: 'hop',
+          viaDx: (via.col - to.col) * squarePx,
+          viaDy: (via.row - to.row) * squarePx,
+          durationMs: durationMs + 260,
+        });
+      } else {
+        m.set(mv.to, { dx, dy, kind: 'drop', durationMs });
+      }
     }
     return m;
   }, [slideMoves, squarePx, orientation]);
@@ -3071,6 +3093,18 @@ function JugTierPips({ tier }: { tier: number }) {
   );
 }
 
+// Offset (px) from a piece's resting square to where it starts its animation.
+// `slide` is the click-to-move glide; `drop` and `hop` are gravity falls
+// (hop = slide to the square it moved onto, then drop to the resting square).
+type SlideFrom = {
+  dx: number;
+  dy: number;
+  kind?: 'slide' | 'drop' | 'hop';
+  viaDx?: number;
+  viaDy?: number;
+  durationMs?: number;
+};
+
 // A sprite re-renders only when what it draws changed: the handlers are
 // stable (see pieceHandlers), and pieces / slide offsets / fade slots are
 // compared by value because the board rebuilds them every render.
@@ -3082,7 +3116,8 @@ function pieceSpritePropsEqual(a: PieceSpriteProps, b: PieceSpriteProps): boolea
   }
   if (Object.keys(a).length !== Object.keys(b).length) return false;
   if (a.piece.color !== b.piece.color || a.piece.letter !== b.piece.letter) return false;
-  if (a.slideFrom?.dx !== b.slideFrom?.dx || a.slideFrom?.dy !== b.slideFrom?.dy) return false;
+  const fa = a.slideFrom, fb = b.slideFrom;
+  if (fa?.dx !== fb?.dx || fa?.dy !== fb?.dy || fa?.kind !== fb?.kind || fa?.viaDx !== fb?.viaDx || fa?.viaDy !== fb?.viaDy || fa?.durationMs !== fb?.durationMs) return false;
   const sa = a.mergeFadeInSlots, sb = b.mergeFadeInSlots;
   if (sa !== sb && (!sa || !sb || sa.length !== sb.length || sa.some((v, i) => v !== sb[i]))) return false;
   return true;
@@ -3123,7 +3158,7 @@ function PieceSpriteView({
   // sprite at the cursor takes over; this one fades to a ghost.
   hidden?: boolean;
   glowColor?: string;
-  slideFrom?: { dx: number; dy: number };
+  slideFrom?: SlideFrom;
   pop?: boolean;
   // When set, the listed merged-piece slots fade in over the last 12% of
   // the merge animation; slots not listed render at full opacity from
@@ -3167,7 +3202,14 @@ function PieceSpriteView({
     ? {
         ['--slide-dx' as any]: `${slideFrom.dx}px`,
         ['--slide-dy' as any]: `${slideFrom.dy}px`,
-        animation: juggernautLeap
+        ...(slideFrom.kind === 'hop'
+          ? { ['--via-dx' as any]: `${slideFrom.viaDx ?? 0}px`, ['--via-dy' as any]: `${slideFrom.viaDy ?? 0}px` }
+          : {}),
+        animation: slideFrom.kind === 'drop'
+          ? `piece-drop ${slideFrom.durationMs ?? 320}ms linear both`
+          : slideFrom.kind === 'hop'
+          ? `piece-hop-drop ${slideFrom.durationMs ?? 600}ms linear both`
+          : juggernautLeap
           ? 'piece-jug-leap-slide 680ms cubic-bezier(0.33, 0, 0.2, 1) both'
           : 'piece-slide 260ms cubic-bezier(0.33, 1, 0.68, 1) both',
         // Slide above neighbouring pieces so a moving piece is never visually

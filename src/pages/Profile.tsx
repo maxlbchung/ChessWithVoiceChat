@@ -346,6 +346,7 @@ const VARIANT_LABEL: Record<GameVariant, string> = {
   sweeper: 'Chesssweeper',
   setup: 'Setup',
   secret: 'Secret Queen',
+  gravity: 'Gravity',
 };
 
 function DaySummaryTable({

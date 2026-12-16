@@ -3137,6 +3137,26 @@ a { color: inherit; text-decoration: none; }
   to   { transform: translate(0, 0); }
 }
 
+/* Gravity drop: the piece starts at its old square and falls to the one it
+   rests on, then bounces once on landing. `piece-hop-drop` first glides to
+   the square the piece moved onto (--via-*), then drops from there. */
+@keyframes piece-drop {
+  0%   { transform: translate(var(--slide-dx, 0), var(--slide-dy, 0)); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  72%  { transform: translate(0, 0); animation-timing-function: ease-out; }
+  84%  { transform: translate(0, -7%); }
+  93%  { transform: translate(0, 1.5%); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes piece-hop-drop {
+  0%   { transform: translate(var(--slide-dx, 0), var(--slide-dy, 0)); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  38%  { transform: translate(var(--via-dx, 0), var(--via-dy, 0)); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  76%  { transform: translate(0, 0); animation-timing-function: ease-out; }
+  88%  { transform: translate(0, -7%); }
+  95%  { transform: translate(0, 1.5%); }
+  100% { transform: translate(0, 0); }
+}
+
 @keyframes piece-jug-leap-slide {
   0%   { transform: translate(var(--slide-dx, 0), var(--slide-dy, 0)); }
   16%  { transform: translate(calc(var(--slide-dx, 0) * 0.88), calc(var(--slide-dy, 0) * 0.88)); }

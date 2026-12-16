@@ -1,4 +1,4 @@
-export type GameVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret';
+export type GameVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret' | 'gravity';
 
 export type TimeControl = {
   id: string;
@@ -43,6 +43,11 @@ export const TIME_CONTROLS: TimeControl[] = [
   { id: 'secret-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'secret' },
   { id: 'secret-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'secret' },
   { id: 'secret-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'secret' },
+  // Gravity: standard chess, but every non-pawn piece drops to its own back
+  // rank when the square under it is empty (see gravityChess.ts).
+  { id: 'gravity-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'gravity' },
+  { id: 'gravity-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'gravity' },
+  { id: 'gravity-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'gravity' },
 ];
 
 export function getTimeControl(id: string): TimeControl | undefined {
@@ -75,6 +80,10 @@ export function isSetupTimeControl(id: string): boolean {
 
 export function isSecretTimeControl(id: string): boolean {
   return getTimeControl(id)?.variant === 'secret';
+}
+
+export function isGravityTimeControl(id: string): boolean {
+  return getTimeControl(id)?.variant === 'gravity';
 }
 
 export function timeControlsForVariant(variant: GameVariant): TimeControl[] {

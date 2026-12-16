@@ -34,6 +34,12 @@ export const GRID_COUNT = 5;
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    date: '2026-12-16',
+    kind: 'new',
+    title: 'Gravity: pieces fall to their side',
+    body: 'A new mode in the lobby: standard chess, except every piece but the pawns drops toward its own back rank when nothing is under it. A bishop that slides over empty air lands on the first piece or the board edge. Knights still jump.',
+  },
+  {
     date: '2026-12-14',
     kind: 'new',
     title: 'Party mode: chess for the whole group',

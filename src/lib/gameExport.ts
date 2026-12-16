@@ -55,6 +55,7 @@ import {
   type GameState as SecretState,
   type MoveResult as SecretResult,
 } from './secretChess';
+import { GravityChess, type Fall } from './gravityChess';
 import type {
   GameEndReason,
   GameOutcome,
@@ -210,7 +211,7 @@ export function parseGameImport(text: string): ExportedGame {
   if (
     variant !== 'normal' && variant !== 'merge' && variant !== 'two' &&
     variant !== 'cash' && variant !== 'hero' && variant !== 'sweeper' &&
-    variant !== 'setup' && variant !== 'secret'
+    variant !== 'setup' && variant !== 'secret' && variant !== 'gravity'
   ) {
     throw new GameImportError('Missing or unknown variant.');
   }
@@ -408,9 +409,34 @@ export type ReplaySecret = {
   results: SecretResult[];
 };
 
-export type Replay = ReplayNormal | ReplayMerge | ReplayTwo | ReplayCash | ReplayHero | ReplaySweeper | ReplaySetup | ReplaySecret;
+// Gravity keeps the FEN after every ply (the board is a settled position, not
+// a pure function of the move list) plus the per-move SAN and drops.
+export type ReplayGravity = {
+  variant: 'gravity';
+  fens: string[];
+  results: { uci: string; san: string; falls: Fall[] }[];
+};
+
+export type Replay = ReplayNormal | ReplayMerge | ReplayTwo | ReplayCash | ReplayHero | ReplaySweeper | ReplaySetup | ReplaySecret | ReplayGravity;
 
 export function buildReplay(exp: ExportedGame): Replay {
+  if (exp.variant === 'gravity') {
+    const g = new GravityChess();
+    const fens = [g.fen()];
+    const results: ReplayGravity['results'] = [];
+    for (let i = 0; i < exp.moves.length; i++) {
+      const uci = exp.moves[i].uci;
+      let mv;
+      try {
+        mv = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      } catch {
+        throw new GameImportError(`Illegal gravity move at ply ${i + 1} (${uci}).`);
+      }
+      fens.push(mv.fenAfter);
+      results.push({ uci, san: mv.san, falls: mv.falls });
+    }
+    return { variant: 'gravity', fens, results };
+  }
   if (exp.variant === 'normal') {
     const chess = new Chess();
     const san: string[] = [];

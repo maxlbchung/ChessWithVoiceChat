@@ -1152,6 +1152,16 @@ function buildMissileWhistle(dest: AudioNode, t: number) {
   src.start(t);
   src.stop(t + dur + 0.04);
 }
+// Gravity drop — a falling whistle as a piece drops through the air, then a
+// soft wooden thump when it lands on a piece or the board edge.
+export function playFall() {
+  const bus = ensureChessBus();
+  const t = getCtx().currentTime;
+  blip({ dest: bus, startAt: t, freq: 760, freqEnd: 210, durMs: 230, type: 'triangle', peak: 0.1, lpHz: 2800 });
+  blip({ dest: bus, startAt: t + 0.2, freq: 150, freqEnd: 58, durMs: 150, type: 'sine', peak: 0.4 });
+  blip({ dest: bus, startAt: t + 0.2, freq: 340, freqEnd: 170, durMs: 60, type: 'triangle', peak: 0.12, lpHz: 1400 });
+}
+
 export function playMissileWhistle() {
   buildMissileWhistle(ensureChessBus(), getCtx().currentTime);
 }

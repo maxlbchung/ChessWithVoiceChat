@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Chessicles (formerly Voice Chat Chess / VCC) — eight chess variants (Normal, Merge, Guerrilla, Cash Money,
+Chessicles (formerly Voice Chat Chess / VCC) — nine chess variants (Normal, Merge, Guerrilla, Cash Money,
 Hero, Chesssweeper, Setup, Secret Queen) played P2P over WebRTC with voice chat.
 Vite + React 18 + TS, custom variant engines, Cloudflare Pages + Worker/D1 backend.
 

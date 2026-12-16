@@ -1,6 +1,6 @@
 # Architecture
 
-Chessicles (formerly Voice Chat Chess / VCC): eight chess variants played P2P over WebRTC with optional voice
+Chessicles (formerly Voice Chat Chess / VCC): nine chess variants played P2P over WebRTC with optional voice
 chat. Vite 5 + React 18 + TypeScript, zustand, react-router-dom v6 (hash router),
 peerjs, chess.js, idb-keyval. Front end deploys to Cloudflare Pages; a small Cloudflare
 Worker + D1 handles matchmaking and TURN credential minting.
@@ -12,7 +12,7 @@ engine smoke tests, and Playwright drivers in the gitignored `scripts/` folder
 ## Game modes
 
 `GameVariant` lives in `src/lib/timeControls.ts`:
-`'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret'`.
+`'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret' | 'gravity'`.
 
 | Variant id | UI name | Page | Engine |
 | --- | --- | --- | --- |
@@ -24,6 +24,7 @@ engine smoke tests, and Playwright drivers in the gitignored `scripts/` folder
 | `sweeper` | Chesssweeper | `src/pages/SweeperGame.tsx` | `src/lib/sweeperChess.ts` |
 | `setup` | Setup | `src/pages/SetupGame.tsx` | `src/lib/setupChess.ts` |
 | `secret` | Secret Queen | `src/pages/SecretGame.tsx` | `src/lib/secretChess.ts` |
+| `gravity` | Gravity | `src/pages/GravityGame.tsx` | `src/lib/gravityChess.ts` |
 
 Naming skew to remember: variant id `two`, engine file `chess2.ts`, UI name "Guerrilla".
 
@@ -46,7 +47,7 @@ Time-control ids encode variant × control; 3 controls per variant, 24 total, in
 `TIME_CONTROLS` (`src/lib/timeControls.ts`).
 
 **Code splitting.** Only Home (+ Layout, GameRoute) is in the entry chunk. Join,
-Sandbox, Review, Profile and Settings (`src/pages/routePages.ts`) and the eight game
+Sandbox, Review, Profile and Settings (`src/pages/routePages.ts`) and the nine game
 pages (`src/pages/gamePages.ts`) are separate chunks built with `lazyPage()`
 (`src/lib/lazyPage.ts`): a `React.lazy` that renders synchronously once `preload()`
 has resolved, and reloads once if a chunk 404s after a deploy. Layout wraps the
@@ -101,6 +102,10 @@ Relationships:
 - `heroChess.ts` is the largest engine (standard chess + all hero state; own castling,
   freeze/stun/missile/slime/earthquake/explosive substate). See "Hero system".
 - `cashChess.ts` adds the economy (`SHOP_PRICES`, `CASH_IN_REWARD`, `buyUci`).
+- `gravityChess.ts` is standard chess plus gravity: after every move `settle()` drops each
+  non-pawn piece until it rests on a piece or the edge (`falls` on the move result drive the
+  drop animation). Its `GravityChess` class mirrors the chess.js calls the pages use, so
+  `GravityGame.tsx` is a copy of `Game.tsx`; Review replays store a FEN per ply.
 - Specials ride the normal move pipeline as pseudo-UCI strings: hero abilities are
   `!`-prefixed (`!F<sq>`, `!L<from><to>`…), cash purchases use `buyUci()` codes.
 - `src/lib/boardAttacks.ts` is display-only (checkmate arrows for the video editor),

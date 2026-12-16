@@ -4,7 +4,7 @@ Eight flavors of chess, played peer-to-peer with optional voice chat. Moves and 
 
 ## Game modes
 
-Chessicles ships with eight variants. Each one is playable solo in free-play (with full history scrubbing and branching) or online via the matchmaker. Every mode has the same three time controls: **5 min**, **10 min**, and **+1 min / move**.
+Chessicles ships with nine variants. Each one is playable solo in free-play (with full history scrubbing and branching) or online via the matchmaker. Every mode has the same three time controls: **5 min**, **10 min**, and **+1 min / move**.
 
 | Mode | What's different |
 | --- | --- |
@@ -33,7 +33,7 @@ Chessicles ships with eight variants. Each one is playable solo in free-play (wi
 
 ## Features
 
-- ♟️ Eight variants — Normal, Merge, Two, Cash Money, Hero, Chesssweeper, Setup, Secret Queen
+- ♟️ Nine variants — Normal, Merge, Two, Cash Money, Hero, Chesssweeper, Setup, Secret Queen, Gravity
 - 🎲 Free-play mode for every variant — scrub the move history, branch new lines, try anything against yourself
 - ⏱️ Three time controls per variant — 5 min, 10 min, +1 min / move (with tenths-of-a-second display under 10s)
 - 🎯 Local ELO ratings (K=32 < 30 games, K=24 after)

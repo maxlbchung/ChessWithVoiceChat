@@ -10,7 +10,7 @@ type Props = {
   activityCounts?: Record<string, number>;
 };
 
-type SectionKey = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret';
+type SectionKey = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret' | 'gravity';
 
 export function TimeModeSelector({ selectedId, onSelect, disabled, activityCounts }: Props) {
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({
@@ -22,6 +22,7 @@ export function TimeModeSelector({ selectedId, onSelect, disabled, activityCount
     sweeper: false,
     setup: false,
     secret: false,
+    gravity: false,
   });
   const toggle = (k: SectionKey) => {
     if (open[k]) sfx.playClose(); else sfx.playOpen();
@@ -118,6 +119,15 @@ export function TimeModeSelector({ selectedId, onSelect, disabled, activityCount
           it makes a move a pawn couldn&apos;t, the disguise drops.
         </Blurb>
         {renderGrid(timeControlsForVariant('secret'))}
+      </Section>
+
+      <Section title="Gravity" open={open.gravity} onToggle={() => toggle('gravity')}>
+        <Blurb short={<>Every piece but the pawns falls to its own back rank when there is nothing under it.</>}>
+          Standard chess with gravity: every piece except the pawns is pulled
+          toward its own side. Move a bishop over empty air and it drops until
+          it lands on a piece or the board edge. Knights still jump.
+        </Blurb>
+        {renderGrid(timeControlsForVariant('gravity'))}
       </Section>
     </div>
   );
