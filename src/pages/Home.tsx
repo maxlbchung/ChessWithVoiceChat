@@ -11,6 +11,16 @@ import { CashShop } from '../components/CashShop';
 import { TimeModeSelector } from '../components/TimeModeSelector';
 import { TIME_CONTROLS, type TimeControl } from '../lib/timeControls';
 import {
+  gravityApply,
+  gravityInitial,
+  gravityLegal,
+  gravityMotion,
+  squareIndex as gravitySqToIdx,
+  type GravityResult,
+  type GravitySlide,
+  type GravityState,
+} from '../lib/gravityChess';
+import {
   initialState as mergeInitial,
   applyMove as mergeApply,
   legalMovesFrom as mergeLegal,
@@ -133,7 +143,7 @@ import * as sfx from '../lib/sfx';
 // before the merged game, and Secret Queen has you pick both fakes (each
 // rendered with the owner-shadow pawn marker; the reveal still fires on the
 // fake's first non-pawn-shaped move so the moment previews).
-type FreeVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret';
+type FreeVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret' | 'gravity';
 
 type Mode = 'idle' | 'searching' | 'hosting';
 
@@ -175,7 +185,7 @@ export function Home() {
   // resolver knows which engine's apply path to dispatch to.
   const [freePromo, setFreePromo] = useState<{
     from: string; to: string;
-    variant: 'normal' | 'merge' | 'two' | 'hero' | 'sweeper' | 'setup' | 'secret';
+    variant: 'normal' | 'merge' | 'two' | 'hero' | 'sweeper' | 'setup' | 'secret' | 'gravity';
     viaClick: boolean;
   } | null>(null);
   const [freeSelected, setFreeSelected] = useState<string | null>(null);
@@ -191,6 +201,8 @@ export function Home() {
   const [mergeResults, setMergeResults] = useState<MergeResult[]>([]);
   const [twoStates, setTwoStates] = useState<TwoState[]>(() => [twoInitial()]);
   const [twoResults, setTwoResults] = useState<TwoResult[]>([]);
+  const [gravityStates, setGravityStates] = useState<GravityState[]>(() => [gravityInitial()]);
+  const [gravityResults, setGravityResults] = useState<GravityResult[]>([]);
   const [cashStates, setCashStates] = useState<CashState[]>(() => [cashInitial()]);
   const [cashResults, setCashResults] = useState<CashResult[]>([]);
   // Shop selection (Cash only). When set, board clicks attempt to place the
@@ -288,12 +300,14 @@ export function Home() {
   const [heroDoomedPieces, setHeroDoomedPieces] = useState<{ sq: string; letter: string }[]>([]);
   // Click-to-move smooth slide for free play. Each entry says "the piece now
   // at `to` should appear to slide in from `from`". `key` bumps every event.
-  const [slideAnim, setSlideAnim] = useState<{ moves: { from: string; to: string }[]; key: number } | null>(null);
+  const [slideAnim, setSlideAnim] = useState<{ moves: GravitySlide[]; key: number } | null>(null);
   const [popAnim, setPopAnim] = useState<{ squares: string[]; key: number } | null>(null);
   const [mergeAnim, setMergeAnim] = useState<{ from: string; to: string; fromLetter: string; toLetter: string; mergedLetter: string; key: number; releasePx?: { x: number; y: number } } | null>(null);
   useEffect(() => {
     if (!slideAnim) return;
-    const t = window.setTimeout(() => setSlideAnim(null), 760);
+    // Outlives the slowest motion: a gravity hop-then-drop lands at ~680ms
+    // and its dust puff runs ~660ms after that.
+    const t = window.setTimeout(() => setSlideAnim(null), 1400);
     return () => clearTimeout(t);
   }, [slideAnim]);
   useEffect(() => {
@@ -319,6 +333,8 @@ export function Home() {
     setMergeResults([]);
     setTwoStates([twoInitial()]);
     setTwoResults([]);
+    setGravityStates([gravityInitial()]);
+    setGravityResults([]);
     setCashStates([cashInitial()]);
     setCashResults([]);
     setCashShopLetter(null);
@@ -402,6 +418,7 @@ export function Home() {
   }, [previewChess, freeFen]);
   const mergeViewState: MergeState = mergeStates[freeViewPly] ?? mergeStates[0];
   const twoViewState: TwoState = twoStates[freeViewPly] ?? twoStates[0];
+  const gravityViewState: GravityState = gravityStates[freeViewPly] ?? gravityStates[0];
   const cashViewState: CashState = cashStates[freeViewPly] ?? cashStates[0];
   const heroBaseState: HeroState = heroStates[freeViewPly] ?? heroStates[0];
   // Position after the staged first Goofball leg. It's still the same side's
@@ -426,6 +443,7 @@ export function Home() {
     freeVariant === 'normal' ? plyCount(freeChess) :
     freeVariant === 'merge' ? mergeResults.length :
     freeVariant === 'two' ? twoResults.length :
+    freeVariant === 'gravity' ? gravityResults.length :
     freeVariant === 'cash' ? cashResults.length :
     freeVariant === 'sweeper' ? sweeperResults.length :
     freeVariant === 'setup' ? setupResults.length :
@@ -435,6 +453,7 @@ export function Home() {
     freeVariant === 'normal' ? previewChess.turn() :
     freeVariant === 'merge' ? mergeViewState.turn :
     freeVariant === 'two' ? twoViewState.turn :
+    freeVariant === 'gravity' ? gravityViewState.turn :
     freeVariant === 'cash' ? cashViewState.turn :
     freeVariant === 'sweeper' ? sweeperViewState.turn :
     freeVariant === 'setup' ? (setupViewState?.turn ?? 'w') :
@@ -461,6 +480,11 @@ export function Home() {
       const r = twoResults[freeViewPly - 1];
       if (!r?.checkmate) return null;
       return { winner: twoViewState.turn === 'w' ? 'b' : 'w' };
+    }
+    if (freeVariant === 'gravity') {
+      const r = gravityResults[freeViewPly - 1];
+      if (!r?.checkmate) return null;
+      return { winner: gravityViewState.turn === 'w' ? 'b' : 'w' };
     }
     if (freeVariant === 'cash') {
       const r = cashResults[freeViewPly - 1];
@@ -495,7 +519,7 @@ export function Home() {
     const r = heroResults[freeViewPly - 1];
     if (!r?.checkmate) return null;
     return { winner: heroViewState.turn === 'w' ? 'b' : 'w' };
-  }, [freeVariant, previewChess, freeViewPly, mergeResults, mergeViewState.turn, twoResults, twoViewState.turn, cashResults, cashViewState.turn, heroResults, heroViewState.turn, sweeperResults, sweeperViewState, setupResults, setupViewState, secretResults, secretViewState]);
+  }, [freeVariant, previewChess, freeViewPly, mergeResults, mergeViewState.turn, twoResults, twoViewState.turn, gravityResults, gravityViewState.turn, cashResults, cashViewState.turn, heroResults, heroViewState.turn, sweeperResults, sweeperViewState, setupResults, setupViewState, secretResults, secretViewState]);
 
   const freeLegalTargets = useMemo<string[]>(() => {
     if (!freeSelected) return [];
@@ -533,6 +557,13 @@ export function Home() {
       to: m.to, isCapture: m.isCapture, isMerge: m.isSpecial,
     }));
   }, [freeVariant, freeSelected, twoViewState]);
+
+  const gravityLegalTargets = useMemo(() => {
+    if (freeVariant !== 'gravity' || !freeSelected) return [];
+    return gravityLegal(gravityViewState, freeSelected).map((m) => ({
+      to: m.to, isCapture: m.isCapture, isMerge: false,
+    }));
+  }, [freeVariant, freeSelected, gravityViewState]);
 
   const sweeperLegalTargets = useMemo(() => {
     if (freeVariant !== 'sweeper' || !freeSelected) return [];
@@ -747,6 +778,7 @@ export function Home() {
       return m ? { from: m.from, to: m.to } : null;
     } else if (freeVariant === 'merge') uci = mergeResults[freeViewPly - 1]?.uci;
     else if (freeVariant === 'two') uci = twoResults[freeViewPly - 1]?.uci;
+    else if (freeVariant === 'gravity') uci = gravityResults[freeViewPly - 1]?.uci;
     else if (freeVariant === 'cash') uci = cashResults[freeViewPly - 1]?.uci;
     else if (freeVariant === 'hero') uci = heroResults[freeViewPly - 1]?.uci;
     else if (freeVariant === 'sweeper') uci = sweeperResults[freeViewPly - 1]?.uci;
@@ -794,7 +826,7 @@ export function Home() {
     if (aborted != null) return { from: uci.slice(0, 2), to: sweeperIdxToSq(aborted) };
     return { from: uci.slice(0, 2), to: uci.slice(2, 4) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [freeVariant, freeViewPly, freeFen, mergeResults, twoResults, cashResults, heroResults, heroStates, sweeperResults, setupResults, secretResults]);
+  }, [freeVariant, freeViewPly, freeFen, mergeResults, twoResults, gravityResults, cashResults, heroResults, heroStates, sweeperResults, setupResults, secretResults]);
 
   const applyFreeMove = (from: string, to: string, promotion?: string, viaClick = false): boolean => {
     while (plyCount(freeChess) > freeViewPly) {
@@ -931,6 +963,31 @@ export function Home() {
     }
     if (animationsEnabled && !!promotion) {
       setPopAnim({ squares: [to], key: Date.now() });
+    }
+    return true;
+  };
+
+  const applyGravityMove = (from: string, to: string, promotion?: 'Q' | 'R' | 'B' | 'N', viaClick = false): boolean => {
+    const truncStates = gravityStates.slice(0, freeViewPly + 1);
+    const truncResults = gravityResults.slice(0, freeViewPly);
+    const base = truncStates[truncStates.length - 1];
+    const res = gravityApply(base, from + to + (promotion ? promotion.toLowerCase() : ''));
+    if (!res) return false;
+    const r = res.result;
+    if (r.flags.includes('k') || r.flags.includes('q')) sfx.playCastle();
+    else if (r.captured) sfx.playCapture();
+    else if (r.falls.length) sfx.playFall();
+    else sfx.playMove();
+    if (r.checkmate) sfx.playWin();
+    else if (r.check) sfx.playCheck();
+    setGravityStates([...truncStates, res.state]);
+    setGravityResults([...truncResults, r]);
+    setFreeViewPly(truncStates.length);
+    setFreeSelected(null);
+    if (animationsEnabled) {
+      const motion = gravityMotion(r, from, to, viaClick);
+      if (motion.length) setSlideAnim({ moves: motion, key: Date.now() });
+      if (promotion) setPopAnim({ squares: [r.falls.find((f) => f.from === to)?.to ?? to], key: Date.now() });
     }
     return true;
   };
@@ -1582,7 +1639,7 @@ export function Home() {
   // Detect whether `from`→`to` would promote a pawn for the given variant.
   // Cash has no promotion (pawns cash in for gold instead) — always false.
   const isPromotionMove = (
-    variant: 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret',
+    variant: 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'sweeper' | 'setup' | 'secret' | 'gravity',
     from: string,
     to: string,
   ): boolean => {
@@ -1592,6 +1649,10 @@ export function Home() {
     if (variant === 'normal') {
       const p = previewChess.get(from as any);
       return !!p && p.type === 'p';
+    }
+    if (variant === 'gravity') {
+      const p = gravityViewState.board[gravitySqToIdx(from)];
+      return !!p && p.letter.toUpperCase() === 'P';
     }
     const idx =
       variant === 'merge' ? mergeSqToIdx(from) :
@@ -1640,6 +1701,12 @@ export function Home() {
       const valid: 'Q' | 'R' | 'B' | 'N' = ['Q', 'R', 'B', 'N'].includes(letter)
         ? (letter as 'Q' | 'R' | 'B' | 'N') : 'Q';
       applySweeperMove(from, to, valid, viaClick);
+      return;
+    }
+    if (variant === 'gravity') {
+      const valid: 'Q' | 'R' | 'B' | 'N' = ['Q', 'R', 'B', 'N'].includes(letter)
+        ? (letter as 'Q' | 'R' | 'B' | 'N') : 'Q';
+      applyGravityMove(from, to, valid, viaClick);
       return;
     }
     if (variant === 'setup') {
@@ -1699,6 +1766,14 @@ export function Home() {
       return true;
     }
     return applyTwoMove(from, to);
+  };
+  const handleGravityDrop = (from: string, to: string): boolean => {
+    if (!gravityLegal(gravityViewState, from).some((m) => m.to === to)) return false;
+    if (isPromotionMove('gravity', from, to)) {
+      setFreePromo({ from, to, variant: 'gravity', viaClick: false });
+      return true;
+    }
+    return applyGravityMove(from, to);
   };
   const handleCashDrop = (from: string, to: string): boolean => {
     return applyCashMove(from, to);
@@ -1819,6 +1894,24 @@ export function Home() {
       }
       const piece = twoViewState.board[twoSqToIdx(square)];
       if (piece && piece.color === twoViewState.turn) {
+        setFreeSelected(square);
+        return;
+      }
+      setFreeSelected(null);
+      return;
+    }
+    if (freeVariant === 'gravity') {
+      if (freeSelected && gravityLegalTargets.some((t) => t.to === square)) {
+        if (isPromotionMove('gravity', freeSelected, square)) {
+          setFreePromo({ from: freeSelected, to: square, variant: 'gravity', viaClick: true });
+          setFreeSelected(null);
+          return;
+        }
+        applyGravityMove(freeSelected, square, undefined, true);
+        return;
+      }
+      const piece = gravityViewState.board[gravitySqToIdx(square)];
+      if (piece && piece.color === gravityViewState.turn) {
         setFreeSelected(square);
         return;
       }
@@ -2067,6 +2160,12 @@ export function Home() {
       if (freeSelected !== from) setFreeSelected(from);
       return;
     }
+    if (freeVariant === 'gravity') {
+      const piece = gravityViewState.board[gravitySqToIdx(from)];
+      if (!piece || piece.color !== gravityViewState.turn) return;
+      if (freeSelected !== from) setFreeSelected(from);
+      return;
+    }
     if (freeVariant === 'cash') {
       if (cashShopLetter) setCashShopLetter(null);
       const piece = cashViewState.board[cashSqToIdx(from)];
@@ -2135,6 +2234,8 @@ export function Home() {
     setMergeResults([]);
     setTwoStates([twoInitial()]);
     setTwoResults([]);
+    setGravityStates([gravityInitial()]);
+    setGravityResults([]);
     setCashStates([cashInitial()]);
     setCashResults([]);
     setCashShopLetter(null);
@@ -2223,6 +2324,20 @@ export function Home() {
                   `mine-view-${p}-${r.uci}`,
                 );
               } else if (r.check && !r.checkmate) sfx.playCheck();
+            } else {
+              if (r.captured) sfx.playCaptureReversed(); else sfx.playMoveReversed();
+              if (r.check) sfx.playCheckReversed();
+            }
+          }
+        } else if (freeVariant === 'gravity') {
+          const r = gravityResults[forward ? p : next];
+          if (r) {
+            if (forward) {
+              if (r.flags.includes('k') || r.flags.includes('q')) sfx.playCastle();
+              else if (r.captured) sfx.playCapture();
+              else if (r.falls.length) sfx.playFall();
+              else sfx.playMove();
+              if (r.check && !r.checkmate) sfx.playCheck();
             } else {
               if (r.captured) sfx.playCaptureReversed(); else sfx.playMoveReversed();
               if (r.check) sfx.playCheckReversed();
@@ -3004,6 +3119,7 @@ export function Home() {
                   { value: 'sweeper', label: 'Chesssweeper' },
                   { value: 'setup',  label: 'Setup' },
                   { value: 'secret', label: 'Secret Queen' },
+                  { value: 'gravity', label: 'Gravity' },
                 ]}
                 onChange={(next) => {
                   if (next !== freeVariant) {
@@ -3014,6 +3130,7 @@ export function Home() {
                     else if (next === 'sweeper') sfx.playExplosion();
                     else if (next === 'setup') sfx.playPlace();
                     else if (next === 'secret') sfx.playTwinJutsu();
+                    else if (next === 'gravity') sfx.playFall();
                     else sfx.playMove();
                   }
                   setFreeVariant(next);
@@ -3160,6 +3277,27 @@ export function Home() {
                   popKey={popAnim?.key}
                   mergeAnim={mergeAnim}
                   clearAnnotationsKey={freeAnnotationsClearKey}
+                />
+              ) : freeVariant === 'gravity' ? (
+                <MergeBoard
+                  board={gravityViewState.board as unknown as (MergePiece | null)[]}
+                  orientation={freeOrientation}
+                  selectedSquare={freeSelected}
+                  legalTargets={gravityLegalTargets}
+                  onSquareClick={onFreeSquareClick}
+                  onPieceDrop={handleGravityDrop}
+                  onDragStartSquare={onFreeDragStart}
+                  lastMove={freeLastMove}
+                  slideMoves={slideAnim?.moves}
+                  slideKey={slideAnim?.key}
+                  popSquares={popAnim?.squares}
+                  popKey={popAnim?.key}
+                  clearAnnotationsKey={freeAnnotationsClearKey}
+                  checkSquares={
+                    gravityResults[freeViewPly - 1]?.check
+                      ? kingSquaresForBoard(gravityViewState.board as unknown as (MergePiece | null)[], gravityViewState.turn)
+                      : null
+                  }
                 />
               ) : freeVariant === 'cash' ? (
                 <MergeBoard
@@ -3309,6 +3447,7 @@ export function Home() {
                     freePromo.variant === 'normal' ? previewChess.turn() :
                     freePromo.variant === 'merge' ? mergeViewState.turn :
                     freePromo.variant === 'two' ? twoViewState.turn :
+                    freePromo.variant === 'gravity' ? gravityViewState.turn :
                     freePromo.variant === 'setup' ? (setupViewState?.turn ?? 'w') :
                     freePromo.variant === 'secret' ? (secretViewState?.turn ?? 'w') :
                     heroViewState.turn

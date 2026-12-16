@@ -65,14 +65,28 @@ function dropTarget(i: number, color: Color): number {
 // `board` and returns the pieces that moved, as origin → resting square.
 // Scan order is fixed (ascending index), so both peers settle identically.
 export function settle(board: Cell[]): Fall[] {
-  const origin = new Map<Piece, number>();
+  return settleWith(board, (p) => p.type === 'p');
+}
+
+// settle() for boards in the MergeBoard shape ({ color, letter }), e.g. the
+// Sandbox. Returns a settled copy; the input is left alone.
+export function settleLetterBoard<T extends { color: Color; letter: string }>(
+  board: (T | null)[],
+): { board: (T | null)[]; falls: Fall[] } {
+  const copy = board.slice();
+  const falls = settleWith(copy, (p) => p.letter.toUpperCase() === 'P');
+  return { board: copy, falls };
+}
+
+function settleWith<T extends { color: Color }>(board: (T | null)[], isPawn: (p: T) => boolean): Fall[] {
+  const origin = new Map<T, number>();
   board.forEach((p, i) => { if (p) origin.set(p, i); });
   let moved = true;
   while (moved) {
     moved = false;
     for (let i = 0; i < 64; i++) {
       const p = board[i];
-      if (!p || p.type === 'p') continue;
+      if (!p || isPawn(p)) continue;
       const j = dropTarget(i, p.color);
       if (j >= 0 && !board[j]) {
         board[j] = p;
@@ -94,6 +108,8 @@ export function settle(board: Cell[]): Fall[] {
 // ------------------------------------------------------------------
 
 function attacked(board: Cell[], target: number, by: Color): boolean {
+  // No such square (e.g. a side with no king in a Sandbox position).
+  if (target < 0 || target > 63) return false;
   const r = target >> 3;
   const c = target & 7;
   const at = (rr: number, cc: number): Cell | undefined =>
@@ -410,9 +426,16 @@ export class GravityChess {
   private log: GravityMove[] = [];
   private keys: string[];
 
-  constructor(fen: string = GRAVITY_START_FEN) {
+  // `keys` carries earlier position keys (for threefold repetition) when a
+  // game is resumed from a snapshot; it must end with this position's key.
+  constructor(fen: string = GRAVITY_START_FEN, keys?: string[]) {
     this.pos = parseFen(fen).pos;
-    this.keys = [positionKey(this.pos)];
+    this.keys = keys?.length ? keys.slice() : [positionKey(this.pos)];
+  }
+
+  // Position keys so far, oldest first (see the constructor).
+  positionKeys(): string[] {
+    return this.keys.slice();
   }
 
   turn(): Color {
@@ -545,4 +568,119 @@ function parsePosFromFen(fen: string): Pos {
 
 function stripSuffix(san: string): string {
   return san.replace(/[+#]$/, '');
+}
+
+// ------------------------------------------------------------------
+// Snapshot API (free play / Sandbox): immutable states + per-ply results,
+// the same shape the other variant engines use.
+// ------------------------------------------------------------------
+
+export type GravityBoardPiece = { color: Color; letter: string };
+
+export type GravityState = {
+  fen: string;
+  // Position keys up to and including this one (threefold repetition).
+  keys: string[];
+  board: (GravityBoardPiece | null)[];
+  turn: Color;
+};
+
+export type GravityResult = GravityMove & {
+  uci: string;
+  check: boolean;
+  checkmate: boolean;
+  stalemate: boolean;
+  threefold: boolean;
+  insufficient: boolean;
+  fiftyMove: boolean;
+};
+
+function snapshot(g: GravityChess): GravityState {
+  const board: (GravityBoardPiece | null)[] = [];
+  for (const row of g.board()) {
+    for (const c of row) board.push(c ? { color: c.color, letter: c.color === 'w' ? c.type.toUpperCase() : c.type } : null);
+  }
+  return { fen: g.fen(), keys: g.positionKeys(), board, turn: g.turn() };
+}
+
+// FEN for a freeform board (Sandbox): `turn` to move, optional en-passant
+// square, no castling (the Sandbox moves one piece at a time).
+export function gravityFenFromBoard(
+  board: ({ color: Color; letter: string } | null)[],
+  turn: Color,
+  enPassant: string | null = null,
+): string {
+  const cells: Cell[] = board.map((p) => (p ? { type: p.letter.toLowerCase() as PieceType, color: p.color } : null));
+  return `${placementOf(cells)} ${turn} - ${enPassant ?? '-'} 0 1`;
+}
+
+export function gravityInitial(fen: string = GRAVITY_START_FEN): GravityState {
+  return snapshot(new GravityChess(fen));
+}
+
+export function gravityLegal(s: GravityState, from: string): { to: string; isCapture: boolean; promotion?: PieceType }[] {
+  const seen = new Set<string>();
+  const out: { to: string; isCapture: boolean }[] = [];
+  for (const m of new GravityChess(s.fen, s.keys).moves({ square: from, verbose: true })) {
+    if (seen.has(m.to)) continue; // promotions list one target four times
+    seen.add(m.to);
+    out.push({ to: m.to, isCapture: !!m.captured });
+  }
+  return out;
+}
+
+// `uci` is from+to plus an optional promotion letter (either case).
+export function gravityApply(s: GravityState, uci: string): { state: GravityState; result: GravityResult } | null {
+  const g = new GravityChess(s.fen, s.keys);
+  let mv: GravityMove;
+  try {
+    mv = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4]?.toLowerCase() });
+  } catch {
+    return null;
+  }
+  const result: GravityResult = {
+    ...mv,
+    uci: mv.from + mv.to + (mv.promotion ?? ''),
+    check: g.isCheck(),
+    checkmate: g.isCheckmate(),
+    stalemate: g.isStalemate(),
+    threefold: g.isThreefoldRepetition(),
+    insufficient: g.isInsufficientMaterial(),
+    fiftyMove: g.isDraw(),
+  };
+  return { state: snapshot(g), result };
+}
+
+// ------------------------------------------------------------------
+// Board motion (MergeBoard slideMoves) for one move
+// ------------------------------------------------------------------
+
+export type GravitySlide = { from: string; to: string; fall?: boolean; via?: string };
+
+// The mover slides onto `to` when `slideMover` (a click, or an opponent's
+// move); a drag already shows it there. A mover that also dropped hops to `to`
+// and falls from there. Every other piece that dropped falls from its old
+// square. A castling rook slides beside the king along with it.
+export function gravityMotion(
+  m: Pick<GravityMove, 'falls' | 'flags'>,
+  from: string,
+  to: string,
+  slideMover: boolean,
+): GravitySlide[] {
+  const out: GravitySlide[] = [];
+  const moverFell = m.falls.find((f) => f.from === to);
+  if (moverFell) {
+    out.push(slideMover
+      ? { from, to: moverFell.to, fall: true, via: to }
+      : { from: to, to: moverFell.to, fall: true });
+  } else if (slideMover) {
+    out.push({ from, to });
+    const rank = to[1];
+    if (m.flags.includes('k')) out.push({ from: `h${rank}`, to: `f${rank}` });
+    else if (m.flags.includes('q')) out.push({ from: `a${rank}`, to: `d${rank}` });
+  }
+  for (const f of m.falls) {
+    if (f !== moverFell) out.push({ from: f.from, to: f.to, fall: true });
+  }
+  return out;
 }

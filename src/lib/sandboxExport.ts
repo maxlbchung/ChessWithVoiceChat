@@ -16,12 +16,13 @@ import type { DisplaySnapshot } from './replayView';
 import type { SceneModel } from './videoRenderer';
 import { APP_VERSION } from './version';
 
-export type SandboxVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'setup' | 'secret';
+export type SandboxVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'setup' | 'secret' | 'gravity';
 
 // v2: added 'setup' / 'secret' variants with their fields (setupPlacements /
-// secretFakes). There is no sandbox JSON *importer* — the stamp exists so
-// external consumers can tell the shapes apart.
-export const SANDBOX_EXPORT_VERSION = 2;
+// secretFakes). v3: added the 'gravity' variant (no extra fields). There is no
+// sandbox JSON *importer* — the stamp exists so external consumers can tell
+// the shapes apart.
+export const SANDBOX_EXPORT_VERSION = 3;
 
 // A designated Secret Queen fake: where it was picked, where it stands now
 // (null once captured), and whether the disguise has dropped.

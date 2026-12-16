@@ -1352,6 +1352,33 @@ function MergeBoardImpl({
                   />
                 );
               })()}
+              {piece && (() => {
+                // Gravity landing puff: a burst of dust where a falling piece
+                // hits the piece (or board edge) under it. Lives outside the
+                // sprite so it stays on the square while the sprite drops in,
+                // and waits for the landing beat (72% of a drop, 76% of a
+                // hop — see the piece-drop / piece-hop-drop keyframes).
+                const f = slideMap.get(sq);
+                if (!f || (f.kind !== 'drop' && f.kind !== 'hop') || !f.durationMs) return null;
+                const landMs = Math.round(f.durationMs * (f.kind === 'hop' ? 0.76 : 0.72));
+                // Falling down the screen lands on the square's bottom edge;
+                // a piece falling up the screen (the far side's) on its top.
+                const fallDy = f.kind === 'hop' ? (f.viaDy ?? 0) : f.dy;
+                return (
+                  <div
+                    key={`puff-${slideKey}-${sq}`}
+                    className={`gravity-puff${fallDy > 0 ? ' up' : ''}`}
+                    style={{ ['--puff-delay' as any]: `${landMs}ms` }}
+                    aria-hidden
+                  >
+                    <span className="puff p1" />
+                    <span className="puff p2" />
+                    <span className="puff p3" />
+                    <span className="puff p4" />
+                    <span className="puff p5" />
+                  </div>
+                );
+              })()}
               {piece && stunnedSet.has(sq) && (() => {
                 // During Quake Leap, state updates immediately when the move
                 // commits. Hold the stun overlay until the landing impact so

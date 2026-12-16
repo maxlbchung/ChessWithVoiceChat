@@ -104,8 +104,11 @@ Relationships:
 - `cashChess.ts` adds the economy (`SHOP_PRICES`, `CASH_IN_REWARD`, `buyUci`).
 - `gravityChess.ts` is standard chess plus gravity: after every move `settle()` drops each
   non-pawn piece until it rests on a piece or the edge (`falls` on the move result drive the
-  drop animation). Its `GravityChess` class mirrors the chess.js calls the pages use, so
-  `GravityGame.tsx` is a copy of `Game.tsx`; Review replays store a FEN per ply.
+  drop animation + landing dust puff in MergeBoard, via `gravityMotion()`). Its
+  `GravityChess` class mirrors the chess.js calls the pages use, so `GravityGame.tsx` is a
+  copy of `Game.tsx`; Home free play uses the snapshot API (`gravityInitial` /
+  `gravityApply` / `gravityLegal`), the Sandbox settles freeform boards with
+  `settleLetterBoard`; Review replays store a FEN per ply.
 - Specials ride the normal move pipeline as pseudo-UCI strings: hero abilities are
   `!`-prefixed (`!F<sq>`, `!L<from><to>`…), cash purchases use `buyUci()` codes.
 - `src/lib/boardAttacks.ts` is display-only (checkmate arrows for the video editor),
@@ -195,10 +198,10 @@ record → export → replay → snapshot → scene → canvas → WebM:
    effects, music) → `videoRenderer.ts` (`SceneModel`, easing, sprites from
    `pieceSprites.ts`/`tokenSprites.ts`) → `videoExport.ts` (MediaRecorder muxing canvas
    + the SFX master bus).
-4. `sandboxExport.ts` serves only the Sandbox page (7 variants, no sweeper; JSON + PNG
+4. `sandboxExport.ts` serves only the Sandbox page (8 variants, no sweeper; JSON + PNG
    export). v2 added the `setup`/`secret` variants (`setupPlacements` /
-   `secretFakes` fields); there is no sandbox JSON importer, the version stamp
-   just distinguishes shapes.
+   `secretFakes` fields), v3 the `gravity` variant; there is no sandbox JSON
+   importer, the version stamp just distinguishes shapes.
 
 ## Conventions
 

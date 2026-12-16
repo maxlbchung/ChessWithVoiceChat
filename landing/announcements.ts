@@ -37,7 +37,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     date: '2026-12-16',
     kind: 'new',
     title: 'Gravity: pieces fall to their side',
-    body: 'A new mode in the lobby: standard chess, except every piece but the pawns drops toward its own back rank when nothing is under it. A bishop that slides over empty air lands on the first piece or the board edge. Knights still jump.',
+    body: 'A new mode: standard chess, except every piece but the pawns drops toward its own back rank when nothing is under it, landing in a puff of dust on the first piece or the board edge. Knights still jump. Play it online, in free play or in the Sandbox.',
   },
   {
     date: '2026-12-14',

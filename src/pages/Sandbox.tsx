@@ -67,8 +67,16 @@ import { downloadSandboxPng } from '../lib/sandboxExport';
 import { buildGameExport, downloadGameExport } from '../lib/gameExport';
 import type { Move } from '../lib/types';
 import type { DisplaySnapshot } from '../lib/replayView';
+import {
+  GravityChess,
+  gravityFenFromBoard,
+  gravityMotion,
+  settleLetterBoard,
+  type Fall,
+  type GravitySlide,
+} from '../lib/gravityChess';
 
-type SandboxVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'setup' | 'secret';
+type SandboxVariant = 'normal' | 'merge' | 'two' | 'cash' | 'hero' | 'setup' | 'secret' | 'gravity';
 
 // A designated Secret Queen fake in sandbox: the board idx it stands on now,
 // the square where it was designated (drives Export Game's picks), and
@@ -123,6 +131,7 @@ const PALETTE_LETTERS: Record<SandboxVariant, PaletteSpec> = {
   // swaps it for the army trays.
   setup: standardPalette,
   secret: standardPalette,
+  gravity: standardPalette,
   // Merge exposes the three combo pieces too — chancellor (R+N),
   // archbishop (B+N), amazon (Q+N).
   merge: {
@@ -140,7 +149,7 @@ function initialBoard(variant: SandboxVariant, heroW: HeroKind, heroB: HeroKind)
   if (variant === 'setup') return emptyBoard();
   // Secret Queen starts from the ordinary opening; fakes are designated via
   // the panel afterwards.
-  if (variant === 'normal' || variant === 'secret') {
+  if (variant === 'normal' || variant === 'secret' || variant === 'gravity') {
     const c = new Chess();
     const out: (MergePiece | null)[] = [];
     for (const row of c.board()) {
@@ -240,6 +249,7 @@ function sandboxTimeControlId(variant: SandboxVariant): string {
     case 'hero': return 'hero-blitz-5+0';
     case 'setup': return 'setup-blitz-5+0';
     case 'secret': return 'secret-blitz-5+0';
+    case 'gravity': return 'gravity-blitz-5+0';
     default: return 'blitz-5+0';
   }
 }
@@ -321,6 +331,7 @@ function inCheck(
 ): boolean {
   if (!hasKing(board, color)) return false;
   try {
+    if (variant === 'gravity') return new GravityChess(gravityFenFromBoard(board, color)).isCheck();
     if (variant === 'two') {
       const state = { ...twoInitial(), board: board as any, turn: color };
       return twoIsInCheck(state as any, color);
@@ -358,6 +369,7 @@ function inMate(
 ): boolean {
   if (!hasKing(board, color)) return false;
   try {
+    if (variant === 'gravity') return new GravityChess(gravityFenFromBoard(board, color)).isCheckmate();
     if (variant === 'two') {
       const state = { ...twoInitial(), board: board as any, turn: color };
       return twoIsCheckmate(state as any);
@@ -402,6 +414,15 @@ function engineLegalTargets(
   if (!piece) return [];
   const color = piece.color;
   try {
+    if (variant === 'gravity') {
+      // Gravity legality: a move is legal only if the mover's king is safe
+      // once everything has fallen. One target per square (promotions).
+      const moves = new GravityChess(gravityFenFromBoard(board, color, enPassant)).moves({ square: sq, verbose: true });
+      const seen = new Set<string>();
+      return moves
+        .filter((m) => (seen.has(m.to) ? false : (seen.add(m.to), true)))
+        .map((m) => ({ to: m.to, isCapture: !!m.captured, isMerge: false }));
+    }
     if (variant === 'two') {
       // Guerrilla has no double pawn, so no en-passant to thread through.
       const state = { ...twoInitial(), board: board as any, turn: color };
@@ -716,12 +737,14 @@ export function Sandbox() {
 
   // Movement / placement / merge animations. Same shape as the game pages so
   // MergeBoard's animation props get values it understands.
-  const [slideAnim, setSlideAnim] = useState<{ moves: { from: string; to: string }[]; key: number } | null>(null);
+  const [slideAnim, setSlideAnim] = useState<{ moves: GravitySlide[]; key: number } | null>(null);
   const [popAnim, setPopAnim] = useState<{ squares: string[]; key: number } | null>(null);
   const [mergeAnim, setMergeAnim] = useState<{ from: string; to: string; fromLetter: string; toLetter: string; mergedLetter: string; key: number; releasePx?: { x: number; y: number } } | null>(null);
   useEffect(() => {
     if (!slideAnim) return;
-    const t = window.setTimeout(() => setSlideAnim(null), 760);
+    // Outlives the slowest motion: a gravity hop-then-drop lands at ~680ms
+    // and its dust puff runs ~660ms after that.
+    const t = window.setTimeout(() => setSlideAnim(null), 1400);
     return () => clearTimeout(t);
   }, [slideAnim]);
   useEffect(() => {
@@ -800,8 +823,29 @@ export function Sandbox() {
   const canUndo = viewPly > 0;
   const canRedo = viewPly < history.length - 1;
 
-  // Truncate any "future" redo states and append a new state on top.
-  const pushState = (next: SandboxState, moveUci?: string) => {
+  // Truncate any "future" redo states and append a new state on top. In
+  // Gravity every edit (move, spawn, delete) settles the board first, and the
+  // drops animate; `viaClick` lets a clicked move slide the mover in before it
+  // falls. Returns the pieces that fell.
+  const pushState = (next: SandboxState, moveUci?: string, opts?: { viaClick?: boolean }): Fall[] => {
+    let falls: Fall[] = [];
+    if (variant === 'gravity') {
+      const settled = settleLetterBoard(next.board);
+      falls = settled.falls;
+      if (falls.length) {
+        // A piece that dropped onto the en-passant square blocks it.
+        const ep = next.enPassant && settled.board[mergeSqToIdx(next.enPassant)] ? null : next.enPassant;
+        next = { ...next, board: settled.board, enPassant: ep };
+        sfx.playFall();
+        if (animationsEnabled) {
+          const isMove = !!moveUci && /^[a-h][1-8][a-h][1-8]/.test(moveUci);
+          const motion = isMove
+            ? gravityMotion({ falls, flags: '' }, moveUci.slice(0, 2), moveUci.slice(2, 4), !!opts?.viaClick)
+            : gravityMotion({ falls, flags: '' }, '', '', false);
+          setSlideAnim({ moves: motion, key: Date.now() });
+        }
+      }
+    }
     // Layer a check / checkmate sound on top of the action sound played by
     // movePiece / spawnPiece / etc. — same as free play. Compute it from the
     // before→after transition so a check that was already present before the
@@ -824,6 +868,7 @@ export function Sandbox() {
       return [...trunc, { ...next, moveUci }];
     });
     setViewPly((p) => p + 1);
+    return falls;
   };
 
   const handleUndo = () => {
@@ -935,7 +980,7 @@ export function Sandbox() {
     nextBoard[idx] = { color: colorOf(letter), letter };
     const nextMasked = current.masked.slice();
     nextMasked[idx] = false;
-    pushState({
+    const fell = pushState({
       ...current,
       board: nextBoard,
       frozenIdxs: frozenAfterClear(current.frozenIdxs, idx),
@@ -948,7 +993,8 @@ export function Sandbox() {
     }, moveUci);
     sfx.playPlace();
     if (animationsEnabled) {
-      setPopAnim({ squares: [sq], key: Date.now() });
+      // Gravity: pop where the new piece lands, not where it was dropped in.
+      setPopAnim({ squares: [fell.find((f) => f.from === sq)?.to ?? sq], key: Date.now() });
     }
     return true;
   };
@@ -1259,7 +1305,7 @@ export function Sandbox() {
         }
       }
     }
-    pushState({ ...current, board: nextBoard, frozenIdxs: nextFrozen, stunnedIdxs: nextStunned, explosiveIdxs: nextExplosive, enPassant: nextEnPassant, masked: nextMasked, secretFakes: nextFakes }, uci);
+    const fell = pushState({ ...current, board: nextBoard, frozenIdxs: nextFrozen, stunnedIdxs: nextStunned, explosiveIdxs: nextExplosive, enPassant: nextEnPassant, masked: nextMasked, secretFakes: nextFakes }, uci, { viaClick });
     if (secretRevealSq) {
       // The unmask moment — same smoke-bomb cue + pop the game pages use.
       sfx.playTwinJutsu();
@@ -1268,9 +1314,10 @@ export function Sandbox() {
     if (isMerge) sfx.playMerge();
     else if (target && target.color !== moving.color && target.letter.toUpperCase() === 'S') sfx.playSlimeSplit();
     else if (target || epCapturedIdx != null) sfx.playCapture();
-    else sfx.playMove();
-    // Merge gets its own flow animation; otherwise click moves slide.
-    if (animationsEnabled) {
+    else if (!fell.length) sfx.playMove(); // a drop already played the fall cue
+    // Merge gets its own flow animation; otherwise click moves slide. A move
+    // that made anything fall was animated by pushState.
+    if (animationsEnabled && !fell.length) {
       if (isMerge) {
         setMergeAnim({
           from,
@@ -2616,6 +2663,7 @@ export function Sandbox() {
                 { value: 'hero',   label: 'Hero' },
                 { value: 'setup',  label: 'Setup' },
                 { value: 'secret', label: 'Secret Queen' },
+                { value: 'gravity', label: 'Gravity' },
               ]}
               onChange={(next) => {
                 if (next !== variant) {
@@ -2625,6 +2673,7 @@ export function Sandbox() {
                   else if (next === 'hero') sfx.playSlice();
                   else if (next === 'setup') sfx.playPlace();
                   else if (next === 'secret') sfx.playTwinJutsu();
+                  else if (next === 'gravity') sfx.playFall();
                   else sfx.playMove();
                 }
                 setVariant(next);

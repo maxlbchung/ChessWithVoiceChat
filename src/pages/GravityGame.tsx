@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { GravityChess, type GravityMove } from '../lib/gravityChess';
+import { GravityChess, gravityMotion, type GravityMove, type GravitySlide } from '../lib/gravityChess';
 import { MergeBoard } from '../components/MergeBoard';
 import { computeCaptures } from '../lib/captures';
 import { plyCount } from '../lib/plyCount';
@@ -46,8 +46,6 @@ type EndState = {
   reason: GameEndReason;
 };
 
-type SlideMove = { from: string; to: string; fall?: boolean; via?: string };
-
 // Move sound. A drop gets its own cue unless the move also captured.
 function playMoveSfx(m: GravityMove) {
   const castled = m.flags.includes('k') || m.flags.includes('q');
@@ -55,26 +53,6 @@ function playMoveSfx(m: GravityMove) {
   else if (m.captured) sfx.playCapture();
   else if (m.falls.length) sfx.playFall();
   else sfx.playMove();
-}
-
-// MergeBoard motion for one move. The mover slides onto `to` when `slideMover`
-// (a click, or an opponent's move); a drag already shows it there. A mover
-// that also dropped hops to `to` and falls from there. Every other piece that
-// dropped falls from its old square.
-export function motionFor(m: GravityMove, from: string, to: string, slideMover: boolean): SlideMove[] {
-  const out: SlideMove[] = [];
-  const moverFell = m.falls.find((f) => f.from === to);
-  if (moverFell) {
-    out.push(slideMover
-      ? { from, to: moverFell.to, fall: true, via: to }
-      : { from: to, to: moverFell.to, fall: true });
-  } else if (slideMover) {
-    out.push({ from, to });
-  }
-  for (const f of m.falls) {
-    if (f !== moverFell) out.push({ from: f.from, to: f.to, fall: true });
-  }
-  return out;
 }
 
 export function GravityGame() {
@@ -136,14 +114,15 @@ export function GravityGame() {
   // Promotion picker state. Set when a pawn move reaches rank 1/8 so the
   // user can pick Q/R/B/N rather than getting an auto-queened move.
   const [pendingPromo, setPendingPromo] = useState<{ from: string; to: string; viaClick: boolean } | null>(null);
-  const [slideAnim, setSlideAnim] = useState<{ moves: SlideMove[]; key: number } | null>(null);
+  const [slideAnim, setSlideAnim] = useState<{ moves: GravitySlide[]; key: number } | null>(null);
   const [popAnim, setPopAnim] = useState<{ squares: string[]; key: number } | null>(null);
   // Auto-clear shortly after the animations finish so they can't outlive
   // themselves and replay on an unrelated re-render.
   useEffect(() => {
     if (!slideAnim) return;
-    // Long enough for the slowest drop (a hop-then-fall is ~900ms).
-    const t = window.setTimeout(() => setSlideAnim(null), 940);
+    // Outlives the slowest motion: a gravity hop-then-drop lands at ~680ms
+    // and its dust puff runs ~660ms after that.
+    const t = window.setTimeout(() => setSlideAnim(null), 1400);
     return () => clearTimeout(t);
   }, [slideAnim]);
   useEffect(() => {
@@ -580,12 +559,13 @@ export function GravityGame() {
     // A click slides the mover onto its square; a drag already shows it there.
     // Falling pieces animate either way.
     if (animationsEnabled) {
-      const motion = motionFor(move, from, to, viaClick);
+      const motion = gravityMotion(move, from, to, viaClick);
       if (motion.length) setSlideAnim({ moves: motion, key: Date.now() });
     }
     // Promotion always pops, even on drag — the transformed piece is new.
     if (animationsEnabled && move.flags?.includes('p')) {
-      setPopAnim({ squares: [to], key: Date.now() });
+      // The new piece pops where it comes to rest, after any drop.
+      setPopAnim({ squares: [move.falls.find((f) => f.from === to)?.to ?? to], key: Date.now() });
     }
     sessionRef.current.send({ type: 'move', move: signed });
     setDrawOfferedByOpp(false);
@@ -620,10 +600,11 @@ export function GravityGame() {
     if (chess.isCheck() && !chess.isCheckmate()) sfx.playCheck();
     setFen(chess.fen());
     if (wasAtPresent) setViewPly(plyCount(chess));
-    // Opponent moves only animate when something fell; a plain move appears
-    // at once, as on the Normal board.
-    if (animationsEnabled && r.falls.length) {
-      setSlideAnim({ moves: motionFor(r, from, to, true), key: Date.now() });
+    // Opponent moves only animate when something fell (a plain move appears
+    // at once, as on the Normal board), and only on the live position — not
+    // over a past one the player is scrolled back to.
+    if (animationsEnabled && wasAtPresent && r.falls.length) {
+      setSlideAnim({ moves: gravityMotion(r, from, to, true), key: Date.now() });
     }
     setMoves((m) => [...m, move]);
     if (tc.perMoveMs != null) {
