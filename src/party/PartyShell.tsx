@@ -25,7 +25,7 @@ export function PartyShell() {
       <header className="topbar">
         {/* Back to the static landing page, one level up from /party/
             (relative so it still resolves under a non-root base). */}
-        <a href="../" className="brand">
+        <a href="../" className="brand" data-no-sfx>
           <span className="brand-mark">♞</span>
           <span className="brand-text">Chessicles</span>
         </a>

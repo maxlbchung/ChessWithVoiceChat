@@ -20,7 +20,7 @@ import { startGlassText } from './glassText';
 import lensSheet from '../textures/glass/lens.webp';
 
 const GLINT = '.primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select, .sandbox-palette-btn, .btn-primary, .btn-secondary';
-const LENS = '.topbar, .custom-select-popover, .chat-emoji-popover, .modal, .free-play-header, .time-mode-box, .lobby-panel, ' +
+const LENS = '.topbar, .custom-select-popover, .chat-emoji-popover, .modal, .free-play-header, .mode-card, .lobby-panel, ' +
   '.game-result-strip, .player-card, .game-meta, .moves-panel, .chat-panel, .settings-card, .profile-card, .history-table, ' +
   '.cash-shop, .mine-panel, .setup-tray, .hero-panel, .sandbox-controls, .sandbox-palette, .sandbox-tips-card, .review-import-card, ' +
   '.play-row > button, .party-panel, .party-mode-card, .news, .btn-primary, .btn-secondary';
@@ -244,7 +244,7 @@ function startLenses(): void {
 // over it, bending its edges. The label's swelling is a plain CSS scale
 // ("Under the lens" in styles.css): enlarging text with a map steps its edges. A single fixed element on
 // <body>: outside every pane, so it refracts the finished page beneath it.
-const HOVER = '.topnav a, .time-mode-section-header, .custom-select-option, .primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, ' +
+const HOVER = '.topnav a, .custom-select-option, .primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, ' +
   '.free-play-select, .voice-btn, .sandbox-palette-btn, .cash-shop-item, .setup-tray-piece, .hb-pick, .btn-primary, .btn-secondary';
 function startLiquid(): void {
   const el = document.createElement('div');
@@ -276,18 +276,17 @@ function startLiquid(): void {
     // The drop is larger than what it covers, so its bent edge never lies on
     // the label: more so in a menu, whose labels start close to the edge.
     const option = t.matches('.custom-select-option');
-    const row = option || t.matches('.time-mode-section-header');
-    const grow = option ? 7 : row ? 2 : 5;
+    const grow = option ? 7 : 5;
     const growY = option ? 3 : grow;
     const w = Math.round(r.width + grow * 2);
     const h = Math.round(r.height + growY * 2);
     if (w < 8 || h < 8) return hide();
     const style = getComputedStyle(t);
-    const radius = row ? Math.min(20, h / 2) : Math.min((parseFloat(style.borderTopLeftRadius) || 0) + grow, w / 2, h / 2);
+    const radius = option ? Math.min(20, h / 2) : Math.min((parseFloat(style.borderTopLeftRadius) || 0) + grow, w / 2, h / 2);
     const key = `${w}x${h}x${radius}`;
     if (key !== size) {
       size = key;
-      const bezel = row ? 9 : Math.min(13, h * 0.3);
+      const bezel = option ? 9 : Math.min(13, h * 0.3);
       const reach = bezel * 0.9;
       const scale = Math.ceil(reach * 2.1);
       f.replaceChildren(

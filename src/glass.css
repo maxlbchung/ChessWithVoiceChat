@@ -190,3 +190,7 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .liquid-lens, .liquid-lens.glide { transition: opacity 140ms ease; }
 }
+
+/* Going to another of the site's pages (lib/leavePage.ts): the content fades
+   and the backdrop, which the next page shares, stays. */
+.leaving :is(.app-shell, .masthead, main, .footer) { opacity: 0; transition: opacity 360ms ease; }

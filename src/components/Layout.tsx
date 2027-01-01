@@ -77,7 +77,7 @@ export function Layout() {
             It's a plain <a>, not a router <Link>: the landing is its own
             document one level up from /app/ (relative so it still resolves
             under a non-root base). */}
-        <a href="../" className="brand">
+        <a href="../" className="brand" data-no-sfx>
           <span className="brand-mark">♞</span>
           <span className="brand-text">Chessicles</span>
         </a>

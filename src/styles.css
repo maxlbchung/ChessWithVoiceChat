@@ -83,7 +83,7 @@ h1, h2, h3, h4, .page-title, label, th, .settings-title, .hero-card-name,
 .party-mode-name, .board-finish-overlay .victor, .label-caps {
   text-wrap: balance;
 }
-p, li, .muted.small, .time-mode-blurb, .settings-help, .party-mode-blurb,
+p, li, .muted.small, .mode-blurb, .settings-help, .party-mode-blurb,
 .setup-tray-hint, .hero-card-blurb, .chat-msg {
   text-wrap: pretty;
 }
@@ -118,7 +118,7 @@ p, li, .muted.small, .time-mode-blurb, .settings-help, .party-mode-blurb,
      gutter reads as empty margin rather than a visible empty trough.
 
    Gutters are set BY NAME, never via `*` — that would also reserve space
-   inside every `overflow: hidden` box (the board wrap, the time-mode plate,
+   inside every `overflow: hidden` box (the board wrap, the emoji popover,
    avatars…). */
 html {
   overflow-y: scroll;
@@ -1000,139 +1000,85 @@ a { color: inherit; text-decoration: none; }
   min-width: 0;
 }
 
-/* Time mode box (stacked, collapsible sections) */
-/* The variant list reads as a printed index: one plate, rows divided by
-   hairlines rather than each row being its own floating card. */
-.time-mode-box {
+/* Lobby card (TimeModeSelector): game modes down the left with one bubble on
+   the chosen one, that mode's time settings down the right. */
+.mode-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  width: 100%;
+  max-width: 42rem;
+  padding: 1rem;
+  gap: 1.1rem;
+}
+@media (max-width: 1100px) { .mode-card { max-width: none; } }
+.mode-list {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(var(--n), minmax(2.9rem, 1fr));
+}
+.mode-btn {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 0 1.3rem;
+  text-align: left;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: var(--cursor-pointer);
+  white-space: nowrap;
+  transform-origin: 0 50%;
+  transition: color 180ms ease, transform 420ms var(--spring);
+}
+.mode-btn:hover:not(:disabled) { color: var(--text); transform: translateX(3px); }
+.mode-btn.selected { color: var(--accent-strong); font-weight: 700; transform: translateX(3px) scale(1.05); }
+.mode-btn:focus-visible { border-radius: 999px; }
+.mode-btn:disabled { cursor: var(--cursor-disabled); }
+.mode-card:has(:disabled) .mode-btn:not(.selected) { opacity: 0.5; }
+/* One row tall; --i is the chosen row. */
+.mode-bubble {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% / var(--n));
+  translate: 0 calc(var(--i) * 100%);
+  border-radius: 999px;
+  background:
+    radial-gradient(60% 70% at 22% 12%, rgba(255, 255, 255, 0.95), transparent 70%),
+    linear-gradient(160deg, rgba(214, 241, 249, 0.85), rgba(150, 213, 231, 0.5) 52%, rgba(206, 240, 250, 0.85));
+  box-shadow:
+    inset 1.5px 1.5px 1px -0.5px #fff,
+    inset -1.5px -1.5px 1px -0.5px #fff,
+    inset 0 0 10px rgba(255, 255, 255, 0.8),
+    inset -4px -7px 12px -5px rgba(18, 122, 156, 0.5),
+    0 0 0 0.5px rgba(14, 82, 106, 0.4),
+    0 3px 4px -1px rgba(10, 66, 90, 0.22),
+    0 14px 20px -10px rgba(10, 80, 106, 0.55);
+  transition: translate 520ms var(--spring);
+}
+.mode-times {
   display: flex;
   flex-direction: column;
-  background: var(--glass-soft);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-sm);
-  padding: 0;
-  overflow: hidden;
-  box-shadow: var(--plate);
-  /* Match the board's max width so the gamemode-selection panel never grows
-     wider than the chessboard next to (or above) it. */
-  width: 100%;
-  max-width: var(--max-board);
+  gap: 1rem;
+  min-width: 0;
 }
-.time-mode-section {
-  border-top: 1px solid var(--rule);
-  background: transparent;
-}
-.time-mode-section:first-child { border-top: none; }
-/* The open section lifts off the plate and gets an accent tab down its left
-   edge — the one selected entry in the index. TimeModeSelector already emits
-   an .open / .closed class, so use that rather than :has() on the chevron. */
-.time-mode-section.open {
-  background: linear-gradient(180deg, rgba(10, 104, 128, 0.055), transparent 70%);
-  box-shadow: inset 2px 0 0 var(--accent-strong);
-}
-.time-mode-section-header {
+.mode-time-list { display: flex; flex-direction: column; gap: 0.7rem; }
+.mode-blurb { margin: 0; padding: 0 0.4rem; font-size: 0.86rem; line-height: 1.5; }
+.time-mode-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.6rem;
   width: 100%;
-  padding: 0.72rem 1rem;
-  background: transparent;
-  border: none;
+  min-height: 3.3rem;
+  padding: 0.5rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 1.06rem;
+  white-space: nowrap;
   cursor: var(--cursor-pointer);
-  font: inherit;
-  color: var(--text);
-  text-align: left;
-  transition: background 140ms ease;
 }
-.time-mode-section-header:hover {
-  background: var(--glass);
-}
-.time-mode-section-title {
-  font-family: var(--font-mono);
-  font-size: 0.842rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--muted);
-  transition: color 140ms ease;
-}
-.time-mode-section-header:hover .time-mode-section-title { color: var(--text); }
-.time-mode-section.open .time-mode-section-title { color: var(--accent); }
-.time-mode-section-chevron {
-  color: var(--muted);
-  font-size: 0.82rem;
-  margin-left: 0.5rem;
-  display: inline-block;
-  transition: transform 150ms;
-}
-.time-mode-section-chevron.open {
-  transform: rotate(90deg);
-}
-.time-mode-section-body {
-  padding: 0.6rem 1.9rem 1.1rem;
-}
-.time-mode-blurb {
-  margin-bottom: 0.95rem;
-}
-.time-mode-grid {
-  display: flex;
-  gap: 0.95rem;
-  flex-wrap: wrap;
-}
-.time-mode-grid .time-mode-cell {
-  flex: 1 1 0;
-  min-width: 0;
-}
-/* Time controls are numbers — set them in mono so 5/10/+1 align as a row of
-   figures, and let the selected one carry the accent as a solid bottom rule. */
-.time-mode-btn {
-  position: relative;
-  background: rgba(14, 42, 56, 0.081);
-  border: 1px solid var(--rule);
-  color: var(--text);
-  padding: 0.72rem 0.3rem;
-  border-radius: var(--r-sm);
-  font-family: var(--font-mono);
-  font-size: 0.88rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  cursor: var(--cursor-pointer);
-  transition: border-color 140ms, transform 100ms, background 140ms, color 140ms,
-    box-shadow 140ms;
-}
-.time-mode-btn:hover:not(:disabled) {
-  border-color: var(--rule-strong);
-  transform: translateY(-1px);
-  background: var(--glass);
-}
-.time-mode-btn.selected {
-  border-color: var(--rule-strong);
-  color: var(--accent);
-  background: linear-gradient(180deg, rgba(10, 104, 128, 0.14), rgba(10, 104, 128, 0.03));
-  box-shadow: inset 0 -2px 0 var(--accent-strong), 0 4px 16px -6px rgba(10, 104, 128, 0.3);
-}
-.time-mode-btn:disabled {
-  cursor: var(--cursor-disabled);
-  opacity: 0.45;
-}
-.time-mode-btn:disabled:hover {
-  border-color: var(--rule);
-  transform: none;
-}
-.time-mode-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.time-mode-cell .time-mode-btn {
-  width: 100%;
-}
-.time-mode-count {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.749rem;
-  letter-spacing: 0;
-  color: var(--muted);
-  opacity: 0.8;
-}
+.time-mode-btn:disabled { cursor: var(--cursor-disabled); opacity: 0.45; }
+.time-mode-count { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
 
 .play-row {
   display: flex;
@@ -6089,7 +6035,7 @@ a { color: inherit; text-decoration: none; }
 .footer { border-top: 0; opacity: 1; }
 
 /* 3. Panes. */
-.free-play-header, .time-mode-box, .lobby-panel, .game-result-strip,
+.free-play-header, .mode-card, .lobby-panel, .game-result-strip,
 .player-card, .game-meta, .moves-panel, .chat-panel, .settings-card,
 .profile-card, .history-table, .cash-shop, .mine-panel, .setup-tray,
 .sandbox-controls, .sandbox-palette, .sandbox-tips-card, .review-import-card,
@@ -6116,11 +6062,6 @@ a { color: inherit; text-decoration: none; }
 .custom-select-option { border-radius: 11px; font-size: 0.86rem; padding: 0.45rem 0.55rem; flex-shrink: 0; }
 .custom-select-option:hover { background: rgba(10, 104, 128, 0.09); }
 .custom-select-option.selected { background: var(--tint); color: #fff; box-shadow: var(--tint-edge); }
-.time-mode-section.open { background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.06)); box-shadow: none; }
-.time-mode-section-header:hover { background: rgba(255, 255, 255, 0.16); }
-.time-mode-section-title { font-size: 0.95rem; }
-.time-mode-section-header { padding: 0.66rem 1.25rem; }
-.time-mode-section-body { padding: 0.45rem 1.25rem 1.2rem; }
 
 /* The soft shadow under a piece in hand. An element of its own, not a
    drop-shadow filter: that would blind the piece's lens (lib/glass.ts). */
@@ -6150,7 +6091,7 @@ a { color: inherit; text-decoration: none; }
   text-shadow: 0 1px 2px rgba(3, 46, 60, 0.35);
 }
 .free-play-btn { font-size: 0.82rem; font-weight: 600; padding: 0.44rem 0.9rem; }
-.time-mode-btn { border-radius: 18px; font-weight: 600; }
+.time-mode-btn { border-radius: 999px; font-weight: 650; }
 .sandbox-palette-btn { border-radius: 15px; }
 .primary-btn:hover:not(:disabled) { transform: scale(1.025); filter: none; box-shadow: var(--tint-edge); }
 .secondary-btn:hover:not(:disabled), .free-play-btn:hover:not(:disabled),
@@ -6175,13 +6116,13 @@ a { color: inherit; text-decoration: none; }
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230e2a38' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E") right 0.85rem center / 11px 7px no-repeat,
     var(--glint), var(--lozenge);
 }
-.time-mode-btn.selected, .time-mode-cell .time-mode-btn.selected,
+.time-mode-btn.selected,
 .secondary-btn.active, .cash-shop-item.selected {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(214, 242, 250, 0.7));
   color: var(--accent-strong);
   box-shadow: var(--ring);
 }
-:is(.primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select, .sandbox-palette-btn, .topnav a, .settings-toggle, .time-mode-section-header, .custom-select-option, .link-btn):focus-visible {
+:is(.primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select, .sandbox-palette-btn, .topnav a, .settings-toggle, .mode-btn, .custom-select-option, .link-btn):focus-visible {
   outline: 2.5px solid var(--accent);
   outline-offset: 2px;
 }
@@ -6243,9 +6184,8 @@ a { color: inherit; text-decoration: none; }
 /* Under the lens (lib/glass.ts): what it covers swells. */
 @media (any-pointer: fine) {
   .primary-btn:hover:not(:disabled), .secondary-btn:hover:not(:disabled), .free-play-btn:hover:not(:disabled),
-  .time-mode-btn:hover:not(:disabled), .sandbox-palette-btn:hover, .voice-btn:hover { transform: scale(1.06); }
-  .time-mode-section-title { transition: color 140ms ease, transform 420ms var(--spring); transform-origin: 0 50%; }
-  .time-mode-section-header:hover .time-mode-section-title { transform: translateX(3px) scale(1.1); }
+  .sandbox-palette-btn:hover, .voice-btn:hover { transform: scale(1.06); }
+  .time-mode-btn:hover:not(:disabled) { transform: scale(1.03); }
 }
 
 /* A field is a shallow well in the pane. */
@@ -6493,7 +6433,6 @@ textarea.text-input { border-radius: var(--r-md); }
   .footer { font-size: 0.8rem; letter-spacing: 0; }
   /* Micro-cap labels and control strips. */
   .free-play-btn,
-  .time-mode-section-title,
   .lobby-label,
   .game-meta-title,
   .game-meta .muted.small,
@@ -6504,7 +6443,6 @@ textarea.text-input { border-radius: var(--r-md); }
     font-size: 0.8rem;
     letter-spacing: 0;
   }
-  .time-mode-count { font-size: 0.8rem; letter-spacing: 0; }
   .user-chip .rating { font-size: 0.85rem; }
   .free-play-select { font-size: 0.88rem; }
   .cash-shop-price, .setup-tray-count, .setup-tray-side-label,
@@ -6540,10 +6478,6 @@ textarea.text-input { border-radius: var(--r-md); }
   .page-title { font-size: 2.1rem; }
 
   /* Home: the variant index. */
-  .time-mode-section-body { padding: 0.5rem 0.9rem 1rem; }
-  .time-mode-section-header { padding: 0.7rem 0.9rem; }
-  .time-mode-grid { gap: 0.6rem; }
-  .time-mode-btn { white-space: nowrap; }
   .play-row { gap: 0.7rem; }
   .play-row > .primary-btn,
   .play-row > .secondary-btn { flex: 1 1 9rem; padding-inline: 0.8rem; }
@@ -6628,7 +6562,7 @@ textarea.text-input { border-radius: var(--r-md); }
   .topnav a { min-height: 44px; }
   .free-play-btn,
   .time-mode-btn,
-  .time-mode-section-header,
+  .mode-btn,
   .voice-btn,
   .primary-btn,
   .secondary-btn,
@@ -6759,7 +6693,7 @@ textarea.text-input { border-radius: var(--r-md); }
     max-width: none;
     margin: 0;
   }
-  .home-play-area .time-mode-box { max-width: none; }
+  .home-play-area .mode-card { max-width: none; }
   .free-play-header { gap: 0.4rem; padding: 0.4rem 0.5rem; }
   .free-play-header-actions { gap: 0.35rem; }
 }

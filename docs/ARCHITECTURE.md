@@ -44,7 +44,8 @@ Hash router, single `Layout` parent: `/` → Home (lobby + free play for all var
 There is no route per variant. `GameRoute` reads the lobby handoff's `timeControlId`
 and dispatches on its variant (`getTimeControl(id).variant`; no handoff → normal).
 Time-control ids encode variant × control; 3 controls per variant, 24 total, in
-`TIME_CONTROLS` (`src/lib/timeControls.ts`).
+`TIME_CONTROLS` (`src/lib/timeControls.ts`): 3, 3+2, 10 and 10+15 for every mode; retired
+controls stay resolvable by id for saved games.
 
 **Code splitting.** Only Home (+ Layout, GameRoute) is in the entry chunk. Join,
 Sandbox, Review, Profile and Settings (`src/pages/routePages.ts`) and the nine game
@@ -340,8 +341,9 @@ record → export → replay → snapshot → scene → canvas → WebM:
   overlapping cues stay consonant. Everything goes through a short synthetic room and a
   soft limiter (`getMix`) into one master gain. Cues are builders `(dest, t)`; lines
   marked SYNC are timed to an animation or another cue. `Layout.tsx` plays a click for
-  every `button, a` via a capture-phase listener; opt out with `data-no-sfx`. The
-  landing page plays its own two button cues (`landing/glass.ts`), and glass titles chime
+  every `button, a` via a capture-phase listener; opt out with `data-no-sfx`. Links
+  between documents (landing, app, Party) play a cue that finishes before the page is
+  replaced (`src/lib/leavePage.ts`), and glass titles chime
   as the pointer brushes them (`playChime`).
 - **Sprites**: pieces are `src/textures/glass/pieces.webp` (Cburnett geometry, CC BY-SA),
   drawn by `pieceSvgs.tsx` and cut up for canvas exports by `pieceSprites.ts`. Only video

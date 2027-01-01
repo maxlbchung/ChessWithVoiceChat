@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { PartyShell } from './PartyShell';
+import { startLeavePage } from '../lib/leavePage';
 import { blockIosPinchZoom } from '../lib/pageSetup';
 import '../fonts/fonts.css';
 import '../styles.css';
@@ -11,6 +12,7 @@ import '../styles.css';
 // and design system with the app (same origin, same styles.css).
 
 blockIosPinchZoom();
+startLeavePage();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

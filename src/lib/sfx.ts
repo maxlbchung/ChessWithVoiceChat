@@ -786,14 +786,34 @@ export const playSelect = onUi((d, t) => {
   glass(d, t + 0.028, N.D6 * k, { peak: 0.09, dur: 0.2, bright: 0.25 });
 });
 
-// Dropdown opening / closing — one drop rising, or falling back.
+// Dropdown opening / closing — a small glass lid: two notes up as it lifts,
+// the same two back down and a soft touch as it settles.
 export const playOpen = onUi((d, t) => {
-  drop(d, t, 360, { peak: 0.19, dur: 0.11, rise: 1.9 });
-  glass(d, t + 0.05, N.Fs6, { peak: 0.04, dur: 0.18, bright: 0.2 });
+  glass(d, t, N.A5, { peak: 0.1, dur: 0.16, bright: 0.35 });
+  glass(d, t + 0.045, N.E6, { peak: 0.1, dur: 0.26, bright: 0.3, pan: 0.1 });
 });
 export const playClose = onUi((d, t) => {
-  drop(d, t, 660, { peak: 0.17, dur: 0.11, rise: 0.55 });
+  glass(d, t, N.E6, { peak: 0.09, dur: 0.14, bright: 0.35, pan: 0.1 });
+  glass(d, t + 0.045, N.A5, { peak: 0.11, dur: 0.24, bright: 0.45 });
+  sub(d, t + 0.045, 190, 130, 0.06, 0.09, 0.002);
 });
+
+// Leaving for another of the site's pages (lib/leavePage.ts) — a quick rising
+// pair that is over, room included, by `sec`, when the page is replaced.
+export function playLeave(sec: number): void {
+  onUi((d, t) => {
+    glass(d, t, N.D5, { peak: 0.17, dur: 0.24, bright: 0.45, pan: -0.15 });
+    glass(d, t + 0.06, N.A5, { peak: 0.18, dur: 0.3, bright: 0.4, pan: 0.15 });
+    glass(d, t + 0.06, N.D6, { peak: 0.06, dur: 0.24, bright: 0.3 });
+    const g = getMaster().gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(pendingMasterVolume, t);
+    g.setValueAtTime(pendingMasterVolume, t + sec * 0.45);
+    g.linearRampToValueAtTime(0, t + sec * 0.92);
+  })();
+}
+export const isSilent = (): boolean => pendingMasterVolume === 0;
+export const restoreVolume = (): void => setMasterVolume(pendingMasterVolume);
 
 // Queuing a game — you committed: a rising fifth that opens into a soft chord.
 export const playQueue = onUi((d, t) => {

@@ -14,44 +14,43 @@ export type TimeControl = {
   variant: GameVariant;
 };
 
-export const TIME_CONTROLS: TimeControl[] = [
-  { id: 'blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'normal' },
-  { id: 'rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'normal' },
-  { id: 'per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'normal' },
-  { id: 'merge-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'merge' },
-  { id: 'merge-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'merge' },
-  { id: 'merge-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'merge' },
-  { id: 'two-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'two' },
-  { id: 'two-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'two' },
-  { id: 'two-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'two' },
-  { id: 'cash-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 15 * 60_000, variant: 'cash' },
-  { id: 'cash-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 30 * 60_000, variant: 'cash' },
-  { id: 'cash-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'cash' },
-  { id: 'hero-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 15 * 60_000, variant: 'hero' },
-  { id: 'hero-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 30 * 60_000, variant: 'hero' },
-  { id: 'hero-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'hero' },
-  { id: 'sweeper-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'sweeper' },
-  { id: 'sweeper-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'sweeper' },
-  { id: 'sweeper-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'sweeper' },
-  // Setup: the main-game clocks below start only after the 60s setup phase
-  // (which has its own countdown, SETUP_PHASE_MS in setupChess.ts).
-  { id: 'setup-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'setup' },
-  { id: 'setup-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'setup' },
-  { id: 'setup-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'setup' },
-  // Secret Queen: the main-game clocks below start only after the 30s
-  // selection phase (own countdown, SECRET_PHASE_MS in secretChess.ts).
-  { id: 'secret-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'secret' },
-  { id: 'secret-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'secret' },
-  { id: 'secret-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'secret' },
-  // Gravity: standard chess, but every non-pawn piece drops to its own back
-  // rank when the square under it is empty (see gravityChess.ts).
-  { id: 'gravity-blitz-5+0', label: '5 min', initialMs: 300_000, incrementMs: 0, activityWindowMs: 10 * 60_000, variant: 'gravity' },
-  { id: 'gravity-rapid-10+0', label: '10 min', initialMs: 600_000, incrementMs: 0, activityWindowMs: 20 * 60_000, variant: 'gravity' },
-  { id: 'gravity-per-move-60', label: '+ 1 min', initialMs: 60_000, incrementMs: 0, perMoveMs: 60_000, activityWindowMs: 30 * 60_000, variant: 'gravity' },
-];
+const MIN = 60_000;
+const VARIANTS: GameVariant[] = ['normal', 'merge', 'two', 'cash', 'hero', 'sweeper', 'setup', 'secret', 'gravity'];
+// Ids are the matchmaking queue names and are saved in game records, so they
+// never change meaning. Normal's carry no prefix.
+const idFor = (variant: GameVariant, base: string) => (variant === 'normal' ? base : `${variant}-${base}`);
+
+// Setup and Secret Queen start these clocks only after their own opening phase
+// (SETUP_PHASE_MS in setupChess.ts, SECRET_PHASE_MS in secretChess.ts). Cash
+// and Hero games run longer, hence the wider activity windows; the worker
+// keeps 30 minutes of history, so no window may exceed that.
+const control = (variant: GameVariant, base: string, label: string, minutes: number, incrementSec: number, windowMin: number): TimeControl => ({
+  id: idFor(variant, base),
+  label,
+  initialMs: minutes * MIN,
+  incrementMs: incrementSec * 1000,
+  activityWindowMs: Math.min(30, variant === 'cash' || variant === 'hero' ? windowMin * 1.5 : windowMin) * MIN,
+  variant,
+});
+
+// What the lobby offers: the same four settings, in this order, for every mode
+// (TimeModeSelector relies on both when the mode changes).
+export const TIME_CONTROLS: TimeControl[] = VARIANTS.flatMap((v) => [
+  control(v, 'blitz-3+0', '3 min', 3, 0, 8),
+  control(v, 'blitz-3+2', '3 + 2', 3, 2, 10),
+  control(v, 'rapid-10+0', '10 min', 10, 0, 20),
+  control(v, 'rapid-10+15', '10 + 15', 10, 15, 30),
+]);
+
+// No longer offered, but saved games, old invites and Sandbox exports still
+// name them.
+const RETIRED: TimeControl[] = VARIANTS.flatMap((v) => [
+  control(v, 'blitz-5+0', '5 min', 5, 0, 10),
+  { ...control(v, 'per-move-60', '+ 1 min', 1, 0, 30), perMoveMs: MIN },
+]);
 
 export function getTimeControl(id: string): TimeControl | undefined {
-  return TIME_CONTROLS.find((tc) => tc.id === id);
+  return TIME_CONTROLS.find((tc) => tc.id === id) ?? RETIRED.find((tc) => tc.id === id);
 }
 
 export function isMergeTimeControl(id: string): boolean {

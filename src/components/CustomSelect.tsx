@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import * as sfx from '../lib/sfx';
 
 // Native <select> renders its option list as an OS-level popup that CSS
 // (including custom cursor URLs) can't touch. This is a drop-in replacement
@@ -20,8 +21,8 @@ type Props<T extends string> = {
   // Optional: render a non-default visual for the trigger (e.g. just the
   // label without the chevron). Defaults to a normal `.free-play-select`.
   triggerClassName?: string;
-  // Pulled through to <button> data attributes so the existing global
-  // `[data-no-sfx]` SFX-suppression hook keeps working.
+  // Opening and closing have their own sounds. Set this when `onChange` plays
+  // a cue of its own, so choosing an option doesn't add the closing one.
   ['data-no-sfx']?: boolean;
 };
 
@@ -35,6 +36,8 @@ export function CustomSelect<T extends string>({
   'data-no-sfx': dataNoSfx,
 }: Props<T>) {
   const [open, setOpen] = useState(false);
+  const show = () => { sfx.playOpen(); setOpen(true); };
+  const dismiss = () => { sfx.playClose(); setOpen(false); };
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const popRef = useRef<HTMLDivElement | null>(null);
   // The popover is portalled to <body> with fixed positioning so it's not
@@ -87,7 +90,7 @@ export function CustomSelect<T extends string>({
       const t = e.target as Node;
       if (wrapRef.current?.contains(t)) return;
       if (popRef.current?.contains(t)) return;
-      setOpen(false);
+      dismiss();
     };
     document.addEventListener('mousedown', onDocDown);
     return () => document.removeEventListener('mousedown', onDocDown);
@@ -97,7 +100,7 @@ export function CustomSelect<T extends string>({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
+      if (e.key === 'Escape') { e.preventDefault(); dismiss(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -113,8 +116,8 @@ export function CustomSelect<T extends string>({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        data-no-sfx={dataNoSfx}
-        onClick={() => setOpen((v) => !v)}
+        data-no-sfx
+        onClick={() => (open ? dismiss() : show())}
       >
         {current?.label ?? value}
       </button>
@@ -143,9 +146,9 @@ export function CustomSelect<T extends string>({
                 className={`custom-select-option${isSelected ? ' selected' : ''}`}
                 role="option"
                 aria-selected={isSelected}
-                data-no-sfx={dataNoSfx}
+                data-no-sfx
                 title={opt.label}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
+                onClick={() => { onChange(opt.value); if (dataNoSfx) setOpen(false); else dismiss(); }}
               >
                 {opt.label}
               </button>
