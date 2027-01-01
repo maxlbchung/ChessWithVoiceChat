@@ -198,6 +198,12 @@ function place(node: AudioNode, dest: AudioNode, pan = 0): void {
   node.connect(p).connect(dest);
 }
 
+// A gain for an envelope, silent until its first event. createGain() starts at
+// 1, and the audio thread runs while a graph is still being built: when it
+// overtakes the envelope's first events it can carry on from that 1, which now
+// and then played a cue at many times its level.
+const envelope = (ac: BaseAudioContext): GainNode => new GainNode(ac, { gain: 0 });
+
 // One sine/triangle partial: smooth rise, exponential fall, optional glide.
 function tone(dest: AudioNode, t: number, o: {
   f: number; to?: number; glide?: number; dur: number; peak: number;
@@ -209,7 +215,7 @@ function tone(dest: AudioNode, t: number, o: {
   osc.type = o.type ?? 'sine';
   osc.frequency.setValueAtTime(o.f, t);
   if (o.to != null) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide ?? o.dur));
-  const g = ac.createGain();
+  const g = envelope(ac);
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(o.peak, t + attack);
   g.gain.setTargetAtTime(0, t + attack, Math.max(0.005, (o.dur - attack) / 5));
@@ -277,7 +283,7 @@ function air(dest: AudioNode, t: number, o: { dur: number; from: number; to: num
     const y = x < at ? x / at : 1 - (x - at) / (1 - at);
     curve[i] = o.peak * (0.5 - 0.5 * Math.cos(Math.PI * y)) ** 1.3;
   }
-  const g = ac.createGain();
+  const g = envelope(ac);
   g.gain.setValueAtTime(0, t);
   g.gain.setValueCurveAtTime(curve, t, o.dur);
   place(src.connect(bp).connect(g), dest, o.pan);
@@ -338,8 +344,35 @@ function rumble(dest: AudioNode, t: number, o: { dur: number; peak: number; from
   air(g, t, { dur: o.dur, from: 420, to: 70, peak: o.peak * 0.9, q: 0.5, at: 0.1, lowpass: true });
 }
 
-const onBoard = (b: Builder) => () => b(ensureChessBus(), getCtx().currentTime);
-const onUi = (b: Builder) => () => b(getMix(), getCtx().currentTime);
+// Cues start this far ahead of the clock, so the audio thread can't overtake
+// one while its graph is being built (see `envelope`). Too short to notice.
+const LOOKAHEAD_SEC = 0.015;
+
+// Where a cue connects. While the audio clock stands still (sound not started
+// yet, or paused by the phone) every cue lands on the same instant, and they
+// would all go off together, very loud, when it moves again. So once the clock
+// has been still for STALL_MS, a new cue replaces the ones already waiting.
+// Cues closer together than that belong to one moment (a move and its check).
+const STALL_MS = 150;
+let waiting = { time: -1, since: 0, gates: new Map<AudioNode, GainNode>() };
+function gate(bus: AudioNode): GainNode {
+  const ac = getCtx();
+  const now = performance.now();
+  if (ac.currentTime !== waiting.time || now - waiting.since > STALL_MS) {
+    if (ac.currentTime === waiting.time) waiting.gates.forEach((g) => g.disconnect());
+    waiting = { time: ac.currentTime, since: now, gates: new Map() };
+  }
+  let g = waiting.gates.get(bus);
+  if (!g) {
+    g = ac.createGain();
+    g.connect(bus);
+    waiting.gates.set(bus, g);
+  }
+  return g;
+}
+
+const onBoard = (b: Builder) => () => b(gate(ensureChessBus()), getCtx().currentTime + LOOKAHEAD_SEC);
+const onUi = (b: Builder) => () => b(gate(getMix()), getCtx().currentTime + LOOKAHEAD_SEC);
 
 // --- Reversed playback ---------------------------------------------------
 // Render a builder offline, reverse the PCM, and play it through the chess
@@ -367,7 +400,7 @@ async function playReversed(
   data.reverse();
   const src = ac.createBufferSource();
   src.buffer = rendered;
-  src.connect(ensureChessBus());
+  src.connect(gate(ensureChessBus()));
   src.start();
 }
 
@@ -608,7 +641,7 @@ export const playMissileLaunch = onBoard((d, t) => {
 export const playMissileWhistle = onBoard((d, t) => {
   const dur = 0.5;
   const ac = d.context;
-  const g = ac.createGain();
+  const g = envelope(ac);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(1, t + dur - 0.02);
   g.gain.linearRampToValueAtTime(0, t + dur);
@@ -651,7 +684,7 @@ export const playExplosion = onBoard((d, t) => {
 export const playHarem = onBoard((d, t) => {
   const ac = d.context;
   const whistle = (at: number, dur: number, points: [number, number][], peak: number) => {
-    const g = ac.createGain();
+    const g = envelope(ac);
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(peak, at + 0.03);
     g.gain.setValueAtTime(peak, at + dur * 0.6);
@@ -704,7 +737,7 @@ export const playKamakazeArm = onBoard((d, t) => {
   glass(d, t, N.D5, { peak: 0.15, dur: 0.16, bright: 0.6 });
   sub(d, t, 180, 90, 0.1, 0.26, 0.003);
   // The rim: a beating pair, its tremolo running from 5 to 22 Hz.
-  const env = ac.createGain();
+  const env = envelope(ac);
   env.gain.setValueAtTime(0.0001, t);
   env.gain.exponentialRampToValueAtTime(0.24, brink);
   env.gain.linearRampToValueAtTime(0, brink + 0.05);
