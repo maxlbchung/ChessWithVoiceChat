@@ -241,7 +241,8 @@ record → export → replay → snapshot → scene → canvas → WebM:
     the panes for solid fills there.
   - **The theme layer** is the "Glass layer" block near the end of `src/styles.css`. A
     new panel class should join its pane list; a new button, its control list.
-  - **Type**: Manrope (variable, self-hosted in `src/fonts/`) for all three roles.
+  - **Type**: Manrope (variable, self-hosted in `src/fonts/`) for all three roles; glass
+    titles alone use round-ended Nunito (`--font-title`).
     Labels are plain sentence case — no tracked micro-caps. Keep using the right token:
     `--font-display`, `--font-body`, `--font-mono` (anything read as a figure; `body`
     turns on tabular figures globally).
@@ -272,9 +273,10 @@ record → export → replay → snapshot → scene → canvas → WebM:
     tinted glass tiles at `z-index: -1`, between the ground and the squares; don't give
     squares an opaque background or they vanish. Tile colors are mirrored in
     `videoRenderer.ts` for exports.
-  - **Effects** (the "Glass effects" block): light is a radial gradient feathered by one
-    soft mask (a new effect element should join the mask list); solid parts are `fx/`
-    sprites.
+  - **Effects** (the "Glass effects" block): nothing is a flat glow. A burst is a
+    `splash-*` sprite, an orb or puff an `orb-*` bubble, a shockwave a `ring-*`, each in
+    up to eight tints (`HUES` in `generate.mjs`); solid parts (ice, rubble, blade) are
+    their own `fx/` sprites. `Bubble` in `MergeBoard.tsx` adds a live lens.
 
   **Theme performance rules**:
   1. In stylesheets, `backdrop-filter` only on panes that float over content; lenses are

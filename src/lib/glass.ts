@@ -125,7 +125,7 @@ const newFilter = (id: string) =>
 // ── Pieces ──
 // One filter per piece kind and size. Until the baked maps are decoded a
 // filter holds a no-op, then it is filled in place.
-const KINDS = 'PRNBQK';
+const KINDS = 'PRNBQKO'; // O = a plain sphere (bubbles, the Hollow Purple orb)
 let pieceMaps: Promise<string[]> | null = null;
 function loadPieceMaps(): Promise<string[]> {
   return (pieceMaps ??= (async () => {

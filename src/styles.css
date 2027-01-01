@@ -5187,46 +5187,128 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ---------- Glass effects ----------
-   Every burst, flash, orb and halo below is feathered by one soft radial mask,
-   so it reads as light inside glass and never ends in a hard square; the mask
-   also clips the older, wider box-shadow glows. Rings get a wider mask that
-   leaves the stroke alone. Solid parts (ice, shards, rubble, blades, drops)
-   are sprites from src/textures/glass/fx/, rendered by the same lighting
-   model as the pieces: plain bitmaps, no filters, since they repaint with the
-   board. Keyframes live with each effect above; this is only the look. */
-.ability-frost-shatter .frost-flash, .ability-necro-mound, .ability-necro-glow,
-.ability-necro-dust, .ability-warlord-impact, .ability-frost-burst,
-.ability-mutation-glow, .ability-icbm-flash, .ability-icbm-fireball,
-.explosive-aura, .ability-kamakaze-flash, .ability-kamakaze-fireball,
-.ability-kamakaze-smoke, .ability-mine-flash, .ability-mine-fireball,
-.ability-mine-smoke, .ability-slime-split .slime-drop,
-.ability-jug-absorb .jug-dust, .ability-jug-slam .jug-dust, .ability-jug-slam .jug-slam-flash,
-.hollow-purple-marker .hp-halo, .hollow-purple-marker .hp-orb,
-.ability-gojo-blast .gojo-blast-flash, .ability-gojo-blast .gojo-blast-void,
-.ability-gojo .gojo-collapse, .ability-gojo .gojo-flash, .ability-gojo .gojo-mote,
-.ability-slime-split .slime-splat, .hero-aura {
-  -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%);
-  mask-image: radial-gradient(circle, #000 45%, transparent 70%);
-  -webkit-mask-size: 125% 125%;
-  mask-size: 125% 125%;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+   Nothing here is a flat glow: every burst is a splash of liquid glass, every
+   orb and puff a bubble, every shockwave a glass ring. They are sprites from
+   src/textures/glass/fx/ (orb-*, ring-*, splash-* in eight tints), lit by the
+   same model as the pieces: plain bitmaps, no filters, since they repaint with
+   the board. The gravity puffs and the Hollow Purple orb also bend the squares
+   behind them (Bubble in MergeBoard). Keyframes and sizes live with each
+   effect above; this is only the look. */
+.ability-frost-shatter .frost-flash,
+.ability-frost-burst,
+.ability-warlord-impact,
+.ability-necro-glow,
+.ability-gojo .gojo-collapse,
+.ability-gojo-blast .gojo-blast-void,
+.hollow-purple-marker .hp-orb,
+.ability-mutation-glow,
+.ability-icbm-fireball,
+.ability-kamakaze-fireball,
+.ability-mine-fireball,
+.ability-jug-slam .jug-slam-flash,
+.ability-gojo .gojo-flash,
+.ability-gojo-blast .gojo-blast-flash,
+.ability-slime-split .slime-splat,
+.ability-gojo .gojo-mote.blue,
+.ability-gojo .gojo-mote.red,
+.explosive-aura,
+.gravity-puff .puff,
+.ability-mutation-ring,
+.ability-slime-expand .slime-burst,
+.ability-icbm-shock,
+.ability-mine-shock,
+.ability-kamakaze-shock,
+.ability-jug-absorb .jug-shock,
+.ability-jug-slam .jug-shock,
+.ability-gojo-blast .gojo-blast-ring,
+.ability-gojo .gojo-ring,
+.ability-kamakaze-smoke,
+.ability-mine-smoke,
+.ability-jug-absorb .jug-dust,
+.ability-jug-slam .jug-dust {
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  filter: none;
 }
-.ability-mutation-ring, .ability-icbm-shock, .ability-kamakaze-shock,
-.ability-mine-shock, .ability-slime-expand .slime-burst,
-.ability-jug-absorb .jug-shock, .ability-jug-slam .jug-shock,
-.ability-gojo-blast .gojo-blast-ring, .ability-gojo .gojo-ring {
-  -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 75%);
-  mask-image: radial-gradient(circle, #000 60%, transparent 75%);
-  -webkit-mask-size: 140% 140%;
-  mask-size: 140% 140%;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+.ability-frost-shatter .frost-flash { background: url("./textures/glass/fx/splash-ice.webp") center / 100% 100% no-repeat; }
+.ability-frost-burst { background: url("./textures/glass/fx/orb-ice.webp") center / 100% 100% no-repeat; }
+.ability-warlord-impact { background: url("./textures/glass/fx/splash-red.webp") center / 100% 100% no-repeat; }
+.ability-necro-glow, .ability-gojo .gojo-collapse, .ability-gojo-blast .gojo-blast-void, .hollow-purple-marker .hp-orb { background: url("./textures/glass/fx/orb-purple.webp") center / 100% 100% no-repeat; }
+.ability-mutation-glow { background: url("./textures/glass/fx/orb-green.webp") center / 100% 100% no-repeat; }
+.ability-icbm-fireball, .ability-kamakaze-fireball, .ability-mine-fireball, .ability-jug-slam .jug-slam-flash { background: url("./textures/glass/fx/splash-fire.webp") center / 100% 100% no-repeat; }
+.ability-gojo .gojo-flash, .ability-gojo-blast .gojo-blast-flash { background: url("./textures/glass/fx/splash-purple.webp") center / 100% 100% no-repeat; }
+.ability-slime-split .slime-splat { background: url("./textures/glass/fx/splash-green.webp") center / 100% 100% no-repeat; }
+.ability-gojo .gojo-mote.blue { background: url("./textures/glass/fx/orb-blue.webp") center / 100% 100% no-repeat; }
+.ability-gojo .gojo-mote.red, .explosive-aura { background: url("./textures/glass/fx/orb-red.webp") center / 100% 100% no-repeat; }
+.gravity-puff .puff { background: url("./textures/glass/fx/orb-sand.webp") center / 100% 100% no-repeat; }
+.ability-mutation-ring, .ability-slime-expand .slime-burst { background: url("./textures/glass/fx/ring-green.webp") center / 100% 100% no-repeat; }
+.ability-icbm-shock, .ability-mine-shock { background: url("./textures/glass/fx/ring-fire.webp") center / 100% 100% no-repeat; }
+.ability-kamakaze-shock { background: url("./textures/glass/fx/ring-red.webp") center / 100% 100% no-repeat; }
+.ability-jug-absorb .jug-shock, .ability-jug-slam .jug-shock { background: url("./textures/glass/fx/ring-sand.webp") center / 100% 100% no-repeat; }
+.ability-gojo-blast .gojo-blast-ring, .ability-gojo .gojo-ring { background: url("./textures/glass/fx/ring-purple.webp") center / 100% 100% no-repeat; }
+.ability-kamakaze-smoke, .ability-mine-smoke {
+  border-radius: 0;
+  background: url("./textures/glass/fx/orb-smoke.webp") 50% 55% / 52% 52% no-repeat,
+    url("./textures/glass/fx/orb-smoke.webp") 12% 62% / 38% 38% no-repeat,
+    url("./textures/glass/fx/orb-smoke.webp") 90% 60% / 40% 40% no-repeat,
+    url("./textures/glass/fx/orb-smoke.webp") 30% 18% / 36% 36% no-repeat,
+    url("./textures/glass/fx/orb-smoke.webp") 74% 16% / 34% 34% no-repeat,
+    url("./textures/glass/fx/orb-smoke.webp") 50% 96% / 30% 30% no-repeat;
 }
+.ability-jug-absorb .jug-dust, .ability-jug-slam .jug-dust {
+  border-radius: 0;
+  background: url("./textures/glass/fx/orb-sand.webp") 50% 55% / 52% 52% no-repeat,
+    url("./textures/glass/fx/orb-sand.webp") 12% 62% / 38% 38% no-repeat,
+    url("./textures/glass/fx/orb-sand.webp") 90% 60% / 40% 40% no-repeat,
+    url("./textures/glass/fx/orb-sand.webp") 30% 18% / 36% 36% no-repeat,
+    url("./textures/glass/fx/orb-sand.webp") 74% 16% / 34% 34% no-repeat,
+    url("./textures/glass/fx/orb-sand.webp") 50% 96% / 30% 30% no-repeat;
+}
+/* The flash before a fireball is the one bare light: white-hot, then gone. */
+.ability-icbm-flash, .ability-kamakaze-flash, .ability-mine-flash {
+  filter: none;
+  background: radial-gradient(circle closest-side, #fff 0 12%, rgba(255, 232, 160, 0.75) 38%, rgba(255, 168, 70, 0.25) 68%, transparent);
+}
+/* The hero's color pooled under the king as a flat drop of tinted glass. */
+.hero-aura {
+  border-radius: 50%;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 4px rgba(255, 255, 255, 0.6),
+    inset 0 0 14px rgba(255, 255, 255, 0.75),
+    0 2px 5px rgba(6, 42, 58, 0.35);
+}
+/* Hollow Purple, live: the sphere turns in place, so its highlight must not;
+   it swells instead. */
+.hollow-purple-marker .hp-orb { width: 72%; height: 72%; animation: hp-orb-swell 1800ms ease-in-out infinite; }
+@keyframes hp-orb-swell {
+  0%, 100% { transform: translate(-50%, -50%) scale(1, 1); }
+  33%      { transform: translate(-50%, -50%) scale(1.06, 0.96); }
+  66%      { transform: translate(-50%, -50%) scale(0.96, 1.06); }
+}
+.hollow-purple-marker .hp-halo { background: radial-gradient(circle closest-side, rgba(150, 84, 240, 0.42), rgba(150, 84, 240, 0.16) 55%, transparent); }
+.hollow-purple-marker .hp-core { width: 26%; height: 26%; background: radial-gradient(circle closest-side, #fff 0 18%, rgba(214, 170, 255, 0.85) 48%, transparent); }
+/* Its wake: three beads shrinking away. */
+.hollow-purple-marker .hp-trail {
+  clip-path: none;
+  filter: none;
+  width: 62%;
+  height: 34%;
+  background:
+    url("./textures/glass/fx/orb-purple.webp") 62% 50% / auto 78% no-repeat,
+    url("./textures/glass/fx/orb-purple.webp") 26% 50% / auto 52% no-repeat,
+    url("./textures/glass/fx/orb-purple.webp") 2% 50% / auto 32% no-repeat;
+}
+@keyframes hp-trail-flicker {
+  0%, 100% { opacity: 1; transform: translateY(-50%) translateX(0); }
+  50%      { opacity: 0.75; transform: translateY(-50%) translateX(-9%); }
+}
+/* The collapse draws in, the void stays dark. */
+.ability-gojo-blast .gojo-blast-void { background-color: rgba(34, 6, 84, 0.55); background-size: 108% 108%; }
+.ability-gojo .gojo-mote { width: calc(var(--size) * 0.46); height: calc(var(--size) * 0.46); margin: calc(var(--size) * -0.23) 0 0 calc(var(--size) * -0.23); }
+.gravity-puff .puff { width: 44%; height: 44%; margin-left: -22%; }
+
 :root { --fx-ink: #16394a; --fx-rim: inset 0 1px 1px rgba(255, 255, 255, 0.85), inset 0 -2px 3px rgba(255, 255, 255, 0.35), 0 1px 3px rgba(8, 38, 52, 0.45); }
 
 /* Frost — the frozen piece sits inside a clear block of ice, with a small
@@ -5258,18 +5340,14 @@ a { color: inherit; text-decoration: none; }
 .frozen-cracks .crack-twig { stroke: var(--fx-ink); stroke-opacity: 0.5; }
 .frozen-cracks .crack-chip { fill: var(--fx-ink); fill-opacity: 0.7; }
 .frozen-cracks .crack-highlight { stroke: #ffffff; stroke-opacity: 0.8; stroke-width: 0.8; }
-.ability-frost-burst {
-  background: radial-gradient(circle, rgba(140, 214, 240, 0.85) 0%, rgba(140, 214, 240, 0.6) 45%, rgba(46, 150, 196, 0.35) 70%, transparent 82%);
-}
+
 .ability-frost-burst::after {
   content: "";
   position: absolute;
   inset: 22%;
   background: url("./textures/glass/fx/snowflake.webp") center / contain no-repeat;
 }
-.ability-frost-shatter .frost-flash {
-  background: radial-gradient(circle, rgba(140, 214, 240, 0.75) 0%, rgba(140, 214, 240, 0.45) 40%, transparent 72%);
-}
+
 .ability-frost-shatter .frost-shard {
   width: calc(var(--size) * 0.26);
   height: calc(var(--size) * 0.34);
@@ -5302,9 +5380,7 @@ a { color: inherit; text-decoration: none; }
   box-shadow: var(--fx-rim);
   box-sizing: border-box;
 }
-.ability-warlord-impact {
-  background: radial-gradient(circle, rgba(232, 54, 44, 0.8) 0%, rgba(232, 54, 44, 0.55) 40%, rgba(190, 32, 26, 0.3) 66%, transparent 80%);
-}
+
 .ability-warlord-impact::after {
   content: "";
   position: absolute;
@@ -5330,29 +5406,21 @@ a { color: inherit; text-decoration: none; }
   background-image: url("./textures/glass/fx/wing-r.webp");
 }
 
-/* Necromancer — dark earth, glass beads of dust, and a violet aura. */
+/* Necromancer — a dark glass well, glass beads of dust, and a violet aura. */
 .ability-necro-mound {
-  background: radial-gradient(ellipse at 50% 40%, rgba(94, 70, 48, 0.85) 0%, rgba(107, 82, 63, 0.75) 45%, rgba(60, 44, 30, 0.9) 70%, transparent 74%);
-  box-shadow: none;
+  background: radial-gradient(ellipse at 50% 30%, rgba(8, 24, 40, 0.92) 0 40%, rgba(58, 40, 130, 0.7) 78%, rgba(200, 180, 255, 0.75));
+  border-radius: 50%;
+  box-shadow: inset 0 2px 3px rgba(4, 10, 24, 0.8), 0 1.5px 1px rgba(255, 255, 255, 0.75);
   filter: none;
 }
 .ability-necro-dust {
   background: url("./textures/glass/fx/speck.webp") center / contain no-repeat;
   filter: none;
 }
-.ability-necro-glow {
-  background: radial-gradient(circle, rgba(138, 84, 222, 0.55) 0%, rgba(138, 84, 222, 0.35) 45%, transparent 72%);
-  filter: none;
-}
 
 /* Mutation — a green bloom with clean rings. */
-.ability-mutation-glow {
-  background: radial-gradient(circle, rgba(104, 224, 132, 0.75) 0%, rgba(24, 168, 98, 0.55) 40%, rgba(24, 168, 98, 0.25) 66%, transparent 80%);
-  filter: none;
-}
-.ability-mutation-ring {
-  border-color: rgba(16, 150, 88, 0.9);
-}
+
+
 
 /* Explosions (ICBM, Kamakaze, Chesssweeper mines) — white-gold core through
    amber to ember red, smoke as soft grey, debris as glass rubble. */
@@ -5360,19 +5428,11 @@ a { color: inherit; text-decoration: none; }
   background: radial-gradient(circle, rgba(255, 222, 130, 0.8) 0%, rgba(255, 158, 52, 0.55) 35%, rgba(240, 78, 40, 0.25) 60%, transparent 76%);
   filter: none;
 }
-.ability-icbm-fireball, .ability-kamakaze-fireball, .ability-mine-fireball {
-  background: radial-gradient(circle at 46% 42%, rgba(255, 222, 130, 0.92) 0%, rgba(255, 158, 52, 0.88) 28%, rgba(240, 78, 40, 0.82) 52%, rgba(94, 62, 40, 0.55) 72%, transparent 86%);
-  box-shadow: none;
-}
-.ability-mine-fireball {
-  background: radial-gradient(circle at 46% 42%, rgba(255, 226, 150, 0.9) 0%, rgba(255, 150, 50, 0.85) 30%, rgba(214, 66, 30, 0.8) 55%, rgba(60, 44, 30, 0.5) 74%, transparent 88%);
-}
-.ability-icbm-shock, .ability-mine-shock { border-color: rgba(255, 190, 110, 0.9); box-shadow: none; }
-.ability-kamakaze-shock { border-color: rgba(232, 54, 44, 0.9); box-shadow: none; }
-.ability-kamakaze-smoke, .ability-mine-smoke {
-  background: radial-gradient(circle, rgba(70, 88, 98, 0.55) 0%, rgba(70, 88, 98, 0.32) 50%, transparent 76%);
-  filter: none;
-}
+
+
+
+
+
 .ability-mine-debris {
   width: calc(var(--size) * 0.2);
   height: calc(var(--size) * 0.18);
@@ -5384,21 +5444,13 @@ a { color: inherit; text-decoration: none; }
 }
 /* Kamakaze-armed piece: a pulsing ember light behind it, strong enough to
    read on the dark squares too. */
-.explosive-aura {
-  inset: 0;
-  background: radial-gradient(circle, rgba(244, 70, 38, 0.82) 0%, rgba(244, 70, 38, 0.6) 40%, rgba(244, 70, 38, 0.26) 60%, transparent 74%);
-}
+
 /* Spent mine: a scorched hollow. */
 .sweeper-crater {
-  background: radial-gradient(circle at 50% 52%, rgba(60, 44, 30, 0.6) 0%, rgba(94, 62, 40, 0.42) 32%, rgba(120, 90, 60, 0.2) 56%, transparent 72%);
-  -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 42%, transparent 68%);
-  -webkit-mask-size: 110% 110%;
-  mask-size: 110% 110%;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  inset: 15%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(6, 26, 36, 0.72), rgba(10, 52, 70, 0.42) 62%, rgba(10, 52, 70, 0.2));
+  box-shadow: inset 0 5px 8px -2px rgba(2, 18, 26, 0.75), inset 0 -2px 2px rgba(255, 255, 255, 0.5), 0 1.5px 1px rgba(255, 255, 255, 0.85);
 }
 
 /* Slime — each slime king sits inside a droplet of green glass (the goo layer
@@ -5419,15 +5471,13 @@ a { color: inherit; text-decoration: none; }
   50%      { transform: scale(0.98, 1.025); }
   75%      { transform: scale(1.015, 0.99); }
 }
-.ability-slime-split .slime-splat {
-  background: radial-gradient(circle, rgba(104, 224, 132, 0.75) 0%, rgba(104, 224, 132, 0.45) 45%, rgba(20, 146, 78, 0.3) 66%, transparent 76%);
-}
+
 .ability-slime-split .slime-drop {
   background: url("./textures/glass/fx/drop.webp") center / 100% 100% no-repeat;
   border-radius: 0;
   filter: none;
 }
-.ability-slime-expand .slime-burst { border-color: rgba(20, 146, 78, 0.85); }
+
 
 /* Juggernaut — beaded tier pips, glass stars for the stun orbit, rubble, dust,
    and a golden slam bloom. */
@@ -5451,15 +5501,10 @@ a { color: inherit; text-decoration: none; }
   border-radius: 0;
   background: url("./textures/glass/fx/rock.webp") center / 100% 100% no-repeat;
 }
-.ability-jug-absorb .jug-dust, .ability-jug-slam .jug-dust {
-  background: radial-gradient(circle, rgba(186, 160, 130, 0.5) 0%, rgba(186, 160, 130, 0.28) 48%, transparent 74%);
-}
-.ability-jug-slam .jug-slam-flash {
-  background: radial-gradient(circle, rgba(255, 222, 130, 0.7) 0%, rgba(240, 168, 70, 0.5) 32%, rgba(140, 100, 60, 0.22) 58%, transparent 74%);
-  filter: none;
-}
-.ability-jug-slam .jug-shock, .ability-jug-absorb .jug-shock { border-color: rgba(140, 100, 60, 0.9); }
-.earthquake-marker rect { fill: rgba(150, 110, 70, 0.32); }
+
+
+
+.earthquake-marker rect { fill: rgba(150, 214, 232, 0.28); }
 .earthquake-marker {
   -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 68%);
   mask-image: radial-gradient(circle, #000 42%, transparent 68%);

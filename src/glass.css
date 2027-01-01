@@ -105,6 +105,8 @@
   --font-display: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
   --font-body: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
   --font-mono: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  /* Titles cast in glass: round stroke ends (src/lib/glassText.ts). */
+  --font-title: "Nunito", var(--font-display);
   --track-label: 0;
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -141,7 +143,13 @@ body::before {
 /* Titles cast in glass (lib/glassText.ts): the real text goes transparent under
    one canvas per letter. Its color lives on as the (zero-width) stroke color,
    which the caster reads. */
-.page-title, .hero-title, .section-title { position: relative; -webkit-text-stroke: 0 var(--text); }
+.page-title.page-title, .hero-title.hero-title, .section-title.section-title {
+  position: relative;
+  -webkit-text-stroke: 0 var(--text);
+  font-family: var(--font-title);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
 .hero-title em { -webkit-text-stroke-color: var(--accent); }
 .is-glass, .is-glass * { color: transparent !important; }
 .is-glass ::selection, .is-glass::selection { background: rgba(10, 104, 128, 0.22); }

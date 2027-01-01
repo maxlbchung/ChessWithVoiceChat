@@ -75,7 +75,7 @@ Playwright screenshots you actually look at.
   `src/glass.css`, shared by the app and the landing page: use `--pane`/`--pane-edge` for
   panels, `--lozenge`/`--tint` for controls, `--ring` for selected, `--r-*` for corners.
   Type is three roles of one family (Manrope): `--font-display` for titles, `--font-body`
-  for UI, `--font-mono` for anything read as a number. Never hardcode a font stack.
+  for UI, `--font-mono` for anything read as a number; glass titles alone use `--font-title` (Nunito). Never hardcode a font stack.
   Pieces, board tiles, backdrop and effect sprites are baked bitmaps — edit and rerun
   `src/textures/glass/generate.mjs`, never the `.webp` files. Never put an SVG with
   filters straight into CSS, no blend modes on big/repainting layers, and never

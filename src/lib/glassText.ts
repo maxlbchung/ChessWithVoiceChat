@@ -72,7 +72,7 @@ function castLetter(ch: string, font: string, size: number, w: number, h: number
   const dist = new Float64Array(N);
   for (let i = 0; i < N; i++) dist[i] = d[i * 4 + 3] > 127 ? 1e12 : 0;
   distance(dist, W, H);
-  const R = size * 0.07 * dpr; // just under half a stroke: rounded sides, a calm top
+  const R = size * 0.085 * dpr; // about half a stroke: every bar a round tube
   const dome = new Float32Array(N);
   for (let i = 0; i < N; i++) { const t = Math.min(1, dist[i] / R); dome[i] = R * Math.sqrt(1 - (1 - t) ** 2) * (d[i * 4 + 3] / 255); }
   const s = soften(dome, W, H, Math.max(1, Math.round(size * 0.017 * dpr)));

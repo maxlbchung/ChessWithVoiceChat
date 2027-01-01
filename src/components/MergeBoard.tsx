@@ -218,6 +218,12 @@ export type AbilityAnim = {
 
 type Arrow = { from: Square; to: Square };
 
+// A glass bubble that refracts the board behind it; its look (size included)
+// is the class's.
+function Bubble({ className, size }: { className: string; size: number }) {
+  return <span className={className} style={{ backdropFilter: pieceLens('O', size) }} aria-hidden />;
+}
+
 // A piece as solid glass: the artwork over a lens that refracts whatever is
 // behind it (lib/glass.ts). `filter` must go here, on the artwork — around the
 // lens it would cut it off from the board.
@@ -1377,11 +1383,11 @@ function MergeBoardImpl({
                     style={{ ['--puff-delay' as any]: `${landMs}ms` }}
                     aria-hidden
                   >
-                    <span className="puff p1" />
-                    <span className="puff p2" />
-                    <span className="puff p3" />
-                    <span className="puff p4" />
-                    <span className="puff p5" />
+                    <Bubble className="puff p1" size={squarePx * 0.4} />
+                    <Bubble className="puff p2" size={squarePx * 0.4} />
+                    <Bubble className="puff p3" size={squarePx * 0.4} />
+                    <Bubble className="puff p4" size={squarePx * 0.4} />
+                    <Bubble className="puff p5" size={squarePx * 0.4} />
                   </div>
                 );
               })()}
@@ -1698,7 +1704,7 @@ function MergeBoardImpl({
                           disturbed earth even before any pieces are nearby. */}
                       <rect
                         x="2" y="2" width="96" height="96" rx="6"
-                        fill="rgba(80, 50, 22, 0.28)"
+                        fill="rgba(6, 62, 86, 0.3)"
                       />
                       {isDiagonal ? (
                         <>
@@ -1712,7 +1718,7 @@ function MergeBoardImpl({
                               fissure so the network reads as continuous
                               growth instead of disjoint strokes. */}
                           <g
-                            stroke="#2a1808"
+                            stroke="#0b3b4e"
                             strokeWidth="3.2"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1755,17 +1761,17 @@ function MergeBoardImpl({
                           <g>
                             <polygon
                               points="2,2 18,0 30,8 28,20 14,22 4,16"
-                              fill="#6a4a26" stroke="#2a1808" strokeWidth="2"
+                              fill="#8fc3d3" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                             <polygon
                               points="28,4 46,2 60,10 56,22 38,24 28,16"
-                              fill="#7d5a30" stroke="#2a1808" strokeWidth="2"
+                              fill="#c4e4ec" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                             <polygon
                               points="56,2 74,0 88,8 84,22 64,22 56,14"
-                              fill="#6a4828" stroke="#2a1808" strokeWidth="2"
+                              fill="#a6d2de" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                           </g>
@@ -1774,17 +1780,17 @@ function MergeBoardImpl({
                           <g>
                             <polygon
                               points="80,12 96,4 100,22 96,38 82,36 78,22"
-                              fill="#574023" stroke="#2a1808" strokeWidth="2"
+                              fill="#79b3c6" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                             <polygon
                               points="78,36 96,38 100,52 94,64 80,62 76,48"
-                              fill="#7d5a30" stroke="#2a1808" strokeWidth="2"
+                              fill="#c4e4ec" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                             <polygon
                               points="76,62 94,64 100,80 92,92 78,88 72,76"
-                              fill="#6a4828" stroke="#2a1808" strokeWidth="2"
+                              fill="#a6d2de" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                           </g>
@@ -1792,11 +1798,11 @@ function MergeBoardImpl({
                               a single pile at the leading corner. */}
                           <polygon
                             points="84,2 100,0 100,20 86,18 80,8"
-                            fill="#46331c" stroke="#2a1808" strokeWidth="2"
+                            fill="#5f9fb4" stroke="#0b3b4e" strokeWidth="2"
                             strokeLinejoin="round"
                           />
                           {/* Highlight strokes on the tops of the rocks. */}
-                          <g stroke="#cfa874" strokeWidth="1.1" fill="none" strokeLinecap="round">
+                          <g stroke="#ffffff" strokeWidth="1.1" fill="none" strokeLinecap="round">
                             <polyline points="4,4 18,2 28,8" />
                             <polyline points="30,6 46,4 58,10" />
                             <polyline points="58,4 74,2 86,8" />
@@ -1813,7 +1819,7 @@ function MergeBoardImpl({
                               the rock wall, with sub-cracks and twigs
                               forking off; tips can dangle free. */}
                           <g
-                            stroke="#2a1808"
+                            stroke="#0b3b4e"
                             strokeWidth="3.2"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1864,25 +1870,25 @@ function MergeBoardImpl({
                           <g>
                             <polygon
                               points="74,8 90,4 98,14 96,26 84,30 76,22"
-                              fill="#6a4a26" stroke="#2a1808" strokeWidth="2"
+                              fill="#8fc3d3" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                             <polygon
                               points="80,28 96,24 100,38 94,50 82,48 76,38"
-                              fill="#7d5a30" stroke="#2a1808" strokeWidth="2"
+                              fill="#c4e4ec" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                             <polygon
                               points="76,48 92,46 100,58 96,72 82,70 74,60"
-                              fill="#6a4828" stroke="#2a1808" strokeWidth="2"
+                              fill="#a6d2de" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
                             <polygon
                               points="78,68 94,66 100,80 92,94 80,92 74,80"
-                              fill="#574023" stroke="#2a1808" strokeWidth="2"
+                              fill="#79b3c6" stroke="#0b3b4e" strokeWidth="2"
                               strokeLinejoin="round"
                             />
-                            <g stroke="#cfa874" strokeWidth="1.1" fill="none" strokeLinecap="round">
+                            <g stroke="#ffffff" strokeWidth="1.1" fill="none" strokeLinecap="round">
                               <polyline points="76,10 84,6 92,8" />
                               <polyline points="82,30 90,27 96,30" />
                               <polyline points="78,50 86,48 94,50" />
@@ -1954,7 +1960,7 @@ function MergeBoardImpl({
                       <span className="hp-trail" />
                       <span className="hp-chevron" />
                     </span>
-                    <span className="hp-orb" />
+                    <Bubble className="hp-orb" size={squarePx * 0.72} />
                     <span className="hp-core" />
                   </div>
                 );

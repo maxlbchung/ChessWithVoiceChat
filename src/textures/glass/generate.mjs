@@ -67,14 +67,37 @@ const STAR = 'M20 3 L24.5 14.5 L37 15 L27 23 L31 36 L20 28.5 L9 36 L13 23 L3 15 
 const WING = 'M58 10 C40 6 18 12 4 34 C10 36 12 38 8 46 C16 46 18 50 14 58 C24 56 28 62 26 72 C40 64 52 52 58 40 Z';
 const ICE = 'M14 22 L30 9 L66 7 L88 19 L92 58 L84 88 L46 94 L13 86 L7 50 Z';
 const ROCK = 'M6 12 L18 3 L33 7 L38 22 L28 33 L9 31 L2 21 Z';
+// Bubbles, rings and splashes: what every burst, puff, orb and shockwave is
+// made of. Each comes in the tints below; centres stay clear so the piece
+// underneath shows through.
+const BLOB = (() => { // a splash: uneven round lobes, drops thrown clear
+  const n = 9, out = [], lobes = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + 0.3, r = [34, 26, 38, 28, 33, 25, 37, 29, 31][i]; lobes.push([50 + Math.cos(a) * r, 50 + Math.sin(a) * r, [8, 7, 9, 7, 8, 7, 8.5, 7, 7.5][i]]); }
+  const body = C(50, 50, 24), arms = lobes.map(([x, y]) => `M50 50 L${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  for (const [a, r, s] of [[0.65, 44, 2.8], [2.1, 45, 3.2], [3.5, 44, 2.6], [4.75, 45, 3]]) out.push(C(50 + Math.cos(a) * r, 50 + Math.sin(a) * r, s));
+  return { body, lobes: lobes.map(([x, y, r]) => C(+x.toFixed(1), +y.toFixed(1), r)), arms, drops: out };
+})();
+const HUES = {
+  purple: ['#6a35d6', '#ecd6ff', '#3a1290', 0.42], blue: ['#2a7ee0', '#d2f0ff', '#0d3f92', 0.5], red: ['#dc3434', '#ffd6c6', '#8a0f14', 0.5],
+  fire: ['#f25a10', '#ffdf7a', '#a92a08', 0.78], green: ['#22ad66', '#dbffe2', '#0c6139', 0.36], ice: ['#6cc4e6', '#f7feff', '#22779d', 0.34],
+  sand: ['#c9ad84', '#fffaf0', '#8a6a42', 0.3], smoke: ['#6c808b', '#f4fafc', '#2c3f4a', 0.3],
+};
+const hue = (k) => { const [d, l, r, a] = HUES[k]; return { ...tint(d, l, r, a), sky: 0.55, rimK: 0.85 }; };
+const ROUND = {};
+for (const k of Object.keys(HUES)) {
+  ROUND[`orb-${k}`] = { w: 100, h: 100, px: 1.8, R: 42, parts: [{ bodies: [C(50, 50, 46)], mat: hue(k) }] };
+  if (k !== 'blue') ROUND[`ring-${k}`] = { w: 100, h: 100, px: 2, R: 5, parts: [{ strokes: [[C(50, 50, 43), 9]], mat: { ...hue(k), a: 0.5 } }] };
+  if (!['blue', 'smoke', 'sand'].includes(k)) ROUND[`splash-${k}`] = { w: 100, h: 100, px: 2, R: 15, parts: [{ bodies: BLOB.drops, mat: hue(k) }, { shape: BLOB, round: 9, mat: hue(k) }] };
+}
 // name: { w, h (viewBox), px (output px per unit), R (bevel radius), parts }
 const FX = {
+  ...ROUND,
   ice: { w: 100, h: 100, px: 2.4, R: 15, parts: [{ bodies: [ICE], round: 7, mat: { ...tint('#8fc4dc', '#f2fcff', '#3f86a6', 0.34), sky: 0.5 } }] },
   snowflake: { w: 100, h: 100, px: 1.2, R: 7, parts: [{ strokes: [['M50 10 L50 90 M15.4 30 L84.6 70 M15.4 70 L84.6 30', 9], ['M39 17 L50 28 L61 17 M39 83 L50 72 L61 83 M17 44 L28 44 L24 32 M83 56 L72 56 L76 68 M17 56 L28 56 L24 68 M83 44 L72 44 L76 32', 7]], mat: tint('#8fd0ea', '#ffffff', '#1f6f92', 0.95) }] },
   shard: { w: 40, h: 60, px: 3, R: 10, parts: [{ bodies: ['M20 3 L37 18 L32 56 L9 53 L3 26 Z'], lines: ['M20 3 L22 30 L32 56 M22 30 L3 26'], mat: tint('#86bfd8', '#f4fdff', '#3b83a3', 0.72) }] },
   blade: { w: 20, h: 100, px: 3, R: 7, parts: [{ bodies: ['M10 1.5 L18.5 10 L18.5 99 L1.5 99 L1.5 10 Z'], lines: ['M10 14 L10 92'], mat: tint('#8da3ae', '#ffffff', '#3c5563', 0.95) }] },
-  rock: { w: 40, h: 36, px: 3, R: 9, parts: [{ bodies: [ROCK], lines: ['M16 20 L33 7 M16 20 L9 31 M16 20 L6 12'], mat: tint('#8d7660', '#f0dcc2', '#4b3a2b', 0.94) }] },
-  speck: { w: 40, h: 40, px: 2.4, R: 6, parts: [{ bodies: ['M14 15 C18 9 27 11 27 18 C28 25 20 29 15 25 C11 23 11 18 14 15 Z', C(32, 9, 3.4), C(7, 31, 2.8), C(31, 31, 2.2)], mat: tint('#8d7660', '#f0dcc2', '#4b3a2b', 0.92) }] },
+  rock: { w: 40, h: 36, px: 3, R: 9, parts: [{ bodies: [ROCK], lines: ['M16 20 L33 7 M16 20 L9 31 M16 20 L6 12'], mat: tint('#7f9aa6', '#f2fafc', '#2f4d5b', 0.82) }] },
+  speck: { w: 40, h: 40, px: 2.4, R: 6, parts: [{ bodies: ['M14 15 C18 9 27 11 27 18 C28 25 20 29 15 25 C11 23 11 18 14 15 Z', C(32, 9, 3.4), C(7, 31, 2.8), C(31, 31, 2.2)], mat: tint('#a9b9c0', '#ffffff', '#4a6470', 0.8) }] },
   drop: { w: 40, h: 40, px: 3, R: 10, parts: [{ bodies: ['M20 4 C25 14 33 20 32 28 C31 35 25 37 20 37 C14 37 8 34 8 27 C8 20 15 14 20 4 Z'], mat: tint('#3ea45f', '#d8ffd2', '#14613a', 0.86) }] },
   'slime-ball': { w: 100, h: 100, px: 3, R: 34, parts: [{ bodies: ['M50 6 C76 6 95 26 95 54 C95 80 78 95 50 95 C22 95 5 80 5 54 C5 26 24 6 50 6 Z'], mat: { ...tint('#55b873', '#dcffdb', '#1b7a48', 0.3), sky: 0.55 } }] },
   star: { w: 40, h: 40, px: 3, R: 6, parts: [{ bodies: [STAR], round: 2.4, mat: tint('#e29a1c', '#fff6c8', '#925a06', 0.96) }] },
@@ -194,6 +217,7 @@ await p.evaluate(() => {
       const cov = new Float32Array(N), hgt = new Float32Array(N);
       const layers = [
         ...(part.bodies ?? []).map((d) => (x) => { x.fill(new Path2D(d)); if (part.round) { x.lineWidth = 0.1; } }),
+        ...(part.shape ? [(x) => { x.fill(new Path2D(part.shape.body)); part.shape.lobes.forEach((d) => x.fill(new Path2D(d))); x.lineWidth = 11; x.stroke(new Path2D(part.shape.arms)); }] : []),
         ...(part.strokes ? [(x) => part.strokes.forEach(([d, lw]) => { x.lineWidth = lw; x.stroke(new Path2D(d)); })] : []),
       ];
       for (const draw of layers) {
@@ -289,15 +313,15 @@ if (want('pieces')) save('pieces', await p.evaluate(async ({ GLYPHS, mats }) => 
 }, { GLYPHS, mats: { w: PEARL, b: ONYX, n: SMOKE } }));
 
 // Displacement maps for the live piece lenses (src/lib/glass.ts), one cell per
-// kind in the order P R N B Q K; top row on the board, bottom row (a
+// kind in the order P R N B Q K, then a plain sphere; top row on the board, bottom row (a
 // magnifying glass) for a piece in hand. Lossless: compression noise would shimmer.
 if (want('lens')) save('lens', await p.evaluate(async (G) => {
-  const o = new OffscreenCanvas(6 * 135, 270), x = o.getContext('2d');
-  Object.values(G).forEach((g, i) => { x.drawImage(lens(45, 45, 3, 6.5, g), i * 135, 0); x.drawImage(lens(45, 45, 3, 6.5, g, true), i * 135, 135); });
+  const o = new OffscreenCanvas(7 * 135, 270), x = o.getContext('2d');
+  [...Object.values(G), { bodies: ['M0.5,22.5 a22,22 0 1 0 44,0 a22,22 0 1 0 -44,0 z'] }].forEach((g, i) => { x.drawImage(lens(45, 45, 3, 6.5, g), i * 135, 0); x.drawImage(lens(45, 45, 3, 6.5, g, true), i * 135, 135); });
   return encode(o, 1);
 }, GLYPHS));
 
-for (const [name, s] of Object.entries(FX)) if (want('fx') || want(name)) {
+for (const [name, s] of Object.entries(FX)) if (want('fx') || want(name) || (want('round') && name in ROUND)) {
   save(`fx/${name}`, await p.evaluate((s) => encode(glass(s.w, s.h, s.px, s.R, s.parts, { flip: s.flip, groove: s.w / 30 }), 0.88), s));
 }
 
