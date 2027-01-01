@@ -6,7 +6,7 @@
 //              src/lib/pieceSvgs.tsx, 50 units apart, 45 drawn)
 //   board      one 2x2 block of glass tiles, repeated 4x4 over the board
 //   lens       displacement maps: how each piece bends the board behind it
-//   backdrop   the page background: a soft, blurred color gradient
+//   backdrop   the page background: sheets of white glass in slow waves
 //   fx/*       effect sprites (ice, shards, bomb, flag, star, ...)
 //
 // How a silhouette becomes glass (`shade`): distance-to-edge gives a domed
@@ -352,25 +352,44 @@ if (want('board')) save('board', await p.evaluate(async () => {
   return encode(o, 0.92);
 }));
 
-// The page: wide, soft pools of color melting into each other. No edges and no
-// folds; every pool is a Gaussian broader than a panel, so the gradient never
-// shows where it starts. Small on purpose: scaling it up only makes it softer.
+// The page: sheets of white glass lying over one another in long, slow waves.
+// Plain white and faint on purpose (nothing darker than ~#e6ebed): each sheet
+// is only its lit rim, the soft bend behind it and the shadow it drops on the
+// sheet below.
 if (want('backdrop')) save('backdrop', await p.evaluate(async () => {
-  const W = 480, H = 300, o = new OffscreenCanvas(W, H), x = o.getContext('2d'), im = x.createImageData(W, H);
-  const base = hex('#e9f3f7');
-  // x, y (0..1), radius in heights, color, weight
-  const pools = [[0.08, 0.05, 0.5, '#f8fcfd', 1], [0.98, 0.1, 0.55, '#8fcbdc', 1], [0.55, 0.3, 0.42, '#c3e3ec', 0.8], [0.04, 0.8, 0.5, '#f9cdb2', 1], [0.46, 1.02, 0.45, '#a9d8e4', 0.9], [0.95, 0.95, 0.5, '#fadcc9', 1]].map(([a, b2, r, c, w]) => [a, b2, r, hex(c), w]);
-  for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
-    const col = base.map((v) => v * 0.3); let sum = 0.3;
-    for (const [px, py, r, c, w] of pools) {
-      const k = w * Math.exp(-(((X / W - px) * W / H) ** 2 + (y / H - py) ** 2) / (2 * r * r * 0.55));
-      sum += k; for (let i = 0; i < 3; i++) col[i] += c[i] * k;
+  const W = 1920, H = 1200, o = new OffscreenCanvas(W, H), x = o.getContext('2d'), im = x.createImageData(W, H);
+  // Crest height (0 top .. 1 bottom) along x, back sheet to front.
+  const waves = [
+    (u) => 0.16 + 0.15 * Math.sin(u * 3.1 + 0.5) - 0.17 * u,
+    (u) => 0.44 - 0.15 * Math.sin(u * 2.7 + 0.2) - 0.2 * (u - 0.5),
+    (u) => 0.6 + 0.17 * Math.sin(u * 3.4 - 0.9) + 0.1 * (u - 0.5),
+    (u) => 0.93 - 0.17 * Math.sin(u * 2.9 + 0.35) - 0.24 * (u - 0.5),
+  ];
+  const ink = [0.36, 0.30, 0.27]; // what shade removes from r, g, b: a hint of cool
+  const col = new Float32Array(3);
+  for (let X = 0; X < W; X++) {
+    const u = X / W;
+    const sheets = waves.map((f) => { const e = 0.002, sl = ((f(u + e) - f(u - e)) / (2 * e)) * (H / W); return [f(u), 1 / Math.sqrt(1 + sl * sl), sl]; });
+    for (let y = 0; y < H; y++) {
+      let shade = 0, light = 0;
+      for (const [cy, n, sl] of sheets) {
+        const d = (y / H - cy) * n * 1000; // distance past the crest, in 1/1000 of the height
+        if (d < 0) { shade += 0.17 * Math.exp(d / 34) + 0.07 * Math.exp(d / 130); continue; } // its shadow, on the sheet behind
+        const face = 1 + 0.5 * sl; // turned to or from the light
+        // Over the crest: what was behind shows through, paler; then the rim, and
+        // the sheet rolling away.
+        shade = shade * 0.25 + 0.15 * face * (Math.exp(-(((d - 30) / 24) ** 2)) * 0.5 + Math.exp(-(((d - 120) / 95) ** 2)));
+        light = light * 0.2 + Math.exp(-(((d - 2.2) / 1.9) ** 2)) + 0.5 * Math.exp(-(((d - 12) / 9) ** 2));
+      }
+      const i = (y * W + X) * 4;
+      for (let c = 0; c < 3; c++) {
+        col[c] = 0.995 - shade * ink[c];
+        im.data[i + c] = Math.min(255, (col[c] + (1 - col[c]) * Math.min(1, light)) * 255 + Math.random() - 0.5);
+      }
+      im.data[i + 3] = 255;
     }
-    const i = (y * W + X) * 4;
-    for (let c = 0; c < 3; c++) im.data[i + c] = (col[c] / sum) * 255 + Math.random() - 0.5;
-    im.data[i + 3] = 255;
   }
   x.putImageData(im, 0, 0);
-  return encode(o, 0.98);
+  return encode(o, 0.94);
 }));
 await b.close();

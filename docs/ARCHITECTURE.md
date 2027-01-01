@@ -230,8 +230,8 @@ record → export → replay → snapshot → scene → canvas → WebM:
   BEM-ish kebab-case classes, per-instance color via inline CSS vars
   (`['--hero-color' as any]`). Landing page has its own `landing/landing.css`, which
   **mirrors the app's tokens** — change one, change both.
-- **Design system ("Liquid glass")** — see-through glass over a soft, blurred color
-  gradient (no shapes or edges in the backdrop); deep-water teal (`--accent`) with copper
+- **Design system ("Liquid glass")** — see-through glass over plain white glass waves
+  (kept faint so they never compete with the board); deep-water teal (`--accent`) with copper
   (`--brass`) against it.
   - **Tokens** live in `src/glass.css`, imported by both `src/styles.css` and
     `landing/landing.css` (nothing is mirrored by hand): `--pane` / `--pane-edge` (a

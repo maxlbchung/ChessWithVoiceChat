@@ -2,7 +2,7 @@
    The design tokens and page backdrop, shared by the app, the Party page and
    the landing page (src/styles.css and landing/landing.css both import this).
 
-   Everything is a pane of clear glass over one still, softly blurred gradient
+   Everything is a pane of clear glass over still waves of plain white glass
    (src/textures/glass/backdrop.webp). A pane is three things, each a token:
      --pane        its body: a faint white gradient, brighter where light enters
      --pane-edge   its bevel: a crisp highlight on the top-left rim, light
@@ -12,7 +12,7 @@
    with a real lens in Chromium. `backdrop-filter` in the stylesheets is only
    the fallback for panes that float over content. */
 :root {
-  --bg: #e9f2f6;
+  --bg: #f6f9fa;
   --text: #0e2a38;
   --muted: #47616d;
   --accent: #0a6880;          /* deep water */
@@ -39,7 +39,7 @@
   --r-md: 22px;
   --r-board: 16px;
 
-  --pane: linear-gradient(140deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.14) 32%, rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0.3));
+  --pane: linear-gradient(140deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.4) 32%, rgba(255, 255, 255, 0.36) 62%, rgba(255, 255, 255, 0.5));
   /* A rounded rim lit from the upper left. Light strikes the near corner and
      leaves by the far one, so those two edges are bright and the other two
      fall away; inside them, a soft band where the glass curves down. */

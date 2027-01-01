@@ -173,10 +173,10 @@ export function pieceLens(kind: string, size: number, inHand = false): string | 
 }
 
 // ── Panes ──
-// Cards sit over the soft backdrop, so one pass is enough. Panes that float
+// Cards sit over the still, pale backdrop, so one pass is enough. Panes that float
 // over content get the color fringe of a thick edge too: the map applied three
 // times at slightly different strengths, one color channel each. That costs
-// three times as much, and over a plain gradient nobody could see it.
+// three times as much, and over plain white nobody could see it.
 const CHANNELS = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 function startLenses(): void {
   const filters = new WeakMap<Element, SVGElement>();
@@ -210,7 +210,11 @@ function startLenses(): void {
         make('feBlend', { in: 'c01', in2: 'c2', mode: 'screen' }),
       );
     } else {
-      f.replaceChildren(map, make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G' }));
+      // One pass, no blur: a card is refiltered whenever something moves over it.
+      f.replaceChildren(
+        map,
+        make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G' }),
+      );
     }
     el.style.setProperty('backdrop-filter', `url(#${f.id}) saturate(1.5)`);
   };
@@ -252,6 +256,7 @@ function startLiquid(): void {
   let on: HTMLElement | null = null;
   let size = '';
   let where = '';
+  let settle = 0;
   const hide = () => {
     clearTimeout(leaving);
     leaving = 0;
@@ -298,6 +303,14 @@ function startLiquid(): void {
     el.style.translate = `${Math.round(r.left - grow)}px ${Math.round(r.top - growY)}px`;
     on = t;
     el.classList.add('on');
+    // A page's entrance can carry the control out from under it.
+    clearTimeout(settle);
+    settle = window.setTimeout(() => {
+      if (!on) return;
+      if (!on.isConnected) return hide();
+      const now = on.getBoundingClientRect();
+      if (Math.abs(now.top - r.top) > 1 || Math.abs(now.left - r.left) > 1) cover(on);
+    }, 260);
   };
   window.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse') return;
