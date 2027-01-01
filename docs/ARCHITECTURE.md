@@ -336,11 +336,13 @@ record → export → replay → snapshot → scene → canvas → WebM:
   staggered route-reveal animation, so page content is expected to be a handful of
   direct-child blocks.
 - **SFX**: `src/lib/sfx.ts` — fully procedural Web Audio, no audio files. One small
-  instrument (struck glass, water drop, breath, sub, pad), tuned to D major pentatonic so
+  instrument (struck glass, rubbed rim, drops and bubbles, a little breath, sub), tuned to D major pentatonic so
   overlapping cues stay consonant. Everything goes through a short synthetic room and a
   soft limiter (`getMix`) into one master gain. Cues are builders `(dest, t)`; lines
   marked SYNC are timed to an animation or another cue. `Layout.tsx` plays a click for
-  every `button, a` via a capture-phase listener; opt out with `data-no-sfx`.
+  every `button, a` via a capture-phase listener; opt out with `data-no-sfx`. The
+  landing page plays its own two button cues (`landing/glass.ts`), and glass titles chime
+  as the pointer brushes them (`playChime`).
 - **Sprites**: pieces are `src/textures/glass/pieces.webp` (Cburnett geometry, CC BY-SA),
   drawn by `pieceSvgs.tsx` and cut up for canvas exports by `pieceSprites.ts`. Only video
   badges are separate PNGs (`public/tokens/`).

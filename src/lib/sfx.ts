@@ -1,13 +1,16 @@
 // UI and board sound effects — synthesised via Web Audio, no files.
 //
 // "Liquid glass": every cue is played on the same small instrument, so the app
-// sounds like one object. Five voices:
+// sounds like one object. Its voices:
 //   glass   a struck glass body — inharmonic partials, each dying faster the
 //           higher it is, with a softened attack (nothing clicks)
 //   drop    a water droplet — a sine whose pitch bends up as the bubble closes
-//   air     a breath of filtered noise with a rounded swell
+//   sing    a wet finger on a glass rim: the same partials, swelling and held.
+//           Anything that glides or sustains is this, never a bare oscillator
+//   bubbles a cluster of drops; what smoke and dust sound like here
+//   air     a breath of filtered noise with a rounded swell, only ever a tint
 //   sub     weight, felt more than heard
-//   pad     a slow chord that blooms and recedes
+//   pad     a chord of sing, blooming and receding
 // All pitched cues are drawn from one scale (D major pentatonic, `N` below), so
 // cues that overlap in play stay consonant. Everything passes through a short
 // synthetic room and a soft limiter (see getMix).
@@ -282,16 +285,31 @@ function air(dest: AudioNode, t: number, o: { dur: number; from: number; to: num
   src.stop(t + o.dur + 0.01);
 }
 
+// A rubbed rim: glass held rather than struck. Two near-unison voices beat
+// slowly against each other, with the overtones of a real bowl above them.
+const RIM_PARTIALS: ReadonlyArray<readonly [number, number]> = [[1, 1], [1.006, 0.6], [2.32, 0.2], [4.25, 0.07], [6.63, 0.025]];
+function sing(dest: AudioNode, t: number, f: number, o: { peak: number; dur: number; attack?: number; to?: number; glide?: number; pan?: number }): void {
+  for (const [ratio, level] of RIM_PARTIALS) {
+    const top = Math.max(f, o.to ?? f) * ratio;
+    if (top > 14000) continue;
+    tone(dest, t, { f: f * ratio, to: o.to != null ? o.to * ratio : undefined, glide: o.glide, dur: o.dur * (ratio > 2 ? 0.8 : 1), peak: o.peak * level, attack: o.attack ?? o.dur * 0.3, pan: o.pan });
+  }
+}
+
+// `n` drops over `span` seconds, pitched at random in lo..hi.
+function bubbles(dest: AudioNode, t: number, n: number, span: number, peak: number, lo = 320, hi = 1100): void {
+  for (let i = 0; i < n; i++) {
+    const x = n === 1 ? 0 : i / (n - 1);
+    drop(dest, t + span * x + rand(0, span / n), lo * Math.pow(hi / lo, Math.random()), { peak: peak * (1 - x * 0.5) * rand(0.6, 1), dur: rand(0.06, 0.12), rise: rand(1.5, 2.1), pan: rand(-0.7, 0.7) });
+  }
+}
+
 const sub = (dest: AudioNode, t: number, from: number, to: number, dur: number, peak: number, attack = 0.008) =>
   tone(dest, t, { f: from, to, dur, peak, attack });
 
-// A chord that blooms and recedes: two detuned voices a side per note.
-function pad(dest: AudioNode, t: number, notes: readonly number[], o: { attack: number; dur: number; peak: number; lp?: number }): void {
-  notes.forEach((f, i) => {
-    for (const s of [-1, 1]) {
-      tone(dest, t, { f: f * Math.pow(2, (s * 5) / 1200), dur: o.dur, peak: o.peak / notes.length, attack: o.attack, type: 'triangle', lp: o.lp ?? 1600, pan: s * (0.25 + i * 0.12) });
-    }
-  });
+// A chord of rims that blooms and recedes.
+function pad(dest: AudioNode, t: number, notes: readonly number[], o: { attack: number; dur: number; peak: number }): void {
+  notes.forEach((f, i) => sing(dest, t, f, { dur: o.dur, peak: o.peak / notes.length, attack: o.attack, pan: (i - (notes.length - 1) / 2) * 0.45 }));
 }
 
 // `n` chimes scattered over `span` seconds from t, panned across the field.
@@ -357,12 +375,12 @@ async function playReversed(
 
 // Move — a glass piece set down on a glass board: a muted knock with a little
 // pitch in it, and barely any ring. Played constantly, so it stays quiet.
-const MOVE_DUR_SEC = 0.17;
+const MOVE_DUR_SEC = 0.22;
 const buildMove: Builder = (d, t) => {
   const k = humanize(1.2);
   sub(d, t, 210 * k, 130 * k, 0.1, 0.19, 0.003);
-  glass(d, t, N.D5 * k, { peak: 0.11, dur: 0.13, bright: 0.7, attack: 0.002 });
-  air(d, t, { dur: 0.035, from: 2600, to: 1500, peak: 0.12, at: 0.12 });
+  glass(d, t, N.D5 * k, { peak: 0.12, dur: 0.2, bright: 0.8, attack: 0.002 });
+  glass(d, t, N.A6 * k, { peak: 0.025, dur: 0.16, bright: 0.3, attack: 0.002 });
 };
 export const playMove = onBoard(buildMove);
 export const playMoveReversed = () => playReversed('move', buildMove, MOVE_DUR_SEC);
@@ -386,7 +404,7 @@ const CHECK_DUR_SEC = 0.5;
 const buildCheck: Builder = (d, t) => {
   glass(d, t, N.A5, { peak: 0.24, dur: 0.5, bright: 0.45 });
   glass(d, t + 0.075, N.E6, { peak: 0.17, dur: 0.6, bright: 0.35, pan: 0.15 });
-  tone(d, t, { f: N.A3, dur: 0.35, peak: 0.16, attack: 0.01 });
+  sing(d, t, N.A4, { dur: 0.4, peak: 0.1, attack: 0.03 });
 };
 export const playCheck = onBoard(buildCheck);
 export const playCheckReversed = () => playReversed('check', buildCheck, CHECK_DUR_SEC);
@@ -403,17 +421,17 @@ export const playWin = onUi((d, t) => {
 
 // Flip board — the slab turning over: a breath that crosses the field.
 export const playFlip = onUi((d, t) => {
-  air(d, t, { dur: 0.17, from: 500, to: 2400, peak: 0.26, at: 0.55, pan: -0.5 });
-  air(d, t + 0.09, { dur: 0.17, from: 2400, to: 700, peak: 0.22, at: 0.4, pan: 0.5 });
-  glass(d, t + 0.02, N.A4, { peak: 0.1, dur: 0.22, bright: 0.2, attack: 0.02, pan: -0.3 });
-  glass(d, t + 0.14, N.D5, { peak: 0.13, dur: 0.3, bright: 0.3, pan: 0.3 });
+  sing(d, t, N.A4, { to: N.D5, glide: 0.18, dur: 0.34, peak: 0.13, attack: 0.05, pan: -0.5 });
+  sing(d, t + 0.08, N.D5, { to: N.A5, glide: 0.16, dur: 0.34, peak: 0.1, attack: 0.05, pan: 0.5 });
+  air(d, t, { dur: 0.24, from: 700, to: 2400, peak: 0.09, at: 0.5 });
+  glass(d, t + 0.2, N.D6, { peak: 0.1, dur: 0.3, bright: 0.3 });
 });
 
 // Reset board — three notes settling back down onto a soft landing.
 export const playReset = onBoard((d, t) => {
-  air(d, t, { dur: 0.22, from: 2200, to: 420, peak: 0.24, at: 0.25 });
-  [N.A5, N.Fs5, N.D5].forEach((f, i) => glass(d, t + i * 0.055, f, { peak: 0.12, dur: 0.26, bright: 0.3, pan: 0.3 - i * 0.3 }));
-  sub(d, t + 0.16, 190, 110, 0.14, 0.28);
+  [N.D6, N.A5, N.Fs5, N.D5].forEach((f, i) => glass(d, t + i * 0.05, f, { peak: 0.13, dur: 0.3, bright: 0.35, pan: 0.45 - i * 0.3 }));
+  drop(d, t + 0.18, 300, { peak: 0.14, dur: 0.12, rise: 0.6 });
+  sub(d, t + 0.18, 170, 100, 0.14, 0.24);
 });
 
 // Castling — king, then rook, a fourth apart.
@@ -427,18 +445,21 @@ export const playCastle = onBoard((d, t) => {
   tap(t + 0.13, N.A5 * 0.75, 0.2);
 });
 
-// Push (chess 2.0) — glass sliding on glass, then the pushed piece settling.
+// Push (chess 2.0) — glass rubbed along glass, then the pushed piece settling.
 export const playPush = onBoard((d, t) => {
-  air(d, t, { dur: 0.24, from: 1500, to: 480, peak: 0.34, at: 0.3, q: 1.2, pan: -0.15 });
-  tone(d, t, { f: 210, to: 128, dur: 0.26, peak: 0.24, attack: 0.03 });
-  sub(d, t + 0.18, 150, 78, 0.14, 0.38, 0.004); // SYNC: the slide lands
-  glass(d, t + 0.18, N.A4, { peak: 0.13, dur: 0.18, bright: 0.6, pan: 0.15 });
+  sing(d, t, 311, { to: 233, glide: 0.2, dur: 0.28, peak: 0.16, attack: 0.05, pan: -0.15 });
+  sing(d, t, 830, { to: 622, glide: 0.2, dur: 0.26, peak: 0.06, attack: 0.05, pan: 0.1 });
+  air(d, t, { dur: 0.22, from: 2600, to: 1200, peak: 0.1, at: 0.4, q: 2 });
+  sub(d, t + 0.18, 150, 78, 0.14, 0.34, 0.004); // SYNC: the slide lands
+  glass(d, t + 0.18, N.A4, { peak: 0.17, dur: 0.26, bright: 0.8, pan: 0.15 });
+  glass(d, t + 0.18, N.E6, { peak: 0.05, dur: 0.24, bright: 0.4, pan: 0.15 });
 });
 
 // Merge — two drops run together and become one note.
 export const playMerge = onBoard((d, t) => {
-  tone(d, t, { f: N.A4, to: N.D5, glide: 0.2, dur: 0.34, peak: 0.16, attack: 0.02, pan: -0.5 });
-  tone(d, t, { f: N.Fs5, to: N.D5, glide: 0.2, dur: 0.34, peak: 0.14, attack: 0.02, pan: 0.5 });
+  sing(d, t, N.A4, { to: N.D5, glide: 0.2, dur: 0.36, peak: 0.13, attack: 0.05, pan: -0.5 });
+  sing(d, t, N.Fs5, { to: N.D5, glide: 0.2, dur: 0.36, peak: 0.11, attack: 0.05, pan: 0.5 });
+  bubbles(d, t + 0.02, 4, 0.14, 0.08, 400, 800);
   drop(d, t + 0.16, 420, { peak: 0.16, dur: 0.16 });
   glass(d, t + 0.21, N.D6, { peak: 0.19, dur: 0.6, bright: 0.45 });
   glass(d, t + 0.23, N.A5, { peak: 0.12, dur: 0.5, bright: 0.3 });
@@ -473,8 +494,8 @@ export const playCashIn = onBoard((d, t) => {
 // Freeze (frost) — a cold breath, then ice creeping over the piece in tiny
 // ticks that climb as it closes.
 export const playFreeze = onBoard((d, t) => {
-  air(d, t, { dur: 0.5, from: 1400, to: 6200, peak: 0.16, at: 0.5, q: 0.7 });
-  const n = 11;
+  sing(d, t, N.B5, { to: N.E6, glide: 0.42, dur: 0.6, peak: 0.05, attack: 0.3 });
+  const n = 14;
   for (let i = 0; i < n; i++) {
     const x = i / (n - 1);
     glass(d, t + 0.42 * x + rand(0, 0.025), rand(1900, 2600) + x * 2200, { peak: rand(0.03, 0.06), dur: rand(0.06, 0.16), bright: 0.5, attack: 0.001, pan: rand(-0.6, 0.6) });
@@ -485,8 +506,9 @@ export const playFreeze = onBoard((d, t) => {
 
 // Frost shatter — the ice gives: one clean crack and a cascade of shards.
 export const playFrostShatter = onBoard((d, t) => {
-  air(d, t, { dur: 0.11, from: 5200, to: 1800, peak: 0.42, at: 0.08, q: 0.6 });
-  glass(d, t, N.B5, { peak: 0.2, dur: 0.22, bright: 1, attack: 0.0015 });
+  // The crack: several panes of slightly different size, all at once.
+  for (const f of [N.B5, N.B5 * 1.19, N.B5 * 1.47, N.B5 * 2.13]) glass(d, t + rand(0, 0.012), f, { peak: 0.11, dur: 0.2, bright: 1, attack: 0.001, pan: rand(-0.4, 0.4) });
+  air(d, t, { dur: 0.07, from: 6000, to: 3000, peak: 0.16, at: 0.08, q: 0.6 });
   sub(d, t, 190, 90, 0.2, 0.26, 0.003);
   sparkle(d, t + 0.03, 14, 0.52, 0.11, SPARKLE, 0.24);
 });
@@ -496,38 +518,42 @@ export const playFrostShatter = onBoard((d, t) => {
 // fire this at swing start.
 export const playSlice = onBoard((d, t) => {
   const hit = t + 0.45;
-  air(d, t, { dur: 0.5, from: 380, to: 3600, peak: 0.42, at: 0.86, q: 0.9, pan: -0.25 });
-  tone(d, t + 0.08, { f: N.A4, to: N.A5, glide: 0.36, dur: 0.5, peak: 0.05, attack: 0.3 });
-  air(d, hit, { dur: 0.08, from: 4600, to: 1600, peak: 0.34, at: 0.08 });
-  for (const [f, p, r] of [[N.E5, 0.2, 0.7], [N.B5 * 1.02, 0.13, 0.6], [N.Fs6 * 1.03, 0.1, 0.5], [N.D7 * 1.01, 0.05, 0.35]]) {
-    glass(d, hit, f, { peak: p, dur: r, bright: 0.7, attack: 0.0015, pan: 0.15 });
+  // The blade sings louder and higher as it comes round.
+  sing(d, t + 0.04, N.D5, { to: N.A5, glide: 0.4, dur: 0.56, peak: 0.13, attack: 0.38, pan: -0.25 });
+  sing(d, t + 0.04, N.A5, { to: N.E6, glide: 0.4, dur: 0.52, peak: 0.07, attack: 0.38, pan: 0.2 });
+  air(d, t, { dur: 0.48, from: 900, to: 4200, peak: 0.13, at: 0.88, q: 1.4 });
+  for (const [f, p, r] of [[N.E5, 0.22, 0.8], [N.B5 * 1.02, 0.15, 0.7], [N.Fs6 * 1.03, 0.11, 0.55], [N.D7 * 1.01, 0.06, 0.4]]) {
+    glass(d, hit, f, { peak: p, dur: r, bright: 0.9, attack: 0.0015, pan: 0.15 });
   }
-  sub(d, hit, 150, 62, 0.28, 0.42, 0.003);
+  sub(d, hit, 150, 62, 0.28, 0.36, 0.003);
+  sparkle(d, hit + 0.03, 5, 0.25, 0.05);
 });
 
 // Spawn (necromancer) — something rising from under the board: a dark chord
 // that swells for 0.55 s and lets go.
 export const playSpawn = onBoard((d, t) => {
-  for (const [f, p, pan] of [[36.7, 0.34, 0], [N.D3 / 2, 0.3, 0], [N.D3, 0.13, -0.4], [N.D3 * 1.006, 0.13, 0.4], [174.61, 0.09, 0.2], [N.A3, 0.06, -0.2]]) {
-    tone(d, t, { f: f * 0.94, to: f, glide: 0.5, dur: 1.15, peak: p, attack: 0.5, type: 'triangle', lp: 620, pan });
+  // Low bowls rubbed into a minor chord, bubbles rising through them.
+  for (const [f, p, pan] of [[N.D3 / 2, 0.3, 0], [N.D3, 0.2, -0.35], [174.61, 0.13, 0.35], [N.A3, 0.1, 0]]) {
+    sing(d, t, f * 0.94, { to: f, glide: 0.5, dur: 1.15, peak: p, attack: 0.5, pan });
   }
-  air(d, t, { dur: 0.95, from: 180, to: 950, peak: 0.16, at: 0.6, q: 1.6 });
-  glass(d, t + 0.56, 349.23, { peak: 0.13, dur: 0.8, bright: 0.35, attack: 0.02 });
+  for (let i = 0; i < 8; i++) drop(d, t + 0.08 + i * 0.062, 190 + i * 55, { peak: 0.07 + i * 0.008, dur: 0.1, rise: 1.7, pan: rand(-0.5, 0.5) });
+  glass(d, t + 0.56, 349.23, { peak: 0.18, dur: 0.9, bright: 0.5, attack: 0.008 });
+  glass(d, t + 0.56, 698.46, { peak: 0.07, dur: 0.8, bright: 0.3, pan: 0.25 });
 });
 
 // Fly (flight) — lift: air opening upward, two notes gliding with it.
 export const playFly = onBoard((d, t) => {
-  air(d, t, { dur: 0.42, from: 420, to: 3800, peak: 0.32, at: 0.45, q: 0.8 });
-  tone(d, t, { f: N.D4, to: N.D5, glide: 0.3, dur: 0.42, peak: 0.15, attack: 0.05, pan: -0.3 });
-  tone(d, t + 0.05, { f: N.A4, to: N.A5, glide: 0.28, dur: 0.42, peak: 0.1, attack: 0.05, pan: 0.3 });
-  glass(d, t + 0.3, N.Fs6, { peak: 0.08, dur: 0.5, bright: 0.25 });
+  sing(d, t, N.D4, { to: N.D5, glide: 0.3, dur: 0.5, peak: 0.17, attack: 0.07, pan: -0.35 });
+  sing(d, t + 0.05, N.A4, { to: N.A5, glide: 0.28, dur: 0.5, peak: 0.12, attack: 0.07, pan: 0.35 });
+  // Two beats of glass wings.
+  for (const at of [0.03, 0.19]) { air(d, t + at, { dur: 0.13, from: 900, to: 2600, peak: 0.15, at: 0.4 }); glass(d, t + at, N.Fs6, { peak: 0.05, dur: 0.16, bright: 0.3, pan: at < 0.1 ? -0.5 : 0.5 }); }
+  glass(d, t + 0.32, N.A6, { peak: 0.08, dur: 0.5, bright: 0.25 });
 });
 
 // Slime expand — a droplet swelling until it is twice the size, then bubbles.
 export const playSlimeExpand = onBoard((d, t) => {
-  tone(d, t, { f: 92, to: 236, glide: 0.38, dur: 0.48, peak: 0.34, attack: 0.05 });
-  tone(d, t, { f: 184, to: 472, glide: 0.38, dur: 0.42, peak: 0.09, attack: 0.06 });
-  air(d, t, { dur: 0.42, from: 300, to: 1100, peak: 0.14, at: 0.6, q: 2.2 });
+  sing(d, t, 92, { to: 236, glide: 0.38, dur: 0.48, peak: 0.26, attack: 0.06 });
+  bubbles(d, t + 0.02, 6, 0.28, 0.12, 180, 520);
   drop(d, t + 0.3, 300, { peak: 0.18, dur: 0.14, rise: 2, pan: -0.3 });
   drop(d, t + 0.41, 430, { peak: 0.14, dur: 0.12, rise: 2, pan: 0.3 });
   drop(d, t + 0.52, 360, { peak: 0.1, dur: 0.12, rise: 2.2 });
@@ -536,7 +562,7 @@ export const playSlimeExpand = onBoard((d, t) => {
 // Slime split — a wet pop and the droplets landing around it.
 export const playSlimeSplit = onBoard((d, t) => {
   drop(d, t, 170, { peak: 0.42, dur: 0.16, rise: 2.6 });
-  air(d, t, { dur: 0.13, from: 1700, to: 380, peak: 0.26, at: 0.12, q: 0.8 });
+  bubbles(d, t, 5, 0.06, 0.13, 240, 700);
   sub(d, t, 200, 74, 0.2, 0.28);
   [[0.09, 620, -0.5], [0.16, 480, 0.5], [0.25, 760, 0.1], [0.34, 560, -0.25]].forEach(([at, f, pan], i) => drop(d, t + at, f, { peak: 0.15 - i * 0.025, dur: 0.1, rise: 1.8, pan }));
 });
@@ -545,16 +571,18 @@ export const playSlimeSplit = onBoard((d, t) => {
 // aftershock. Plays on every ability use and tier-up, so tighter than the
 // missile.
 export const playJugQuake = onBoard((d, t) => {
-  rumble(d, t, { dur: 1.1, peak: 0.44, from: 78, to: 30, hz: 9 });
-  glass(d, t, N.D3, { peak: 0.2, dur: 0.6, bright: 0.5, attack: 0.008 });
-  sub(d, t + 0.45, 56, 26, 0.55, 0.3, 0.025);
-  sparkle(d, t + 0.1, 5, 0.45, 0.035, [N.D6, N.E6, N.A6], 0.2);
+  rumble(d, t, { dur: 1.1, peak: 0.34, from: 78, to: 30, hz: 9 });
+  // The slab rings like a huge bowl, and cracks run through it.
+  glass(d, t, N.D3, { peak: 0.34, dur: 1, bright: 0.9, attack: 0.005 });
+  glass(d, t + 0.01, N.A3 * 1.03, { peak: 0.18, dur: 0.8, bright: 0.7, attack: 0.005, pan: 0.3 });
+  for (let i = 0; i < 7; i++) glass(d, t + 0.05 + i * 0.07 + rand(0, 0.03), rand(700, 2200), { peak: rand(0.05, 0.09), dur: rand(0.05, 0.14), bright: 1, attack: 0.001, pan: rand(-0.7, 0.7) });
+  sub(d, t + 0.45, 56, 26, 0.55, 0.26, 0.025);
 });
 
 // Mutate — a chord bending out of shape and resolving into a new one.
 export const playMutate = onBoard((d, t) => {
   for (const [a, b, pan] of [[N.D4, N.E4, -0.5], [349.23, N.A4, 0], [N.A4, N.B4, 0.5]]) {
-    tone(d, t, { f: a, to: b, glide: 0.5, dur: 0.62, peak: 0.12, attack: 0.12, type: 'triangle', lp: 1500, pan });
+    sing(d, t, a, { to: b, glide: 0.5, dur: 0.66, peak: 0.1, attack: 0.14, pan });
   }
   for (let i = 0; i < 6; i++) drop(d, t + i * 0.085 + rand(0, 0.02), 380 + i * 90, { peak: 0.07, dur: 0.07, pan: rand(-0.5, 0.5) });
   glass(d, t + 0.52, N.E6, { peak: 0.16, dur: 0.6, bright: 0.45 });
@@ -564,13 +592,15 @@ export const playMutate = onBoard((d, t) => {
 // Missile launch (ICBM) — two arming tones, then it climbs away.
 // SYNC: ignition at 0.32 s, gone by 1.4 s.
 export const playMissileLaunch = onBoard((d, t) => {
-  glass(d, t, N.A5, { peak: 0.13, dur: 0.13, bright: 0.15 });
-  glass(d, t + 0.16, N.A5, { peak: 0.13, dur: 0.13, bright: 0.15 });
+  glass(d, t, N.A5, { peak: 0.17, dur: 0.15, bright: 0.4 });
+  glass(d, t + 0.16, N.A5, { peak: 0.17, dur: 0.15, bright: 0.4 });
   const w = t + 0.32;
-  air(d, w, { dur: 1.05, from: 320, to: 3600, peak: 0.44, at: 0.16, q: 0.7 });
-  tone(d, w, { f: 190, to: 720, dur: 1, peak: 0.17, attack: 0.07 });
-  tone(d, w, { f: 285, to: 1080, dur: 0.9, peak: 0.07, attack: 0.09, pan: 0.2 });
-  sub(d, w, 64, 40, 0.8, 0.5, 0.05);
+  sing(d, w, 196, { to: 784, dur: 1.05, peak: 0.24, attack: 0.07 });
+  sing(d, w, 294, { to: 1175, dur: 0.95, peak: 0.1, attack: 0.09, pan: 0.25 });
+  sub(d, w, 64, 40, 0.8, 0.42, 0.05);
+  // A wake of bubbles instead of exhaust, thinning as it climbs away.
+  for (let i = 0; i < 14; i++) drop(d, w + 0.02 + i * 0.062, 260 + i * 62, { peak: 0.13 * (1 - i / 17), dur: 0.09, pan: rand(-0.5, 0.5) });
+  air(d, w, { dur: 0.7, from: 500, to: 2600, peak: 0.15, at: 0.12 });
 });
 
 // Missile whistle (ICBM landing) — everything falls and swells toward the
@@ -583,7 +613,7 @@ export const playMissileWhistle = onBoard((d, t) => {
   g.gain.exponentialRampToValueAtTime(1, t + dur - 0.02);
   g.gain.linearRampToValueAtTime(0, t + dur);
   g.connect(d);
-  for (const [f, to, p] of [[1180, 420, 0.13], [590, 210, 0.2], [72, 44, 0.5]]) {
+  for (const [f, to, p] of [[1175, 440, 0.16], [1182, 443, 0.1], [2726, 1021, 0.05], [587, 220, 0.16], [72, 44, 0.5]]) {
     const o = ac.createOscillator();
     o.frequency.setValueAtTime(f, t);
     o.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -593,67 +623,74 @@ export const playMissileWhistle = onBoard((d, t) => {
     o.start(t);
     o.stop(t + dur);
   }
-  air(d, t, { dur, from: 3200, to: 700, peak: 0.34, at: 0.94, q: 0.8 });
+  for (let i = 0; i < 7; i++) drop(g, t + 0.06 + i * 0.058, 1100 - i * 110, { peak: 0.22, dur: 0.08, rise: 0.7, pan: rand(-0.4, 0.4) });
 });
 
 // Gravity drop — a short falling glide and a muted landing at 0.2 s (SYNC).
 export const playFall = onBoard((d, t) => {
-  tone(d, t, { f: N.Fs5, to: N.D4, glide: 0.21, dur: 0.24, peak: 0.09, attack: 0.02 });
-  sub(d, t + 0.2, 150, 66, 0.16, 0.42, 0.003);
-  glass(d, t + 0.2, N.D5, { peak: 0.12, dur: 0.16, bright: 0.6, attack: 0.002 });
+  sing(d, t, N.Fs5, { to: N.D4, glide: 0.21, dur: 0.26, peak: 0.11, attack: 0.03 });
+  sub(d, t + 0.2, 150, 66, 0.16, 0.36, 0.003);
+  glass(d, t + 0.2, N.D5, { peak: 0.15, dur: 0.24, bright: 0.8, attack: 0.002 });
+  bubbles(d, t + 0.21, 6, 0.2, 0.09, 420, 1100); // the puff
 });
 
 // Explosion (ICBM, Kamakaze, mines) — a deep bloom rather than a bang: the
 // pressure arrives, the ground shakes for two seconds, and broken glass comes
 // down through it.
 export const playExplosion = onBoard((d, t) => {
-  air(d, t, { dur: 0.3, from: 1900, to: 240, peak: 0.6, at: 0.1, q: 0.5 });
-  rumble(d, t, { dur: 2.1, peak: 0.6, from: 88, to: 26, hz: 7 });
-  glass(d, t, N.D3, { peak: 0.24, dur: 0.9, bright: 0.8, attack: 0.006 });
-  sub(d, t + 0.55, 52, 24, 0.75, 0.3, 0.03);
-  sub(d, t + 1.05, 42, 22, 0.8, 0.2, 0.03);
-  sparkle(d, t + 0.14, 16, 1.1, 0.075, SPARKLE, 0.3);
+  rumble(d, t, { dur: 2, peak: 0.44, from: 88, to: 26, hz: 7 });
+  air(d, t, { dur: 0.2, from: 1500, to: 300, peak: 0.24, at: 0.1, q: 0.5 });
+  // A great bowl struck hard enough to break.
+  for (const [f, p] of [[N.D3, 0.36], [N.A3 * 1.02, 0.2], [N.Fs4 * 1.04, 0.14], [N.D5 * 1.06, 0.1]]) glass(d, t, f, { peak: p, dur: 1.1, bright: 1, attack: 0.003, pan: rand(-0.2, 0.2) });
+  sub(d, t + 0.55, 52, 24, 0.75, 0.24, 0.03);
+  sparkle(d, t + 0.05, 22, 1.2, 0.11, SPARKLE, 0.34);
+  bubbles(d, t + 0.35, 10, 0.9, 0.08, 220, 800);
 });
 
 // Harem — the two-note whistle, blown across the lip of a glass.
 export const playHarem = onBoard((d, t) => {
   const ac = d.context;
   const whistle = (at: number, dur: number, points: [number, number][], peak: number) => {
-    const o = ac.createOscillator();
-    o.frequency.setValueAtTime(points[0][1], at);
-    for (const [x, f] of points.slice(1)) o.frequency.exponentialRampToValueAtTime(f, at + x * dur);
     const g = ac.createGain();
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(peak, at + 0.03);
     g.gain.setValueAtTime(peak, at + dur * 0.6);
     g.gain.linearRampToValueAtTime(0, at + dur);
-    o.connect(g).connect(d);
-    o.start(at);
-    o.stop(at + dur + 0.01);
-    air(d, at, { dur, from: points[0][1], to: points[points.length - 1][1], peak: peak * 0.35, q: 7, at: 0.4 });
+    g.connect(d);
+    for (const [ratio, level] of RIM_PARTIALS) {
+      const o = ac.createOscillator();
+      o.frequency.setValueAtTime(points[0][1] * ratio, at);
+      for (const [x, f] of points.slice(1)) o.frequency.exponentialRampToValueAtTime(f * ratio, at + x * dur);
+      const v = ac.createGain();
+      v.gain.value = level * 0.8;
+      o.connect(v).connect(g);
+      o.start(at);
+      o.stop(at + dur + 0.01);
+    }
   };
   whistle(t, 0.16, [[0, 1175], [1, 1760]], 0.2);
-  whistle(t + 0.35, 0.7, [[0, 1175], [0.25, 1480], [1, 587]], 0.22);
+  whistle(t + 0.35, 0.7, [[0, 1175], [0.25, 1480], [1, 587]], 0.2);
+  drop(d, t + 1.02, 420, { peak: 0.14 });
 });
 
 // Goofball — a clown horn made of water: honk-HONK, each with a wobble.
 export const playGoofball = onBoard((d, t) => {
   const honk = (at: number, f: number, dur: number) => {
-    tone(d, at, { f: f * 0.86, to: f, glide: 0.03, dur: dur * 1.5, peak: 0.2, attack: 0.008, type: 'triangle', lp: 2400 });
-    tone(d, at, { f: f * 1.73, to: f * 2, glide: 0.03, dur: dur * 1.2, peak: 0.1, attack: 0.008, type: 'triangle', lp: 2400 });
-    drop(d, at + dur * 0.7, f * 0.7, { peak: 0.12, dur: 0.09 });
+    sing(d, at, f * 0.8, { to: f, glide: 0.04, dur: dur * 1.6, peak: 0.2, attack: 0.01 });
+    sing(d, at, f * 1.6, { to: f * 2, glide: 0.04, dur: dur * 1.3, peak: 0.1, attack: 0.01 });
+    bubbles(d, at + dur * 0.5, 3, 0.07, 0.15, f * 0.6, f * 1.2);
   };
   honk(t, N.A4, 0.09);
   honk(t + 0.13, N.D5, 0.17);
 });
 
-// Smoke bomb (twin-jutsu) — a soft pop, then a long exhale.
+// Smoke bomb (twin-jutsu) — a soft pop, then a cloud of bubbles drifting off.
 export const playTwinJutsu = onBoard((d, t) => {
-  drop(d, t, 240, { peak: 0.28, dur: 0.08, rise: 0.5 });
-  sub(d, t, 130, 62, 0.16, 0.34, 0.004);
-  air(d, t, { dur: 0.6, from: 3000, to: 480, peak: 0.42, at: 0.1, q: 0.6, pan: -0.2 });
-  air(d, t + 0.05, { dur: 0.55, from: 1700, to: 360, peak: 0.24, at: 0.2, q: 0.8, pan: 0.4 });
-  glass(d, t + 0.3, N.B5, { peak: 0.05, dur: 0.5, bright: 0.2 });
+  drop(d, t, 240, { peak: 0.3, dur: 0.09, rise: 0.5 });
+  sub(d, t, 130, 62, 0.16, 0.3, 0.004);
+  bubbles(d, t + 0.02, 18, 0.5, 0.16, 260, 1300);
+  air(d, t, { dur: 0.4, from: 2200, to: 600, peak: 0.11, at: 0.12 });
+  sing(d, t + 0.12, N.B5, { to: N.Fs5, glide: 0.4, dur: 0.6, peak: 0.05, attack: 0.15 });
 });
 
 // Kamakaze arming — a charge winding up: a rim of glass rubbed faster and
@@ -683,9 +720,8 @@ export const playKamakazeArm = onBoard((d, t) => {
   trem.connect(env).connect(d);
   lfo.start(t);
   lfo.stop(brink + 0.06);
-  for (const [f, p] of [[N.D4, 0.6], [N.D4 * 1.012, 0.5], [N.A4, 0.3]]) {
+  for (const [f, p] of [[N.D4, 0.6], [N.D4 * 1.012, 0.5], [N.A4, 0.35], [N.D4 * 2.32, 0.22], [N.D4 * 4.25, 0.1]]) {
     const o = ac.createOscillator();
-    o.type = 'triangle';
     o.frequency.setValueAtTime(f, t);
     o.frequency.exponentialRampToValueAtTime(f * 2.4, brink);
     const g = ac.createGain();
@@ -711,12 +747,14 @@ export const playKamakazeArm = onBoard((d, t) => {
 export const playHollowPurple = onBoard((d, t) => {
   const C = 0.62;
   const hit = t + C;
-  tone(d, t, { f: 196, to: N.D5, glide: C, dur: C * 1.15, peak: 0.16, attack: 0.3, pan: -0.8 });
-  tone(d, t, { f: N.D7 / 2, to: N.D5 * 1.01, glide: C, dur: C * 1.15, peak: 0.11, attack: 0.3, pan: 0.8 });
-  air(d, t, { dur: C + 0.05, from: 280, to: 3200, peak: 0.34, at: 0.88, q: 1.8 });
+  sing(d, t, 196, { to: N.D5, glide: C, dur: C * 1.15, peak: 0.17, attack: 0.3, pan: -0.8 });
+  sing(d, t, N.D6, { to: N.D5 * 1.01, glide: C, dur: C * 1.15, peak: 0.11, attack: 0.3, pan: 0.8 });
+  // Drops falling inward, faster and faster.
+  for (let i = 0, at = 0.08; at < C - 0.02; at += 0.13 * Math.pow(0.82, i), i++) drop(d, t + at, 420 + i * 70, { peak: 0.1, dur: 0.07, pan: (i % 2 ? 0.8 : -0.8) * (1 - at / C) });
+  air(d, t, { dur: C + 0.05, from: 400, to: 3200, peak: 0.12, at: 0.9, q: 1.8 });
   sub(d, hit, 150, 30, 1, 0.58, 0.006);
-  air(d, hit, { dur: 0.35, from: 1600, to: 200, peak: 0.34, at: 0.1, q: 0.6 });
-  glass(d, hit, N.B4, { peak: 0.18, dur: 1, bright: 0.6, attack: 0.008 });
+  bubbles(d, hit + 0.02, 7, 0.35, 0.09, 200, 700);
+  glass(d, hit, N.B4, { peak: 0.24, dur: 1.1, bright: 0.6, attack: 0.008 });
   pad(d, hit + 0.02, [N.B3, N.Fs4, N.D5], { attack: 0.1, dur: 1.4, peak: 0.3 });
 });
 
@@ -724,7 +762,8 @@ export const playHollowPurple = onBoard((d, t) => {
 // SYNC: the hit is at 0.1 s.
 export const playHollowPurpleHit = onBoard((d, t) => {
   const hit = t + 0.1;
-  air(d, t, { dur: 0.12, from: 500, to: 3800, peak: 0.34, at: 0.85, q: 1.2 });
+  sing(d, t, N.D5, { to: N.B5, glide: 0.1, dur: 0.14, peak: 0.13, attack: 0.09 });
+  bubbles(d, hit, 6, 0.22, 0.11, 240, 900);
   sub(d, hit, 170, 40, 0.42, 0.5, 0.004);
   glass(d, hit, N.B4, { peak: 0.18, dur: 0.4, bright: 0.9, attack: 0.003 });
   glass(d, hit + 0.02, N.B5 * 1.06, { peak: 0.07, dur: 0.4, bright: 0.4, pan: 0.3 });
@@ -763,6 +802,30 @@ export const playQueue = onUi((d, t) => {
   pad(d, t + 0.06, [N.D4, N.A4], { attack: 0.1, dur: 0.6, peak: 0.17 });
 });
 
+// A letter of a glass title brushed by the pointer (lib/glassText.ts): the
+// faintest cue there is, pitched by the letter's place in the word. Silent
+// until the visitor has clicked or typed somewhere, because browsers hold all
+// sound back until then and would release it in one burst.
+const CHIME = [N.D5, N.E5, N.Fs5, N.A5, N.B5, N.D6, N.E6, N.Fs6, N.A6, N.B6];
+let chimedAt = 0;
+export function playChime(i: number, force: number, pan: number): void {
+  if (!(navigator.userActivation?.hasBeenActive ?? ctx?.state === 'running')) return;
+  const now = performance.now();
+  if (now - chimedAt < 38) return;
+  chimedAt = now;
+  onUi((d, t) => {
+    const up = i % (CHIME.length * 2 - 2); // up the scale and back down, for long titles
+    const f = CHIME[up < CHIME.length ? up : CHIME.length * 2 - 2 - up];
+    glass(d, t, f * humanize(0.08), { peak: 0.03 + 0.05 * force, dur: 0.45, bright: 0.25, attack: 0.004, pan });
+  })();
+}
+
+// Build the audio graph ahead of the first sound (it takes a few ms, mostly
+// the room), so a click that leaves the page is still heard.
+export function warmUp(): void {
+  getMix();
+}
+
 // Clock tick (low time) — a fingernail on a wine glass, once a second. On the
 // chess bus so the scrub cutoff silences it on history navigation.
 const buildTick: Builder = (d, t) => {
@@ -787,15 +850,15 @@ export const playChat = onUi((d, t) => {
 const EMOJI: Record<string, Builder> = {
   '😂': (d, t) => [0, 0.08, 0.16, 0.24].forEach((at, i) => drop(d, t + at, [640, 760, 620, 720][i], { peak: 0.17 - i * 0.02, dur: 0.08, rise: 1.5 })),
   '😅': (d, t) => { drop(d, t, 900, { peak: 0.16, dur: 0.1, rise: 0.6 }); drop(d, t + 0.13, 380, { peak: 0.13, dur: 0.1 }); },
-  '😭': (d, t) => [0, 0.17, 0.34].forEach((at, i) => tone(d, t + at, { f: [N.A5, N.Fs5, N.D5][i], to: [N.Fs5, N.D5, N.A4][i], dur: 0.24, peak: 0.16 - i * 0.02, attack: 0.02 })),
-  '😢': (d, t) => { tone(d, t, { f: N.Fs5, to: N.D5, dur: 0.26, peak: 0.15, attack: 0.02 }); drop(d, t + 0.22, 520, { peak: 0.1 }); },
+  '😭': (d, t) => [0, 0.17, 0.34].forEach((at, i) => sing(d, t + at, [N.A5, N.Fs5, N.D5][i], { to: [N.Fs5, N.D5, N.A4][i], dur: 0.26, peak: 0.13 - i * 0.02, attack: 0.03 })),
+  '😢': (d, t) => { sing(d, t, N.Fs5, { to: N.D5, dur: 0.28, peak: 0.12, attack: 0.03 }); drop(d, t + 0.22, 520, { peak: 0.1 }); },
   '😴': (d, t) => [0, 0.19, 0.38].forEach((at, i) => pad(d, t + at, [[N.D4], [N.Fs4], [N.A4]][i], { attack: 0.07, dur: 0.3, peak: 0.13 - i * 0.02 })),
-  '🔥': (d, t) => { air(d, t, { dur: 0.3, from: 500, to: 2600, peak: 0.26, at: 0.4 }); tone(d, t, { f: N.D4, to: N.D5, dur: 0.24, peak: 0.1, attack: 0.05 }); glass(d, t + 0.16, N.A6, { peak: 0.06, dur: 0.3, bright: 0.2 }); },
-  '👏': (d, t) => [0, 0.1, 0.2].forEach((at, i) => air(d, t + at, { dur: 0.05, from: 2100, to: 1100, peak: 0.42 - i * 0.07, at: 0.12, pan: i % 2 ? 0.25 : -0.25 })),
+  '🔥': (d, t) => { sing(d, t, N.D4, { to: N.D5, glide: 0.22, dur: 0.34, peak: 0.13, attack: 0.06 }); bubbles(d, t + 0.04, 6, 0.2, 0.1, 500, 1400); glass(d, t + 0.16, N.A6, { peak: 0.06, dur: 0.3, bright: 0.2 }); },
+  '👏': (d, t) => [0, 0.1, 0.2].forEach((at, i) => { const pan = i % 2 ? 0.3 : -0.3; glass(d, t + at, [N.Fs6, N.E6, N.A6][i], { peak: 0.12, dur: 0.07, bright: 1, attack: 0.001, pan }); air(d, t + at, { dur: 0.04, from: 2600, to: 1500, peak: 0.16, at: 0.12, pan }); }),
   '🤝': (d, t) => { glass(d, t, N.D4, { peak: 0.15, dur: 0.18, bright: 0.3 }); glass(d, t + 0.1, N.A4, { peak: 0.15, dur: 0.3, bright: 0.3 }); },
-  '😮': (d, t) => { tone(d, t, { f: N.D4, to: N.B4, glide: 0.2, dur: 0.32, peak: 0.18, attack: 0.04 }); air(d, t, { dur: 0.24, from: 700, to: 1700, peak: 0.08, at: 0.5 }); },
+  '😮': (d, t) => { sing(d, t, N.D4, { to: N.B4, glide: 0.2, dur: 0.36, peak: 0.17, attack: 0.05 }); drop(d, t + 0.2, 620, { peak: 0.1 }); },
   '🤔': (d, t) => { glass(d, t, N.E4, { peak: 0.14, dur: 0.2, bright: 0.15, attack: 0.01 }); glass(d, t + 0.17, N.B4, { peak: 0.12, dur: 0.34, bright: 0.15, attack: 0.01 }); },
-  '😎': (d, t) => { tone(d, t, { f: N.D3, dur: 0.32, peak: 0.22, attack: 0.015, type: 'triangle', lp: 700 }); glass(d, t + 0.09, N.A5, { peak: 0.09, dur: 0.35, bright: 0.3 }); },
+  '😎': (d, t) => { glass(d, t, N.D4, { peak: 0.17, dur: 0.35, bright: 0.25 }); glass(d, t + 0.09, N.A5, { peak: 0.09, dur: 0.35, bright: 0.3 }); },
   '💀': (d, t) => [0, 0.075, 0.15].forEach((at, i) => glass(d, t + at, [N.B5, N.A5, N.E5][i], { peak: 0.12, dur: 0.06, bright: 0.9, attack: 0.001 })),
   '💩': (d, t) => { drop(d, t, 190, { peak: 0.26, dur: 0.17, rise: 0.5 }); drop(d, t + 0.15, 240, { peak: 0.14, dur: 0.1, rise: 1.8 }); },
   '❤️': (d, t) => { glass(d, t, N.D5, { peak: 0.13, dur: 0.3, bright: 0.2, attack: 0.008 }); glass(d, t + 0.13, N.Fs5, { peak: 0.13, dur: 0.5, bright: 0.2, attack: 0.008 }); pad(d, t + 0.1, [N.D4, N.A4], { attack: 0.1, dur: 0.5, peak: 0.13 }); },
@@ -812,7 +875,7 @@ export function playMoveQuality(kind: string) {
   const rise = (notes: number[], peak: number, dur: number): Builder => (d, t) =>
     notes.forEach((f, i) => glass(d, t + i * 0.085, f, { peak, dur: dur + i * 0.12, bright: 0.35, pan: (i - (notes.length - 1) / 2) * 0.25 }));
   const sag = (from: number, to: number, dur: number, peak: number): Builder => (d, t) => {
-    tone(d, t, { f: from, to, dur, peak, attack: 0.015, type: 'triangle', lp: 1300 });
+    sing(d, t, from, { to, dur: dur * 1.15, peak: peak * 0.8, attack: 0.03 });
     glass(d, t, from, { peak: peak * 0.5, dur: dur * 0.5, bright: 0.2 });
   };
   switch (kind) {

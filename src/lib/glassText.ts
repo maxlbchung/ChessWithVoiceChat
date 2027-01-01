@@ -1,5 +1,5 @@
 // Titles cast in glass, one letter at a time, each on its own spring: pass the
-// pointer over them and they jiggle like jelly.
+// pointer over them and they jiggle like jelly, chiming softly.
 //
 // The real text stays in the document (transparent once the glass is ready),
 // so layout, selection, search and screen readers are untouched. Over it lies
@@ -7,6 +7,8 @@
 // lit by the same model as the chess pieces (src/textures/glass/generate.mjs):
 // distance to the outline -> a domed surface -> its slope -> reflections,
 // light gathered on the far side, darker glass at the rim.
+
+import { playChime } from './sfx';
 
 const TITLES = '.page-title, .hero-title, .section-title';
 
@@ -220,6 +222,7 @@ function step(now: number): void {
 let px = 0;
 let py = 0;
 let pt = 0;
+let rung: Letter | null = null; // the letter that chimed last
 function onMove(e: PointerEvent): void {
   const dt = Math.max(8, e.timeStamp - pt);
   const vx = ((e.clientX - px) / dt) * 1000;
@@ -233,12 +236,16 @@ function onMove(e: PointerEvent): void {
     const x = e.clientX - box.left;
     const y = e.clientY - box.top;
     if (x < -40 || y < -40 || x > box.width + 40 || y > box.height + 40) continue;
-    for (const l of t.letters) {
+    for (const [i, l] of t.letters.entries()) {
       const dx = l.cx - x;
       const dy = l.cy - y;
       const near = 1 - Math.hypot(dx, dy) / (l.size * 0.75);
-      if (near <= 0) continue;
+      if (near <= 0) { if (rung === l) rung = null; continue; }
       const speed = Math.min(1, Math.hypot(vx, vy) / 900);
+      if (near > 0.35 && rung !== l) {
+        rung = l;
+        playChime(i, speed, (e.clientX / innerWidth - 0.5) * 1.2);
+      }
       const kick = near * (0.5 + speed * 2.6) * l.size;
       const top = l.size * 9;
       const add = (k: number, by: number, lim: number) => { l.v[k] = Math.max(-lim, Math.min(lim, l.v[k] + by)); };
