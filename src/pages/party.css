@@ -716,6 +716,18 @@ button.bug-hand-piece.armed {
 }
 
 /* ── Responsive ── */
+/* Desktop: the page is as wide as its boards (sized from the window's height)
+   plus the side column, centred. The cap on .main is lifted in styles.css. */
+@media (min-width: 1181px) {
+  .party-game {
+    --party-board: max(19rem, calc(100dvh - 16.5rem));
+    width: 100%;
+    max-width: calc(var(--party-board) + 23.3rem);
+    margin-inline: auto;
+  }
+  .party-game.mode-bughouse { --party-board: max(17rem, calc(100dvh - 18.7rem)); max-width: calc(var(--party-board) * 1.89 + 24.4rem); }
+  .bug-board-panel { max-width: var(--party-board); }
+}
 @media (max-width: 1180px) {
   /* minmax(0, …): a bare 1fr keeps an auto minimum, so a nowrap name in a
      strip could widen the whole column past a phone screen. */

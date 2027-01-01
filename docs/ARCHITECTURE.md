@@ -247,6 +247,10 @@ record → export → replay → snapshot → scene → canvas → WebM:
     and `landing.css`, so a new one needs a dark counterpart. The board, its marks and effects
     are the same in both themes. Anything that holds a piece off the board stays pale: black
     pieces vanish on a dark pane.
+  - **Board size**: on desktop (≥1101px) the "the board gets the screen" block in `styles.css`
+    (and its twin in `party.css`) sets `--max-board` to the window height minus whatever
+    shares it, and lifts `.main`'s 1320px cap on board pages. Adding anything above or below a
+    board there means adjusting that number. Phones and tablets have their own rules.
   - **The theme layer** is the "Glass layer" block near the end of `src/styles.css`. A
     new panel class should join its pane list; a new button, its control list.
   - **Type**: Manrope (variable, self-hosted in `src/fonts/`) for all three roles; glass

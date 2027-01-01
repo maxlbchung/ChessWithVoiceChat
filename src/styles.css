@@ -2296,27 +2296,6 @@ a { color: inherit; text-decoration: none; }
   flex-direction: column;
   gap: 0.7rem;
 }
-/* Two-column range: the gutter left of the board is the board column's
-   leftover width plus the page margin outside .main's content box, and at
-   laptop widths (1280px: ~150px + 24px) that's less than the 14rem shop, which
-   hung ~10px off the left edge. --fp-room is the widest board that still
-   leaves the shop on screen: column width − shop − gap + the content box's
-   left offset in the viewport (.main is max 1320px + an 11px scrollbar,
-   centred, padded 1.9rem) − a 0.6rem margin. The board (and the header above
-   it) only shrinks when the room is smaller than --max-board, so wide windows
-   keep the full board and the shop hanging in the page margin, as before. */
-@media (min-width: 1101px) {
-  .free-play-board.with-shop {
-    --fp-room: calc(100% - 14.7rem + max(1.9rem, (100vw - 1331px) / 2 + 1.9rem) - 0.6rem);
-  }
-  .free-play-board.with-shop > .free-play-board-wrap,
-  .free-play-board.with-shop > .free-play-header {
-    max-width: min(var(--max-board), var(--fp-room));
-  }
-  .free-play-board.with-shop > .free-play-shop-col {
-    right: calc(min(var(--max-board), var(--fp-room)) + 0.7rem);
-  }
-}
 /* Whole single-column range, not just phones: the absolute gutter anchor
    assumes free space left of the board, but with the board centered in one
    column the gutter is (viewport - board) / 2 — on tablets that's less than
@@ -6243,21 +6222,6 @@ textarea.text-input { border-radius: var(--r-md); }
      (pointer: coarse)  touch — 44px tap targets, no sticky hover tints
    =========================================================== */
 
-/* ── Laptop (1101–1300px): side panel beside the board ───────────────────
-   The rails float in the board column's left gutter; with the panel back
-   beside the board that gutter is narrower, so cap the board to leave the
-   rail (200px + 12px gap) room, exactly as the deploy tray already does. */
-@media (min-width: 1101px) and (max-width: 1300px) {
-  .board-column.with-cash-shop .board-wrap,
-  .board-column.with-mine-rail .board-wrap {
-    max-width: min(var(--max-board), calc(100% - 212px));
-  }
-  .cash-side-shop,
-  .mine-side-rail {
-    right: calc(min(var(--max-board), 100% - 212px) + 12px);
-  }
-}
-
 /* Hero keeps both player cards inside the board column at every width, so
    its board has to leave room for them or the bottom clock lands below the
    fold on a laptop screen. */
@@ -6268,6 +6232,73 @@ textarea.text-input { border-radius: var(--r-md); }
   width: 100%;
   max-width: var(--max-board);
   align-self: flex-end;
+}
+
+/* ── Desktop (≥1101px): the board gets the screen ────────────────────────
+   Every board is as tall as the window allows: --max-board is the viewport
+   minus what has to share its height (top bar, paddings, footer, and the
+   header or player cards stacked with the board), so board and footer fit
+   without scrolling. The columns are cut to fit and centred, and the page's
+   own width cap is lifted, so a bigger monitor means a bigger board.
+   --rail is the room a panel left of the board takes (shop, minefield,
+   tray); the board column includes it, so the panel never hangs off-screen.
+   When the window is too narrow for all of it, the side column shrinks to its
+   minimum first, then the board. */
+@media (min-width: 1101px) {
+  .main:has(.home-play-area, .game-layout, .party-game-layout) {
+    max-width: none;
+    padding-block: 1.5rem 0.9rem;
+  }
+
+  /* Free play has its header above the board; the Sandbox doesn't. */
+  .home-play-area {
+    --rail: 0rem;
+    --max-board: max(17rem, calc(100dvh - 10.3rem));
+    grid-template-columns:
+      minmax(0, calc(var(--max-board) + var(--rail)))
+      clamp(25rem, calc(100% - var(--max-board) - var(--rail) - 1.4rem), 42rem);
+    justify-content: center;
+  }
+  .home-play-area:has(> .home-controls) { --max-board: max(17rem, calc(100dvh - 14.7rem)); }
+  .home-play-area:has(> .with-shop) { --rail: 14.7rem; }
+  .free-play-board.with-shop > :is(.free-play-board-wrap, .free-play-header) { max-width: min(var(--max-board), 100% - var(--rail)); }
+  .free-play-shop-col { right: calc(min(var(--max-board), 100% - var(--rail)) + 0.7rem); }
+
+  .game-layout {
+    --rail: 0px;
+    --max-board: max(17rem, calc(100dvh - 10.3rem));
+    grid-template-columns:
+      minmax(0, calc(var(--max-board) + var(--rail)))
+      clamp(340px, calc(100% - var(--max-board) - var(--rail) - 1.4rem), 30rem);
+    justify-content: center;
+  }
+  .game-layout > .board-column { --max-board: inherit; }
+  .game-layout:has(> .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray)) { --rail: 212px; }
+  .board-column:is(.with-cash-shop, .with-mine-rail, .with-setup-tray) > .board-wrap { max-width: min(var(--max-board), 100% - var(--rail)); }
+  .cash-side-shop, .mine-side-rail, .setup-side-rail { right: calc(min(var(--max-board), 100% - var(--rail)) + 12px); }
+  /* Taller windows have room for more of the move list and chat. */
+  .moves-panel { max-height: min(24rem, max(6rem, calc(100dvh - 50rem))); }
+  .chat-log { max-height: min(16rem, max(3.5rem, calc(100dvh - 60rem))); }
+}
+@media (min-width: 1101px) {
+  .game-layout.hero-game-layout {
+    --card: 82px; /* a player card: one above the board, one below */
+    --max-board: max(17rem, calc(100dvh - 10.2rem - 2 * var(--card)));
+    grid-template-columns:
+      220px
+      minmax(0, var(--max-board))
+      clamp(260px, calc(100% - 220px - var(--max-board) - 2.8rem), 26rem);
+  }
+  .game-layout.hero-game-layout > .board-column { --max-board: inherit; }
+  .game-layout.hero-game-layout .hero-side-column { grid-column: auto; order: 0; }
+}
+/* Laptop-height windows: slimmer cards, so both clocks fit with the board. */
+@media (min-width: 1101px) and (max-height: 850px) {
+  .game-layout.hero-game-layout { --card: 56px; }
+  .hero-game-layout > .board-column > .player-card { padding: 6px 14px; }
+  .hero-game-layout > .board-column > .player-card .player-avatar { width: 40px; height: 40px; }
+  .hero-game-layout > .board-column > .player-card .player-avatar-initial { font-size: 19px; }
+  .hero-game-layout > .board-column > .player-card .player-clock-time { font-size: 25px; }
 }
 
 /* ── Single column (≤1100px): opponent card / board / my card ───────────
