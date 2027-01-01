@@ -1,0 +1,129 @@
+/* ── "Liquid glass" ─────────────────────────────────────────────────────────
+   The design tokens and page backdrop, shared by the app, the Party page and
+   the landing page (src/styles.css and landing/landing.css both import this).
+
+   Everything is a pane of clear glass over one still, softly folded backdrop
+   (src/textures/glass/backdrop.webp). A pane is three things, each a token:
+     --pane        its body: a faint white gradient, brighter where light enters
+     --pane-edge   its bevel: a crisp highlight on the top-left rim, light
+                   gathering along the bottom-right rim, and a soft lift
+     --r-*         a generous continuous corner
+   The backdrop is already smooth, so blurring it again would cost frames and
+   change nothing: `backdrop-filter` is reserved for panes that float over
+   moving content (top bar, menus, dialogs), where src/lib/glass.ts also bends
+   the edges with a real lens in Chromium. */
+:root {
+  --bg: #e9f2f6;
+  --text: #0e2a38;
+  --muted: #47616d;
+  --accent: #0a6880;          /* deep water */
+  --accent-strong: #084b5e;
+  --accent-soft: rgba(10, 104, 128, 0.12);
+  --brass: #a04a22;           /* copper: dates, second team, secondary tags */
+  --brass-soft: rgba(176, 84, 42, 0.13);
+  --good: #0f7a55;
+  --bad: #c2352f;
+  --warn: #9a6408;
+  --secret-mask: #7a5bc4;     /* Secret Queen violet */
+
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-soft: rgba(255, 255, 255, 0.36);
+  --border: rgba(255, 255, 255, 0.7);
+  --border-strong: rgba(14, 42, 56, 0.3);
+  /* Hairlines inside a pane (row dividers) and around a field. */
+  --rule: rgba(14, 42, 56, 0.1);
+  --rule-strong: rgba(14, 42, 56, 0.24);
+
+  --r-xs: 9px;
+  --r-sm: 13px;
+  --r-md: 22px;
+  --r-board: 16px;
+
+  --pane: linear-gradient(155deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.42) 42%, rgba(255, 255, 255, 0.58));
+  --pane-edge:
+    inset 0 1px 0.5px rgba(255, 255, 255, 1),
+    inset 1px 0 0.5px rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.75),
+    inset 0 -14px 26px -18px rgba(255, 255, 255, 0.95),
+    0 0 0 0.5px rgba(14, 42, 56, 0.09),
+    0 2px 4px -1px rgba(14, 42, 56, 0.07),
+    0 22px 44px -22px rgba(14, 62, 84, 0.38);
+  --plate: var(--pane-edge);
+  --sheen: var(--pane);
+  --shadow: 0 22px 44px -22px rgba(14, 62, 84, 0.38);
+  --shadow-soft: 0 10px 24px -14px rgba(14, 62, 84, 0.3);
+
+  /* Controls: a clear lozenge, and the same lozenge cast in deep water. */
+  --lozenge: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.5) 52%, rgba(255, 255, 255, 0.74));
+  --lozenge-edge:
+    inset 0 1px 0.5px #fff,
+    inset 0 -5px 9px -6px #fff,
+    0 0 0 0.5px rgba(14, 42, 56, 0.15),
+    0 1px 2px rgba(14, 42, 56, 0.09),
+    0 7px 15px -9px rgba(14, 62, 84, 0.42);
+  --tint: linear-gradient(180deg, #2b8aa2, #0b6278 48%, #0f7690);
+  --tint-edge:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.75),
+    inset 0 -7px 12px -7px rgba(160, 236, 255, 0.75),
+    inset 0 0 0 0.5px rgba(4, 50, 64, 0.5),
+    0 1px 2px rgba(4, 50, 64, 0.22),
+    0 12px 22px -11px rgba(6, 84, 106, 0.72);
+  /* Chosen: a bright pane with a deep-water rim. */
+  --ring:
+    inset 0 0 0 1.5px var(--accent),
+    inset 0 2px 1px rgba(255, 255, 255, 0.9),
+    0 7px 16px -9px rgba(6, 84, 106, 0.6);
+  /* Where the pointer is, on a control (src/lib/glass.ts). */
+  --glint: radial-gradient(7rem circle at var(--lx, 50%) var(--ly, -60%), rgba(255, 255, 255, var(--la, 0)), transparent 62%);
+
+  /* Board frame: a thick clear slab the board is set into. */
+  --board-frame:
+    0 0 0 1px rgba(14, 42, 56, 0.28),
+    0 0 0 7px rgba(255, 255, 255, 0.5),
+    0 0 0 8px rgba(255, 255, 255, 0.95),
+    0 0 0 8.5px rgba(14, 42, 56, 0.14),
+    0 30px 54px -22px rgba(10, 58, 78, 0.55);
+
+  /* Motion: a light spring for anything you press, a long ease for reveals. */
+  --spring: linear(0, 0.3 9%, 0.82 22%, 1.04 33%, 1.06 41%, 1.01 58%, 0.997 74%, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* One family (Manrope, self-hosted in src/fonts/), three roles. Keep using
+     the right token: --font-mono is anything read as a figure, and leans on
+     the global tabular-nums. */
+  --font-display: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-mono: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --track-label: 0;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: #f6fafc;
+    --glass-soft: #f1f7f9;
+    --glass-strong: #fff;
+    --pane: linear-gradient(#f6fafc, #f1f7f9);
+    --lozenge: linear-gradient(#fff, #f3f8fa);
+  }
+}
+
+/* The backdrop, pinned to the viewport on a fixed pseudo-element rather than
+   background-attachment: fixed (mobile Safari ignores that and tiles it in
+   visible bands). Sized to the LARGE viewport, not inset: 0: on phones the
+   toolbar collapses partway down a scroll and an inset: 0 layer would rescale
+   with it. lvh never changes as the toolbar moves. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--bg) url("./textures/glass/backdrop.webp") center / cover no-repeat;
+}
+
+/* The lens filters live in an inline <svg> that must stay rendered. */
+.glass-lenses { position: absolute; width: 0; height: 0; pointer-events: none; }

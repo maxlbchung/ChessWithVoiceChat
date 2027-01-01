@@ -215,8 +215,7 @@ record → export → replay → snapshot → scene → canvas → WebM:
      schema changes shape, and keep `parse*Import` accepting older versions (parsers
      currently default missing `formatVersion` to 1).
   3. Storage key versions — IndexedDB/localStorage keys embed a version
-     (`chess.summaries.v2.*`, `chess.identity.v1`, `vcc.settings.v1`,
-     `vcc.washes.v1` — the watercolor next-visit cache). Never mutate a
+     (`chess.summaries.v2.*`, `chess.identity.v1`, `vcc.settings.v1`). Never mutate a
      stored shape in place: bump the key version and write a migration; the pattern is
      `ensureMigrated()` in `storage.ts` (memoized one-shot v1→v2 fan-out).
   4. Landing-page Announcements — the news column at `/` is the user-facing
@@ -231,112 +230,53 @@ record → export → replay → snapshot → scene → canvas → WebM:
   BEM-ish kebab-case classes, per-instance color via inline CSS vars
   (`['--hero-color' as any]`). Landing page has its own `landing/landing.css`, which
   **mirrors the app's tokens** — change one, change both.
-- **Design system ("Sketchbook")** — a light watercolor + line-art look: cold-press
-  paper ground, sepia-ink structure, transparent watercolor washes for color.
-  **One type family, three roles**: Shantell Sans (variable, **self-hosted** in
-  `src/fonts/` — Google's own unicode-range subsets + OFL, `@font-face` in
-  `src/fonts/fonts.css`, imported by `main.tsx` and `landing.css`; both HTML entries
-  `<link rel="preload">` the Latin subset) backs `--font-display`, `--font-body` and
-  `--font-mono`, so the faces read as one hand. Keep using the right token anyway —
-  the roles differ by variation axes and each token has its own offline fallback:
-  - `--font-display` — page titles, section heads, outcome announcements, avatar
-    initials, big stats. Display selectors get `font-variation-settings: "INFM" 100,
-    "BNCE" 45` (fully informal, bouncy) and zero tracking — the list is in the
-    "Sketchbook overrides" block at the end of `src/styles.css`.
-  - `--font-body` — all UI and prose; `html, body` run `"INFM" 35`.
-  - `--font-mono` — **anything read as data** (clocks, ratings, coordinates, move
-    lists, dates, counts) and the tracked micro-caps idiom (`--track-label`,
-    `.label-caps`). Shantell has real tabular figures, which `body` turns on
-    globally, so columns of numbers still line up.
-- **Procedural watercolor** — `src/lib/watercolor.ts` `paintWashes()` builds random
-  SVG-filter paintings and publishes them as CSS variables on `<html>`:
-  `--wash-page` (the page splotches, `body::before`; regenerated on every load and
-  route change — `Layout.tsx`, `landing/wash.ts`), and once per document
-  `--wash-primary-{1,2,3}` / `--wash-secondary-{1,2,3}` (fill swatches covering a
-  button/dropdown face, inset a few px inside the ink outline), `--wash-ring-{1,2,3}`
-  (the inverse — paint only round the edge — for selected states: `.selected`,
-  `.active`), all rotated by `:nth-child`, `--wash-panel` (tileable mottle on plates),
-  `--paper` (cold-press paper from `src/textures/paper.svg`: lit tooth + pulp
-  cloudiness + fibres, as sepia-with-alpha; `body::after`, landing `.grain`, every
-  plate), and `--blot-{1,2,3}` (watercolor splash shapes
-  used only as CSS **masks**: hero auras and every hero/minefield burst, flash, orb
-  and ring are masked by a blot so their gradients land as paint splashes — the
-  "Watercolor effects" block in `src/styles.css` lists the masked classes; a new
-  effect element should join it). Hero colors (`HERO_INFO.glowColor`) are muted
-  pigments, and piece "glows" are hard off-register `drop-shadow`s with no blur.
-  **The board is "Ink & wash"** (v2.43.2): no SVG filters at runtime. Its
-  watercolor comes from small static bitmaps in `src/textures/wash/` (made by
-  `generate.mjs` beside them — rerun it to change them): `piece-{w,b}`, `board`
-  and the `glaze-{1,2,3}` masks. Pieces in `src/lib/pieceSvgs.tsx`: a smooth
-  gradient lit from the upper left (ivory / slate-indigo), the `piece-{w,b}.webp`
-  wash as an SVG `<pattern>` over it (offset per piece kind), pigment pooled inside
-  the outline (a stroke clipped to the body), a faint off-register tint, and
-  broad-nib outlines (each ink line drawn 3× nudged along a ~37° nib →
-  calligraphic thick-thin). The **ground is painted on `.merge-board` itself**
-  (`boardGround` in `MergeBoard.tsx`: icy `#d4e0e5` / steel `#7599af` conic
-  checker, Chesssweeper's mine band, and `board.webp` — cool mottle + faint paper
-  tooth); the squares are transparent and the board is `isolation: isolate`.
-  Square highlights (`.sq-wash`, the "Board marks" block in `styles.css`) are
-  single, near-circular paint splats masked by `glaze-*` (the page-background
-  splotch recipe — pooled edge, mottle, paper tooth; the image spans 1.5
-  squares; purple last move, green selection) at `z-index: -1` — between the ground and
-  the squares, so they poke a little into neighbours under
-  every piece and mark. Don't give squares an opaque
-  background again: it would hide the splotches. Move targets are the classic
-  pre-watercolor dot and rings. Every board wrapper wears `--board-frame`
-  (`styles.css` `:root`, a thick-thin rule). Mode-specific ability effects keep
-  their full watercolor treatment.
-  The structural parts of effects are **line-art sprites** in `src/textures/fx/`
-  (ice crystal, snowflake, shards, sword blade, wings, rubble, specks, slime droplet,
-  drops, flag, bomb, star, paper shreds): sepia ink outlines over pigment washes,
-  plain paths/gradients, no filters. The "Watercolor effects: line art" block in
-  `src/styles.css` maps them onto the effect classes; emoji glyphs in the board
-  (snowflake, stun stars, sweeper flag, minefield bombs) are replaced by sprites.
-  House rule for new effects: no `0 0 <blur>` glows (box-, text- or drop-shadow) —
-  use a pigment wash, an ink line, or a hard pencil offset (`2px 3px 0`).
-  `scripts/fx-harness.tsx` (gitignored, open at `/scripts/fx-harness.html#<scene>` on
-  the dev server) renders every effect in isolation; `scripts/verify-fx.mjs` scrubs
-  each animation and screenshots frames.
-  `ink-rule.svg` (the `.page-title` underline) is
-  a plain SVG with no filters. Board square colors are inline in `MergeBoard.tsx`
-  and mirrored in `videoRenderer.ts`.
+- **Design system ("Liquid glass")** — panes of clear glass over one still, softly
+  folded backdrop; deep-water teal (`--accent`) with copper (`--brass`) against it.
+  - **Tokens** live in `src/glass.css`, imported by both `src/styles.css` and
+    `landing/landing.css` (nothing is mirrored by hand): `--pane` / `--pane-edge` (a
+    panel's body and bevel), `--lozenge` / `--lozenge-edge` (clear controls), `--tint` /
+    `--tint-edge` (the primary control), `--ring` (chosen), `--r-*` (corners),
+    `--board-frame`, `--spring` (press motion). `prefers-reduced-transparency` swaps
+    the panes for solid fills there.
+  - **The theme layer** is the "Glass layer" block near the end of `src/styles.css`. A
+    new panel class should join its pane list; a new button, its control list.
+  - **Type**: Manrope (variable, self-hosted in `src/fonts/`) for all three roles.
+    Labels are plain sentence case — no tracked micro-caps. Keep using the right token:
+    `--font-display`, `--font-body`, `--font-mono` (anything read as a figure; `body`
+    turns on tabular figures globally).
+  - **Baked bitmaps** in `src/textures/glass/`, all rendered by `generate.mjs` beside
+    them (rerun it to change them): `pieces.webp` (the 13 pieces), `board.webp` (a 2x2
+    block of tiles), `backdrop.webp`, and `fx/*` (effect sprites). One lighting model
+    (`shade`: domed height field -> normals -> softbox reflection, Fresnel, light
+    focused on the far side, edge absorption) makes pieces, ice, shards, bombs and
+    stars look cast from the same material. Piece geometry is edited there.
+  - **Script** (`src/lib/glass.ts`, desktop only): the pointer glint on controls, and a
+    real lens (SVG displacement map in `backdrop-filter`, sized per element) on panes
+    that float over moving content — top bar and menus. Only Chromium draws it; other
+    browsers keep the stylesheet's blur.
+  - **The board**: the ground is painted on `.merge-board` itself (`boardGround` in
+    `MergeBoard.tsx`), the squares are transparent and the board is
+    `isolation: isolate`. Square highlights (`.sq-wash`, the "Board marks" block) are
+    tinted glass tiles at `z-index: -1`, between the ground and the squares; don't give
+    squares an opaque background or they vanish. Tile colors are mirrored in
+    `videoRenderer.ts` for exports.
+  - **Effects** (the "Glass effects" block): light is a radial gradient feathered by one
+    soft mask (a new effect element should join the mask list); solid parts are `fx/`
+    sprites.
 
-  **Performance rules** (the first version of this cost 0.5 s main-thread stalls on
-  load and on every route change):
-  1. Never hand CSS an SVG that contains filters. Chrome re-runs the filter graph
-     whenever it rasterizes the image — at device resolution, per element size,
-     after invalidations. Everything goes through `bake()` (SVG → canvas → PNG blob
-     URL), once.
-  2. Keep each bake under ~50 ms and run it in an idle callback: the page wash
-     bakes at 0.35× CSS resolution with 3 noise octaves; swatches/textures at 1×.
-  3. No `mix-blend-mode` / `background-blend-mode` on large or frequently
-     repainted layers (the full-screen paper, the board) — textures are authored
-     as color + alpha and use plain alpha blending.
-  4. Every `var(--wash-*)` / `var(--paper)` use needs a cheap fallback (`none` or a
-     gradient), never an SVG file.
-  Measure with `scripts/perf-theme.mjs` against `npm run preview` (long tasks and
-  frame times; pre-rebrand baseline: FCP ~0.4 s, no long tasks during navigation).
-  5. Publish custom properties on `<html>` in batches: each write restyles the
-     whole document (`bakeOnce` sets all fourteen at the end). `--wash-page`
-     is declared on `body::before` by a small `<style data-wash>` sheet
-     instead, so a route change restyles one element.
-  6. Keep bakes off the critical path: each visit bakes the NEXT visit's full
-     set (IndexedDB `vcc.washes.v1`, taken and deleted on load, so no painting
-     is ever shown twice) and the next route's page wash, both only after the
-     player has left the page alone for a few seconds (`whenUndisturbed`).
+  **Theme performance rules**:
+  1. `backdrop-filter` only where content moves behind the pane. The backdrop is
+     already smooth, so blurring it again costs frames and changes nothing.
+  2. Never hand CSS an SVG that contains filters, and no `mix-blend-mode` on large or
+     frequently repainted layers. Bake it in `generate.mjs` instead.
+  3. Nothing in the backdrop animates: it sits behind every pane.
 
   **Board performance** (v2.43.3–2.43.4; measured on a Pixel 7 profile with
   4× CPU throttling — tap-to-paint, long tasks, clock-tick cost):
-  - Pieces are drawn from one SVG sprite sheet (all 13 kinds, textures
-    inlined as data URIs) once it has been decoded in idle time after the
-    first paint: each piece is `<svg viewBox=cell><image href=sheet/></svg>`,
-    2 nodes instead of ~45 (a board went from ~1,600 elements to ~240). Until
-    then the inline SVG stands in; `renderPieceSvg()` keeps the inline markup
-    for the video exporter. Inside the inline drawing: no `transform` or
-    `opacity` on shapes (each makes a paint property node — offsets are
-    baked into the coordinates, single-shape opacity is fill-/stroke-opacity)
-    and `pointer-events: none` on the `<svg>`. `renderPiece()` returns a
-    cached element per piece + size so React skips the subtree.
+  - Pieces are cells of one bitmap sheet: each is
+    `<svg viewBox=cell><image href=sheet/></svg>`, 2 nodes (a board is ~240 elements).
+    The HTML entries preload the sheet. `renderPiece()` returns a cached element per
+    piece + size so React skips the subtree, and the `<svg>` ignores pointer events.
   - `MergeBoard` is a thin wrapper around a memoized board: callbacks are
     made stable (they call the page's latest ones) and data props are
     compared by value, so page re-renders that don't change the board (clock
@@ -377,25 +317,19 @@ record → export → replay → snapshot → scene → canvas → WebM:
   Scroll containers today: the document (app + landing), `.moves-panel`, `.chat-log`,
   `.custom-select-popover`, `.vid-timeline-scroll`, and `textarea`. A new one needs
   adding to the gutter list and, if vertical, the hairline-track-rule list.
-- Surface tokens: `--rule` / `--rule-strong` are the ink lines that structure every
-  panel (prefer them over `--border`); `--plate` is the offset pencil shadow that
-  makes a card read as a sheet laid on paper; `--sketch-radius-sm` is the wobbly
-  hand-drawn corner applied to plates and buttons (list in the overrides block — a
-  new panel class should join it). `--accent` is an indigo wash; `--brass` (burnt
-  sienna) is the warm counter-accent (dates, secondary tags). Don't add glows —
-  emphasis is ink and wash, not light. `.app-shell` sits above the paper tooth.
-  `.page`/`.page-narrow` children get a staggered route-reveal animation, so page
-  content is expected to be a handful of direct-child blocks.
-- **SFX**: `src/lib/sfx.ts` — fully procedural Web Audio, no audio files, one master
-  gain. `Layout.tsx` plays a click for every `button, a` via a capture-phase listener;
-  opt out with `data-no-sfx`.
-- **Sprites**: pieces are SVG (`pieceSvgs.tsx`; drawn from a sprite-sheet image once
-  it's ready — see "Board performance"): Cburnett geometry (CC BY-SA)
-  redrawn as ink line art over watercolor — off-register bleed, gradient body wash,
-  pooled edge, ink outline, seeded-jitter sketch pass. Plain fills/strokes only, never
-  SVG filters (pieces repaint every move); the video
-  editor rasterizes them (`pieceSprites.ts`). Only video badges are real PNGs
-  (`public/tokens/`).
+- Hairlines: `--rule` / `--rule-strong` divide rows inside a pane. Panes themselves have
+  no border; `--pane-edge` is their edge. `.page`/`.page-narrow` children get a
+  staggered route-reveal animation, so page content is expected to be a handful of
+  direct-child blocks.
+- **SFX**: `src/lib/sfx.ts` — fully procedural Web Audio, no audio files. One small
+  instrument (struck glass, water drop, breath, sub, pad), tuned to D major pentatonic so
+  overlapping cues stay consonant. Everything goes through a short synthetic room and a
+  soft limiter (`getMix`) into one master gain. Cues are builders `(dest, t)`; lines
+  marked SYNC are timed to an animation or another cue. `Layout.tsx` plays a click for
+  every `button, a` via a capture-phase listener; opt out with `data-no-sfx`.
+- **Sprites**: pieces are `src/textures/glass/pieces.webp` (Cburnett geometry, CC BY-SA),
+  drawn by `pieceSvgs.tsx` and cut up for canvas exports by `pieceSprites.ts`. Only video
+  badges are separate PNGs (`public/tokens/`).
 - **Types**: `src/lib/types.ts` holds cross-cutting app types only; each engine owns
   its own `Piece`/`GameState` and consumers alias on import.
 - **Comments** carry real decision history — read them before refactoring; a few are

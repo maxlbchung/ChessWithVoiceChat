@@ -264,7 +264,7 @@ function landingPrefetchPlugin(): Plugin {
         };
         visit(entry);
         // Skip anything the landing already loads itself (the shared
-        // watercolor chunk).
+        // glass chunk).
         const hrefs = [...files].map((f) => base + f).filter((href) => !html.includes(href));
         const script =
           `addEventListener('load',function(){var go=function(){` +

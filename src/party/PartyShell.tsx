@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useIdentityStore } from '../store/identityStore';
 import { APP_VERSION } from '../lib/version';
-import { paintWashes } from '../lib/watercolor';
+import { startGlass } from '../lib/glass';
 import { useGlobalClickSfx } from '../lib/pageSetup';
 import { UserChip } from '../components/UserChip';
 import { Party } from '../pages/Party';
@@ -16,9 +16,7 @@ export function PartyShell() {
     if (!loaded) load();
   }, [loaded, load]);
 
-  useEffect(() => {
-    paintWashes();
-  }, []);
+  useEffect(startGlass, []);
 
   useGlobalClickSfx();
 
