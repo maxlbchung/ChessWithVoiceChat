@@ -435,7 +435,7 @@ a {
 @media (max-width: 560px) {
   .hero {
     padding-top: 1.4rem;
-    gap: 1.6rem;
+    gap: 2.6rem; /* clears the board's slab and shadow */
   }
   /* Smaller motif on a phone so the call to action is on the first screen. */
   .hero-board {
