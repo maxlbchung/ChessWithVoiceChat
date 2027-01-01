@@ -52,22 +52,10 @@ export const ANNOUNCEMENTS: Announcement[] = [
     body: 'Hit Party modes on the home page, open a room, share the code, and split into teams for Bughouse, Mind and Hand (one names the piece, one moves it) or Voting Chess, where the team plays whichever move gets the most votes. Voice chat included.',
   },
   {
-    date: '2026-12-14',
-    kind: 'update',
-    title: 'Faster loads, a redrawn board',
-    body: 'The app loads about 40% less code up front and runs lighter during games. The board is redrawn too: calligraphy-pen pieces filled with watercolor, and clear paint splats for the last move and your selection.',
-  },
-  {
     date: '2026-10-27',
     kind: 'update',
     title: 'A fresh coat of paint',
     body: 'Chessicles has a new look: watercolor on warm paper, hand-drawn ink lines and hand-lettered type. The pieces, hero auras and every board effect — frost, explosions, Hollow Purple and the rest — are painted to match.',
-  },
-  {
-    date: '2026-08-20',
-    kind: 'update',
-    title: 'Better on your phone',
-    body: 'Chessicles now fits your phone properly. The header reflows instead of spilling off the edge, nothing scrolls sideways any more, and the page no longer pinch-zooms out from under you mid-game. Boards, menus and settings all reshape themselves for small screens — tablets included.',
   },
   {
     date: '2026-08-17',
