@@ -151,7 +151,6 @@ a {
   letter-spacing: -0.055em;
 }
 .hero-title em {
-  display: block;
   font-style: normal;
   color: var(--accent);
 }
