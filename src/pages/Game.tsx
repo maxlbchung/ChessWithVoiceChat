@@ -753,7 +753,10 @@ export function Game() {
     const piece = chess.get(from as any);
     if (!piece || piece.type !== 'p') return false;
     const targetRank = parseInt(to[1], 10);
-    return targetRank === 8 || targetRank === 1;
+    if (targetRank !== 8 && targetRank !== 1) return false;
+    // A drag can end on any square: only a legal move opens the picker.
+    const moves = chess.moves({ square: from as any, verbose: true }) as Array<{ to: string }>;
+    return moves.some((m) => m.to === to);
   };
 
   const onPieceDrop = (sourceSquare: string, targetSquare: string): boolean => {

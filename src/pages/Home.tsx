@@ -1648,7 +1648,10 @@ export function Home() {
     if (rank !== 1 && rank !== 8) return false;
     if (variant === 'normal') {
       const p = previewChess.get(from as any);
-      return !!p && p.type === 'p';
+      if (!p || p.type !== 'p') return false;
+      // A drag can end on any square: only a legal move opens the picker.
+      const moves = previewChess.moves({ square: from as any, verbose: true }) as Array<{ to: string }>;
+      return moves.some((m) => m.to === to);
     }
     if (variant === 'gravity') {
       const p = gravityViewState.board[gravitySqToIdx(from)];
@@ -1754,6 +1757,7 @@ export function Home() {
     to: string,
     opts?: { releasePx?: { x: number; y: number } },
   ): boolean => {
+    if (!mergeLegal(mergeViewState, from).some((m) => m.to === to)) return false;
     if (isPromotionMove('merge', from, to)) {
       setFreePromo({ from, to, variant: 'merge', viaClick: false });
       return true;
@@ -1761,6 +1765,7 @@ export function Home() {
     return applyMergeMove(from, to, undefined, false, opts?.releasePx);
   };
   const handleTwoDrop = (from: string, to: string): boolean => {
+    if (!twoLegal(twoViewState, from).some((m) => m.to === to)) return false;
     if (isPromotionMove('two', from, to)) {
       setFreePromo({ from, to, variant: 'two', viaClick: false });
       return true;
@@ -1832,6 +1837,7 @@ export function Home() {
       if (!opt) return false;
       return applyHeroMove(opt.uci.slice(0, 2), opt.uci.slice(2, 4));
     }
+    if (!heroLegal(heroViewState, from).some((m) => m.to === to)) return false;
     if (isPromotionMove('hero', from, to)) {
       setFreePromo({ from, to, variant: 'hero', viaClick: false });
       return true;
@@ -2887,12 +2893,6 @@ export function Home() {
   return (
     <div className="page">
       <div className="home-play-area">
-        <div className="hero">
-          <h1 className="page-title">Chessicles</h1>
-          <p className="muted">
-            Chess with voice chat, new variants, and more!
-          </p>
-        </div>
         <div className={`free-play-board${
           freeVariant === 'cash' || freeVariant === 'hero' || freeVariant === 'sweeper' ||
           (freeVariant === 'setup' && setupStage === 'place') ||

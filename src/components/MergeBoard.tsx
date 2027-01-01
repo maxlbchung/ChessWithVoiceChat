@@ -746,7 +746,9 @@ function MergeBoardImpl({
       };
     };
     for (const mv of slideMoves) {
-      if (mv.from === mv.to) continue;
+      // A gravity hop can end where it began (a rook moves up a file and falls
+      // straight back): still a real motion, out to `via` and down again.
+      if (mv.from === mv.to && !mv.via) continue;
       const from = grid(mv.from);
       const to = grid(mv.to);
       const dx = (from.col - to.col) * squarePx;

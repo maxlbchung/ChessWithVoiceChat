@@ -700,27 +700,6 @@ a { color: inherit; text-decoration: none; }
      width too — keeps the gamemode selection box capped at the board width. */
   --max-board: max(15rem, min(34rem, calc(100dvh - 22rem)));
 }
-/* Home variant: .hero (title + blurb) sits inside .home-play-area in the
-   left column above .free-play-board, with .home-controls spanning to its
-   right. Scoped via :has(> .hero) so it only applies to Home — pages like
-   Sandbox keep .hero outside .home-play-area and use the default 2-column
-   auto-flow (board on the left, tools on the right). */
-.home-play-area:has(> .hero) {
-  grid-template-rows: auto auto;
-}
-.home-play-area:has(> .hero) > .hero {
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-}
-.home-play-area:has(> .hero) > .free-play-board {
-  grid-column: 1;
-  grid-row: 2;
-}
-.home-play-area:has(> .hero) > .home-controls {
-  grid-column: 2;
-  grid-row: 2;
-}
 /* Drop the controls panel below the board (instead of side-by-side) once
    there's no room for both columns plus the cash/hero shop on the left.
    In single-column mode, also center the board (and header) so the dead
@@ -735,13 +714,6 @@ a { color: inherit; text-decoration: none; }
        height and let the board take the column's width; the height term
        still shrinks it on short landscape windows. */
     --max-board: max(15rem, min(48rem, calc(100dvh - 16rem)));
-  }
-  .home-play-area:has(> .hero) {
-    grid-template-rows: auto auto auto;
-  }
-  .home-play-area:has(> .hero) > .home-controls {
-    grid-column: 1;
-    grid-row: 3;
   }
   /* The variant index + play buttons were full-column while the board
      centered at --max-board, so the plate stuck out to the right of the
@@ -6685,11 +6657,7 @@ textarea.text-input { border-radius: var(--r-md); }
     --max-board: max(12rem, calc(100dvh - 7.2rem));
     column-gap: 1.1rem;
   }
-  .home-play-area:has(> .hero) > .hero { grid-column: 1 / -1; grid-row: 1; }
-  .home-play-area:has(> .hero) > .free-play-board { grid-column: 1; grid-row: 2; }
-  .home-play-area:has(> .hero) > .home-controls {
-    grid-column: 2;
-    grid-row: 2;
+  .home-play-area > .home-controls {
     max-width: none;
     margin: 0;
   }
