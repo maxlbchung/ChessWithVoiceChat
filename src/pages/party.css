@@ -3,6 +3,8 @@
    src/glass.css (--pane, --lozenge, --ring, --r-*). Teams carry their own
    color through --team: deep water is --accent, copper is --brass. */
 
+:root { --party-card: 255 252 245; }
+:root[data-theme="dark"] { --party-card: 40 76 91; }
 .team-a { --team: var(--accent); --team-strong: var(--accent-strong); --team-soft: rgba(10, 104, 128, 0.14); }
 .team-b { --team: var(--brass); --team-strong: #8a3d1a; --team-soft: rgba(176, 84, 42, 0.14); }
 
@@ -80,7 +82,7 @@
   font: inherit;
   color: var(--text);
   padding: 0.85rem 0.95rem 0.95rem;
-  background-color: rgba(255, 252, 245, 0.45);
+  background-color: rgb(var(--party-card) / 0.45);
   background-image: var(--sheen);
   background-position: center;
   background-size: calc(100% - 5px) calc(100% - 5px);
@@ -100,7 +102,7 @@
 /* Selected: the ring swatch is sized for buttons and would swamp a card's
    text, so the card gets an accent edge instead. */
 .party-mode-card.selected {
-  background-color: rgba(255, 252, 245, 0.82);
+  background-color: rgb(var(--party-card) / 0.82);
   background-image: none;
   border: 2px solid var(--accent-strong);
   box-shadow: 3px 4px 0 -1px rgba(44, 85, 125, 0.35);
@@ -204,7 +206,7 @@
   min-height: 3.3rem;
   padding: 0.5rem 0.85rem;
   color: var(--muted);
-  background: rgba(255, 252, 245, 0.28);
+  background: rgb(var(--party-card) / 0.28);
   border: 1.5px dashed var(--rule-strong);
   border-radius: var(--r-md);
   cursor: var(--cursor-pointer);
@@ -255,14 +257,14 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.45rem 0.6rem;
-  background: rgba(255, 252, 245, 0.5);
+  background: rgb(var(--party-card) / 0.5);
   border: 1px solid var(--rule);
   border-left: 3px solid var(--team, var(--rule-strong));
   border-radius: var(--r-md);
   min-width: 0;
 }
 .party-chip.compact { padding: 0.3rem 0.5rem; gap: 0.5rem; }
-.party-chip.is-me { background: rgba(255, 252, 245, 0.82); }
+.party-chip.is-me { background: rgb(var(--party-card) / 0.82); }
 .party-chip.offline { opacity: 0.55; }
 .party-chip-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .party-chip-name {
@@ -331,7 +333,7 @@
   transform: translateX(-50%);
   z-index: 40;
   padding: 0.6rem 1.1rem;
-  background: rgba(255, 251, 241, 0.96);
+  background: rgb(var(--party-card) / 0.96);
   border: 1px solid rgba(181, 68, 63, 0.5);
   border-radius: var(--r-md);
   box-shadow: var(--plate);
@@ -492,7 +494,7 @@
 .party-paused .label-caps {
   font-size: 0.9rem;
   color: var(--text);
-  background: rgba(255, 251, 241, 0.9);
+  background: rgb(var(--party-card) / 0.9);
   border: 1px solid var(--rule-strong);
   padding: 0.35rem 0.8rem;
   border-radius: var(--r-xs);
@@ -580,7 +582,7 @@
 }
 button.bug-hand-piece {
   cursor: var(--cursor-grab);
-  background: rgba(255, 252, 245, 0.6);
+  background: rgb(var(--party-card) / 0.6);
   border-color: var(--rule);
   transition: border-color 120ms, background 120ms, transform 90ms;
 }
@@ -588,7 +590,7 @@ button.bug-hand-piece:hover:not(:disabled) { border-color: var(--team); backgrou
 button.bug-hand-piece:disabled { opacity: 0.45; cursor: var(--cursor-disabled); }
 button.bug-hand-piece.armed {
   border-color: var(--accent-strong);
-  background-color: rgba(255, 252, 245, 0.85);
+  background-color: rgb(var(--party-card) / 0.85);
   background-image: none;
   /* Even-width painted ring (9-slice; see the selected-state rule in styles.css). */
   box-shadow: var(--ring);
@@ -638,7 +640,7 @@ button.bug-hand-piece.armed {
   align-items: center;
   gap: 0.1rem;
   padding: 0.35rem 0.2rem 0.4rem;
-  background-color: rgba(255, 252, 245, 0.55);
+  background-color: rgb(var(--party-card) / 0.55);
   background-image: var(--sheen);
   background-position: center;
   background-size: calc(100% - 5px) calc(100% - 5px);
@@ -657,7 +659,7 @@ button.bug-hand-piece.armed {
 .hb-pick.picked {
   opacity: 1;
   filter: none;
-  background-color: rgba(255, 252, 245, 0.85);
+  background-color: rgb(var(--party-card) / 0.85);
   background-image: none;
   /* Even-width painted ring (9-slice; see the selected-state rule in styles.css). */
   box-shadow: var(--ring);
@@ -758,4 +760,13 @@ button.bug-hand-piece.armed {
 /* The narrowest phones: the role captions and names need the avatars' room. */
 @media (max-width: 380px) {
   .hb-role > .party-avatar { display: none; }
+}
+
+/* Dark mode (src/lib/theme.ts). */
+:root[data-theme="dark"] {
+  .team-a { --team-soft: rgba(99, 195, 219, 0.16); }
+  .team-b { --team-strong: #f0b793; --team-soft: rgba(230, 160, 119, 0.16); }
+  .party-paused { background: rgba(6, 22, 30, 0.6); }
+  .vote-bar { background: var(--rule); }
+  .vote-row.mine .vote-san { color: var(--brass); }
 }

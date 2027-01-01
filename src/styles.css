@@ -6657,3 +6657,95 @@ textarea.text-input { border-radius: var(--r-md); }
   .free-play-header { gap: 0.4rem; padding: 0.4rem 0.5rem; }
   .free-play-header-actions { gap: 0.35rem; }
 }
+
+/* ===========================================================
+   Dark mode. Tokens do most of it (src/glass.css); these are the surfaces
+   above that spell out a light color. The board and everything drawn on it
+   (pieces, marks, ability effects) is the same in both themes.
+   =========================================================== */
+:root[data-theme="dark"] {
+  scrollbar-color: rgba(99, 195, 219, 0.4) transparent;
+
+  .topbar { background: linear-gradient(180deg, rgba(50, 88, 104, 0.5), rgba(26, 52, 64, 0.4) 55%, rgba(38, 70, 84, 0.46)); }
+  .topnav a:hover { background: rgba(150, 212, 232, 0.14); }
+  .custom-select-popover, .chat-emoji-popover, .modal {
+    background: linear-gradient(160deg, rgba(34, 62, 75, 0.94), rgba(20, 40, 50, 0.92));
+    box-shadow: var(--pane-edge), 0 26px 60px -18px rgba(0, 6, 10, 0.9);
+  }
+  .custom-select-option:hover { background: rgba(150, 212, 232, 0.14); }
+  .custom-select-option.selected { background: var(--tint); }
+  .free-play-select option { background-color: #16272f; }
+  .chat-emoji-btn:hover, .chat-emoji-btn[aria-expanded="true"], .chat-emoji-option { background: rgba(150, 212, 232, 0.12); }
+  .chat-emoji-option:hover { background: rgba(150, 212, 232, 0.24); }
+
+  .free-play-select, .free-play-select:hover {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23e3eff3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E") right 0.85rem center / 11px 7px no-repeat,
+      var(--glint), var(--lozenge);
+  }
+  .time-mode-btn.selected, .secondary-btn.active, .cash-shop-item.selected {
+    background: linear-gradient(160deg, rgba(99, 195, 219, 0.34), rgba(99, 195, 219, 0.16));
+  }
+  .mode-bubble {
+    background: linear-gradient(160deg, rgba(99, 195, 219, 0.42), rgba(99, 195, 219, 0.16) 55%, rgba(99, 195, 219, 0.28));
+    box-shadow: var(--lozenge-edge);
+  }
+
+  .hero-card-row { background: rgba(150, 212, 232, 0.1); box-shadow: inset 0 1px 0.5px rgba(214, 244, 252, 0.3), 0 0 0 0.5px rgba(0, 6, 10, 0.5); }
+  .hero-card-row.highlight { box-shadow: inset 0 0 0 1.5px var(--hero-color), inset 0 2px 1px rgba(214, 244, 252, 0.2); }
+  .hero-card { background: linear-gradient(160deg, rgba(40, 72, 86, 0.96), rgba(22, 44, 54, 0.94)); }
+  .hero-card.selected { background: linear-gradient(160deg, #24404c, color-mix(in srgb, var(--hero-color) 30%, #16272f)); }
+
+  .player-card.active {
+    background: linear-gradient(155deg, rgba(99, 195, 219, 0.34), rgba(99, 195, 219, 0.14));
+    box-shadow: var(--pane-edge), inset 0 0 0 1.5px var(--accent);
+  }
+  .player-card.low.active { background: linear-gradient(155deg, rgba(255, 120, 108, 0.32), rgba(255, 120, 108, 0.14)); }
+
+  .text-input {
+    background: rgba(0, 8, 12, 0.34);
+    box-shadow: inset 0 1.5px 3px rgba(0, 6, 10, 0.6), inset 0 0 0 0.5px rgba(160, 214, 232, 0.2), 0 1px 0 rgba(206, 240, 250, 0.12);
+  }
+  .text-input:focus { background: rgba(0, 8, 12, 0.5); box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(99, 195, 219, 0.2); }
+  .settings-toggle { background: rgba(0, 8, 12, 0.5); box-shadow: inset 0 1.5px 3px rgba(0, 6, 10, 0.7), 0 1px 0 rgba(206, 240, 250, 0.14); }
+  .settings-toggle.on { background: var(--tint); box-shadow: inset 0 1px 3px rgba(0, 6, 10, 0.5), 0 1px 0 rgba(206, 240, 250, 0.14); }
+  .volume-track, .jug-pip:not(.filled) { background: rgba(150, 212, 232, 0.16); }
+  .volume-control input[type='range']::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, var(--accent) 0 var(--fill, 0%), rgba(150, 212, 232, 0.24) var(--fill, 0%) 100%);
+  }
+  .volume-control input[type='range']::-moz-range-track { background: rgba(150, 212, 232, 0.24); }
+  .history-table th { background: rgba(150, 212, 232, 0.1); }
+
+  /* Pieces off the board. Black ones are nearly the color of a dark pane, so
+     whatever holds a piece stays pale, like the squares they are cast for. */
+  .sandbox-palette-btn, .setup-tray-piece, .cash-shop-item, .bug-hand-piece, .promotion-picker-tile {
+    --muted: #2f4f5d;
+    --accent: #0a5c72;
+    color: #0e2a38;
+    background: var(--glint), linear-gradient(160deg, #c3dde6, #8fb8c7);
+  }
+  .sandbox-palette-btn:hover, .cash-shop-item:hover:not(:disabled), .promotion-picker-tile:hover { color: #0e2a38; background: var(--glint), linear-gradient(160deg, #d6eaf1, #a3c8d5); }
+  .cash-shop-item.selected, .setup-tray-piece.armed, .bug-hand-piece.armed {
+    background: linear-gradient(160deg, #e9f7fb, #b4dbe7);
+    box-shadow: inset 0 0 0 2.5px #0a6880, 0 0 0 2px #63c3db;
+  }
+  .hero-card-king, .cash-gold-label svg, .sandbox-king-label svg, .sandbox-hero-btn-king svg, .hb-pick svg {
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, rgba(190, 222, 233, 0.85) 45%, rgba(190, 222, 233, 0.45) 78%, transparent);
+  }
+  .captured-pieces:has(svg) {
+    --accent: #0a5c72;
+    width: fit-content;
+    padding: 1px 7px;
+    border-radius: 999px;
+    color: #0e2a38 !important;
+    background: linear-gradient(160deg, #b9d6e0, #93bac9);
+  }
+  /* Hero colors were picked against white. */
+  .hero-card-cd-line, .hero-card-cd, .hero-card .hero-card-name { color: color-mix(in srgb, var(--hero-color) 60%, #fff); }
+}
+@media (max-width: 600px) {
+  :root[data-theme="dark"] {
+    --board-frame: 0 0 0 1px rgba(0, 6, 10, 0.6), 0 0 0 4px rgba(70, 118, 136, 0.5), 0 0 0 5px rgba(190, 232, 244, 0.42), 0 5px 0 4.5px rgba(34, 74, 90, 0.85), 0 26px 44px -20px rgba(0, 6, 10, 0.85);
+  }
+}

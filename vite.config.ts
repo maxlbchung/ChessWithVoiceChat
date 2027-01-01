@@ -2,6 +2,7 @@ import { defineConfig, type Plugin, type Rollup } from 'vite';
 import react from '@vitejs/plugin-react';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { THEME_BOOT } from './src/lib/theme';
 import { renderAnnouncementsHtml } from './landing/announcements.ts';
 
 // In-memory matchmaker for `npm run dev`. In production, the Cloudflare Pages
@@ -280,10 +281,19 @@ function landingPrefetchPlugin(): Plugin {
   };
 }
 
+// Sets dark mode from the saved setting before anything paints (src/lib/theme.ts).
+function themeBootPlugin(): Plugin {
+  return {
+    name: 'theme-boot',
+    // After the theme-color meta, which it updates.
+    transformIndexHtml: (html) => html.replace(/<meta name="theme-color"[^>]*>/, (meta) => `${meta}\n    <script>${THEME_BOOT}</script>`),
+  };
+}
+
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
-  plugins: [react(), devMatchmakerPlugin(), announcementsPlugin(), landingPrefetchPlugin()],
+  plugins: [react(), devMatchmakerPlugin(), announcementsPlugin(), themeBootPlugin(), landingPrefetchPlugin()],
   server: { port: 5173 },
   optimizeDeps: {
     include: ['react-dom/server'],

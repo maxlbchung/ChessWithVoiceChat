@@ -7,6 +7,7 @@
 //   board      one 2x2 block of glass tiles, repeated 4x4 over the board
 //   lens       displacement maps: how each piece bends the board behind it
 //   backdrop   the page background: sheets of white glass in slow waves
+//              (backdrop-dark: the same, for dark mode)
 //   fx/*       effect sprites (ice, shards, bomb, flag, star, ...)
 //
 // How a silhouette becomes glass (`shade`): distance-to-edge gives a domed
@@ -356,7 +357,7 @@ if (want('board')) save('board', await p.evaluate(async () => {
 // Plain white and faint on purpose (nothing darker than ~#e6ebed): each sheet
 // is only its lit rim, the soft bend behind it and the shadow it drops on the
 // sheet below.
-if (want('backdrop')) save('backdrop', await p.evaluate(async () => {
+for (const name of ['backdrop', 'backdrop-dark']) if (want(name)) save(name, await p.evaluate(async (dark) => {
   const W = 1920, H = 1200, o = new OffscreenCanvas(W, H), x = o.getContext('2d'), im = x.createImageData(W, H);
   // Crest height (0 top .. 1 bottom) along x, back sheet to front.
   const waves = [
@@ -366,7 +367,7 @@ if (want('backdrop')) save('backdrop', await p.evaluate(async () => {
     (u) => 0.93 - 0.17 * Math.sin(u * 2.9 + 0.35) - 0.24 * (u - 0.5),
   ];
   const ink = [0.36, 0.30, 0.27]; // what shade removes from r, g, b: a hint of cool
-  const col = new Float32Array(3);
+  const col = new Float32Array(3), night = [0.046, 0.094, 0.122], glimmer = [0.05, 0.105, 0.13];
   for (let X = 0; X < W; X++) {
     const u = X / W;
     const sheets = waves.map((f) => { const e = 0.002, sl = ((f(u + e) - f(u - e)) / (2 * e)) * (H / W); return [f(u), 1 / Math.sqrt(1 + sl * sl), sl]; });
@@ -384,12 +385,15 @@ if (want('backdrop')) save('backdrop', await p.evaluate(async () => {
       const i = (y * W + X) * 4;
       for (let c = 0; c < 3; c++) {
         col[c] = 0.995 - shade * ink[c];
-        im.data[i + c] = Math.min(255, (col[c] + (1 - col[c]) * Math.min(1, light)) * 255 + Math.random() - 0.5);
+        // Dark mode: the same sheets at night. Shadows sink, rims only glimmer.
+        im.data[i + c] = dark
+          ? (night[c] * (1.25 - shade * 2) + glimmer[c] * Math.min(1, light)) * 255 + Math.random() - 0.5
+          : Math.min(255, (col[c] + (1 - col[c]) * Math.min(1, light)) * 255 + Math.random() - 0.5);
       }
       im.data[i + 3] = 255;
     }
   }
   x.putImageData(im, 0, 0);
   return encode(o, 0.94);
-}));
+}, name === 'backdrop-dark'));
 await b.close();

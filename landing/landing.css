@@ -488,3 +488,20 @@ a {
   .hero-tagline { margin-top: 0.9rem; }
   .cta-row { margin-top: 1.2rem; }
 }
+
+/* Dark mode (src/lib/theme.ts): tokens in src/glass.css; the board's slab and
+   the light behind it are spelled out above. */
+:root[data-theme="dark"] {
+  scrollbar-color: rgba(99, 195, 219, 0.4) transparent;
+
+  .board {
+    box-shadow:
+      0 0 0 1px rgba(0, 6, 10, 0.6),
+      0 0 0 12px rgba(70, 118, 136, 0.5),
+      0 0 0 13px rgba(190, 232, 244, 0.5),
+      0 12px 0 12px rgba(34, 74, 90, 0.85),
+      0 13px 1px 12px rgba(0, 6, 10, 0.5),
+      0 60px 80px -34px rgba(0, 6, 10, 0.9);
+  }
+  .board-glow { background: radial-gradient(circle at 55% 45%, rgba(99, 195, 219, 0.2) 0%, transparent 62%); }
+}

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { setMasterVolume } from '../lib/sfx';
+import { applyTheme } from '../lib/theme';
 
 type Settings = {
   volume: number;            // 0..1, applied to the SFX master gain
@@ -8,6 +9,7 @@ type Settings = {
   chatEnabled: boolean;
   inGameEmojisEnabled: boolean;
   animationsEnabled: boolean;
+  darkMode: boolean;         // read from storage by lib/theme.ts before first paint
 };
 
 const STORAGE_KEY = 'vcc.settings.v1';
@@ -19,6 +21,7 @@ const DEFAULTS: Settings = {
   chatEnabled: true,
   inGameEmojisEnabled: true,
   animationsEnabled: true,
+  darkMode: false,
 };
 
 function load(): Settings {
@@ -43,6 +46,7 @@ type SettingsStore = Settings & {
   setChatEnabled: (v: boolean) => void;
   setInGameEmojisEnabled: (v: boolean) => void;
   setAnimationsEnabled: (v: boolean) => void;
+  setDarkMode: (v: boolean) => void;
 };
 
 export const useSettingsStore = create<SettingsStore>((set, get) => {
@@ -77,6 +81,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => {
     setAnimationsEnabled(v) {
       save({ ...get(), animationsEnabled: v });
       set({ animationsEnabled: v });
+    },
+    setDarkMode(v) {
+      save({ ...get(), darkMode: v });
+      set({ darkMode: v });
+      applyTheme();
     },
   };
 });

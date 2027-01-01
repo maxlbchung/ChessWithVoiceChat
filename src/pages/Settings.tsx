@@ -9,12 +9,14 @@ export function Settings() {
     chatEnabled,
     inGameEmojisEnabled,
     animationsEnabled,
+    darkMode,
     setVolume,
     setShowOpponentNames,
     setShowOpponentAvatars,
     setChatEnabled,
     setInGameEmojisEnabled,
     setAnimationsEnabled,
+    setDarkMode,
   } = useSettingsStore();
 
   return (
@@ -41,6 +43,14 @@ export function Settings() {
             />
             <span className="volume-readout">{Math.round(volume * 100)}%</span>
           </div>
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-label">
+            <div className="settings-title">Dark mode</div>
+            <Help>Dark background and panels on every page.</Help>
+          </div>
+          <Toggle checked={darkMode} onChange={setDarkMode} label="Dark mode" />
         </div>
 
         <div className="settings-row">

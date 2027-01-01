@@ -240,6 +240,13 @@ record → export → replay → snapshot → scene → canvas → WebM:
     `--tint-edge` (the primary control), `--ring` (chosen), `--r-*` (corners),
     `--board-frame`, `--spring` (press motion). `prefers-reduced-transparency` swaps
     the panes for solid fills there.
+  - **Dark mode** (Settings, off by default) is `data-theme="dark"` on `<html>`, set before
+    first paint by a small inline script (`src/lib/theme.ts`, injected into all three pages by
+    `vite.config.ts`). Tokens are overridden in `glass.css`; surfaces that spell out a light
+    color have an override in the "Dark mode" blocks at the end of `styles.css`, `party.css`
+    and `landing.css`, so a new one needs a dark counterpart. The board, its marks and effects
+    are the same in both themes. Anything that holds a piece off the board stays pale: black
+    pieces vanish on a dark pane.
   - **The theme layer** is the "Glass layer" block near the end of `src/styles.css`. A
     new panel class should join its pane list; a new button, its control list.
   - **Type**: Manrope (variable, self-hosted in `src/fonts/`) for all three roles; glass
