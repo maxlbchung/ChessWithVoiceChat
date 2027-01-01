@@ -9,6 +9,7 @@ import type {
 import type { Piece, PieceLetter, Square } from '../lib/mergeChess';
 import { sqToIdx } from '../lib/mergeChess';
 import { lettersToPieceKeys, renderNeutralKing, renderPiece, type PieceKey } from '../lib/pieceSvgs';
+import { pieceLens } from '../lib/glass';
 import boardTiles from '../textures/glass/board.webp';
 import { useSettingsStore } from '../store/settingsStore';
 
@@ -216,6 +217,22 @@ export type AbilityAnim = {
 };
 
 type Arrow = { from: Square; to: Square };
+
+// A piece as solid glass: the artwork over a lens that refracts whatever is
+// behind it (lib/glass.ts). `filter` must go here, on the artwork — around the
+// lens it would cut it off from the board.
+// A piece `inHand` is clearer and magnifies, like a glass held over the board.
+function GlassPiece({ k, size, filter, inHand }: { k: PieceKey | 'nK'; size: number; filter?: string; inHand?: boolean }) {
+  const lens = pieceLens(k[1], size, inHand);
+  return (
+    <span style={{ position: 'relative', display: 'block', width: size, height: size, pointerEvents: 'none' }}>
+      {lens && <span aria-hidden style={{ position: 'absolute', inset: 0, backdropFilter: lens }} />}
+      <span style={{ position: 'relative', display: 'block', filter, opacity: inHand && lens ? 0.72 : undefined }}>
+        {k === 'nK' ? renderNeutralKing(size) : renderPiece(k, size)}
+      </span>
+    </span>
+  );
+}
 
 // How long a Hollow Purple takes to glide one square. Shared with the pages
 // so the impact explosion fires exactly when the orb lands on its victim.
@@ -2415,9 +2432,9 @@ const DragFloater = forwardRef<HTMLDivElement, {
 }, ref) {
   const keys = lettersToPieceKeys(piece.letter);
   const isMerged = keys.length > 1;
-  // Slightly larger than a board piece for "picked up" feel.
-  const fullSize = squarePx * 1.05;
-  const pairSize = squarePx * 0.78;
+  // Held up toward you: larger than on the board, and a wider magnifier.
+  const fullSize = squarePx * 1.4;
+  const pairSize = squarePx * 1.04;
   return (
     <div
       ref={ref}
@@ -2434,14 +2451,14 @@ const DragFloater = forwardRef<HTMLDivElement, {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        filter: 'drop-shadow(0 10px 10px rgba(8,42,58,0.34))',
       }}
     >
+      <span className="lift-shadow" aria-hidden />
       {slimeGoo && <span className="slime-goo slime-goo-mini" aria-hidden />}
       {neutralKing ? (
-        renderNeutralKing(fullSize)
+        <GlassPiece k="nK" size={fullSize} inHand />
       ) : !isMerged ? (
-        renderPiece(keys[0], fullSize)
+        <GlassPiece k={keys[0]} size={fullSize} inHand />
       ) : (
         <div style={{ position: 'relative', width: fullSize, height: fullSize }}>
           {keys.map((k, i) => (
@@ -2455,7 +2472,7 @@ const DragFloater = forwardRef<HTMLDivElement, {
                 height: pairSize,
               }}
             >
-              {renderPiece(k, pairSize)}
+              <GlassPiece k={k} size={pairSize} inHand />
             </div>
           ))}
         </div>
@@ -3256,7 +3273,7 @@ function PieceSpriteView({
       }
     : {};
   const contentStyle: CSSProperties = juggernautLeap
-    ? (glowFilter ? { filter: glowFilter } : {})
+    ? {}
     : {
         position: 'relative',
         width: '100%',
@@ -3286,7 +3303,6 @@ function PieceSpriteView({
         // the drag the moment the finger moves.
         touchAction: 'none',
         zIndex: 1,
-        filter: juggernautLeap ? undefined : glowFilter,
         // The drag source keeps a faint ghost of the piece, so the square
         // it's leaving stays legible while the floater is under the cursor.
         opacity: hidden ? 0.3 : undefined,
@@ -3315,11 +3331,11 @@ function PieceSpriteView({
         >
           {neutralKing ? (
             <>
-              {renderNeutralKing(fullSize)}
+              <GlassPiece k="nK" size={fullSize} filter={glowFilter} />
               {neutralKingTier ? <JugTierPips tier={neutralKingTier} /> : null}
             </>
           ) : !isMerged ? (
-            renderPiece(keys[0], fullSize)
+            <GlassPiece k={keys[0]} size={fullSize} filter={glowFilter} />
           ) : (
             <>
               <div
@@ -3327,14 +3343,13 @@ function PieceSpriteView({
                   position: 'absolute',
                   left: squarePx * 0.03,
                   top: squarePx * 0.18,
-                  filter: 'drop-shadow(1px 1px 0 rgba(0,0,0,0.35))',
                   pointerEvents: 'none',
                   animation: mergeFadeInSlots && mergeFadeInSlots.includes(0)
                     ? 'piece-merge-slot-fade-in 480ms ease-out both'
                     : undefined,
                 }}
               >
-                {renderPiece(keys[0], pairSize)}
+                <GlassPiece k={keys[0]} size={pairSize} filter={glowFilter} />
               </div>
               <div
                 style={{
@@ -3346,14 +3361,13 @@ function PieceSpriteView({
                   // on the same pixel.
                   left: squarePx * 0.27,
                   top: squarePx * 0.28,
-                  filter: 'drop-shadow(1px 1px 0 rgba(0,0,0,0.35))',
                   pointerEvents: 'none',
                   animation: mergeFadeInSlots && mergeFadeInSlots.includes(1)
                     ? 'piece-merge-slot-fade-in 480ms ease-out both'
                     : undefined,
                 }}
               >
-                {renderPiece(keys[1], pairSize)}
+                <GlassPiece k={keys[1]} size={pairSize} filter={glowFilter} />
               </div>
             </>
           )}

@@ -37,7 +37,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     date: '2027-01-01',
     kind: 'update',
     title: 'A new look and sound: liquid glass',
-    body: 'Everything is glass now: crystal and onyx pieces on a polished board, clear panels that catch the light, and every ability effect rebuilt to match. The sounds are new too, all played on glass and water, and softer on the ears.',
+    body: 'Everything is glass now: see-through crystal and onyx pieces that bend the board behind them, clear panels and buttons, and every ability effect rebuilt to match. Pick up a piece and it works like a magnifying glass (in Chrome and Edge on a computer). The sounds are new too, all played on glass and water, and softer on the ears.',
   },
   {
     date: '2026-12-16',

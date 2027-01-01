@@ -78,8 +78,8 @@ Playwright screenshots you actually look at.
   for UI, `--font-mono` for anything read as a number. Never hardcode a font stack.
   Pieces, board tiles, backdrop and effect sprites are baked bitmaps — edit and rerun
   `src/textures/glass/generate.mjs`, never the `.webp` files. Never put an SVG with
-  filters straight into CSS, no blend modes on big/repainting layers, and keep
-  `backdrop-filter` to panes that float over moving content.
+  filters straight into CSS, no blend modes on big/repainting layers, and never
+  wrap a lens (`src/lib/glass.ts`) in an element with `filter` or `opacity`: it goes blind.
 - Per-hero behavior is wired through copy-pasted `if/else` chains in multiple files
   (picker preview SFX, ability SFX, animation whitelists). When you touch one chain,
   grep for its siblings — they drift. Full map in the `add-hero` skill.

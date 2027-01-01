@@ -5,7 +5,8 @@
 //   pieces     the 13 chess pieces, side by side (cell order = SPRITE_KEYS in
 //              src/lib/pieceSvgs.tsx, 50 units apart, 45 drawn)
 //   board      one 2x2 block of glass tiles, repeated 4x4 over the board
-//   backdrop   the folded-glass page background
+//   lens       displacement maps: how each piece bends the board behind it
+//   backdrop   the page background: a soft, blurred color gradient
 //   fx/*       effect sprites (ice, shards, bomb, flag, star, ...)
 //
 // How a silhouette becomes glass (`shade`): distance-to-edge gives a domed
@@ -56,9 +57,9 @@ const GLYPHS = {
 // A material: `deep` is the glass in its own shade, `lit` the same glass where
 // the light comes through, `rim` its edge-on absorption. `a` is opacity at the
 // centre (the rim is always denser), `line` the hard outline.
-const PEARL = { deep: '#c9d6db', lit: '#ffffff', rim: '#35505d', rimK: 0.9, a: 0.97, line: '#10262f', lineA: 1, spec: 1, sky: 0.25, mark: '#1f3a47' };
-const ONYX = { deep: '#060c11', lit: '#234f61', rim: '#04090d', rimK: 0.35, a: 0.96, line: '#050b10', lineA: 0.9, spec: 0.85, sky: 0.75, mark: '#cfeaf2' };
-const SMOKE = { deep: '#7f8b92', lit: '#e2e7e9', rim: '#39444b', rimK: 0.7, a: 0.95, line: '#2a343a', lineA: 0.85, spec: 0.9, sky: 0.35, mark: '#2a343a' };
+const PEARL = { deep: '#c9d6db', lit: '#ffffff', rim: '#35505d', rimK: 0.5, a: 0.5, line: '#10262f', lineA: 1, spec: 1, sky: 0.25, mark: '#1f3a47' };
+const ONYX = { deep: '#060c11', lit: '#1d5468', rim: '#04090d', rimK: 0.5, a: 0.7, line: '#050b10', lineA: 0.9, spec: 0.85, sky: 0.75, mark: '#cfeaf2' };
+const SMOKE = { deep: '#7f8b92', lit: '#e2e7e9', rim: '#39444b', rimK: 0.5, a: 0.6, line: '#2a343a', lineA: 0.85, spec: 0.9, sky: 0.35, mark: '#2a343a' };
 const tint = (deep, lit, rim, a = 0.9) => ({ deep, lit, rim, rimK: 0.7, a, line: rim, lineA: 0.55, spec: 1, sky: 0.35, mark: rim });
 
 const FLAG = 'M12 6 C20 3 26 10 35 7 L33 15 L35 24 C26 27 20 20 12 23 Z';
@@ -154,6 +155,36 @@ await p.evaluate(() => {
     return [box, strip * 0.45, sm(0.9, -0.9, y)];
   };
 
+  // The same surface as a displacement map: red/green = how far to look
+  // right/down, 0.5 = straight through. A thick convex lens, so an edge shows
+  // what lies past the opposite side.
+  // With `zoom`, a magnifying glass instead: the body enlarges what is behind it
+  // about its own centre, easing into the curved rim.
+  window.lens = (w, h, px, R0, part, zoom) => {
+    const k = px * 2, W = Math.round(w * k), H = Math.round(h * k), R = R0 * k;
+    const hgt = new Float32Array(W * H), cov = new Float32Array(W * H);
+    for (const d of part.bodies) {
+      const c = raster(W, H, k, (x) => x.fill(new Path2D(d))), e = edt(c, W, H);
+      for (let i = 0; i < c.length; i++) if (c[i] > 0.02) { const t = Math.min(1, e[i] / R); hgt[i] = mix(hgt[i], R * Math.sqrt(1 - (1 - t) ** 2), c[i]); cov[i] = Math.max(cov[i], c[i]); }
+    }
+    let mx = 0, my = 0, mn = 0;
+    for (let i = 0; i < cov.length; i++) { mx += (i % W) * cov[i]; my += Math.floor(i / W) * cov[i]; mn += cov[i]; }
+    mx /= mn; my /= mn;
+    const s = blur(hgt, W, H, 0.5 * k), o = new OffscreenCanvas(W, H), x = o.getContext('2d'), im = x.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
+      const i = y * W + X, at = (a, b) => s[Math.min(H - 1, Math.max(0, b)) * W + Math.min(W - 1, Math.max(0, a))];
+      let nx = (at(X - 1, y) - at(X + 1, y)) / 2, ny = (at(X, y - 1) - at(X, y + 1)) / 2;
+      const q = cov[i] / Math.sqrt(nx * nx + ny * ny + 1);
+      let vx = nx * q, vy = ny * q;
+      // 22 units = full scale: the farthest any silhouette reaches from its centre.
+      if (zoom) { const z = 0.82, r = 0.18; vx = (cov[i] * z * (X - mx)) / (22 * k) + vx * r; vy = (cov[i] * z * (y - my)) / (22 * k) + vy * r; }
+      im.data[i * 4] = 128 - vx * 127; im.data[i * 4 + 1] = 128 - vy * 127; im.data[i * 4 + 2] = 128; im.data[i * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    const out = new OffscreenCanvas(W / 2, H / 2), ox = out.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(o, 0, 0, W / 2, H / 2);
+    return out;
+  };
+
   // Paints `parts` as glass over a transparent W x H (units) canvas.
   window.glass = (w, h, px, R0, parts, opt = {}) => {
     const k = px * SS, W = Math.round(w * k), H = Math.round(h * k), N = W * H;
@@ -209,7 +240,7 @@ await p.evaluate(() => {
           if (marks) v = mix(v, mark[c], marks[i]);
           v = mix(v, 1, sp * 0.94 * (1 - ring * 0.7));
           const ba = A[i]; // over what earlier parts left
-          const al = a * Math.min(1, m.a + (1 - m.a) * Math.max(absorb * 1.1, sp, ring, fres));
+          const al = a * Math.min(1, m.a + (1 - m.a) * Math.max(absorb * (opt.clear ? 0.35 : 1.1), sp, ring, lines ? lines[i] : 0, opt.clear ? through * 0.5 : fres));
           const oa = al + ba * (1 - al);
           rgb[i * 3 + c] = oa ? (v * al + rgb[i * 3 + c] * ba * (1 - al)) / oa : 0;
           if (c === 2) A[i] = oa;
@@ -248,12 +279,23 @@ if (want('pieces')) save('pieces', await p.evaluate(async ({ GLYPHS, mats }) => 
       gr.addColorStop(0, `rgba(${col},0.42)`); gr.addColorStop(0.55, `rgba(${col},0.2)`); gr.addColorStop(1, `rgba(${col},0)`);
       x.fillStyle = gr; x.fillRect(-1, -1, 2, 2); x.restore();
     };
-    pool(23.5, 39.6, 17, 4.2, '6,30,42');
-    x.drawImage(glass(45, 45, PX, 5.2, [{ ...g, mat: mats[key[0]] }]), ox, 0);
+    pool(25, 39.8, 19, 4.6, '6,30,42');
+    // ...light gathered through the glass, thrown down-right.
+    pool(29, 40.2, 9, 1.9, key[0] === 'b' ? '92,206,232' : '255,255,255');
+    x.drawImage(glass(45, 45, PX, 5.6, [{ ...g, mat: mats[key[0]] }], { clear: true }), ox, 0);
     x.restore();
   });
   return encode(o, 0.9);
 }, { GLYPHS, mats: { w: PEARL, b: ONYX, n: SMOKE } }));
+
+// Displacement maps for the live piece lenses (src/lib/glass.ts), one cell per
+// kind in the order P R N B Q K; top row on the board, bottom row (a
+// magnifying glass) for a piece in hand. Lossless: compression noise would shimmer.
+if (want('lens')) save('lens', await p.evaluate(async (G) => {
+  const o = new OffscreenCanvas(6 * 135, 270), x = o.getContext('2d');
+  Object.values(G).forEach((g, i) => { x.drawImage(lens(45, 45, 3, 6.5, g), i * 135, 0); x.drawImage(lens(45, 45, 3, 6.5, g, true), i * 135, 135); });
+  return encode(o, 1);
+}, GLYPHS));
 
 for (const [name, s] of Object.entries(FX)) if (want('fx') || want(name)) {
   save(`fx/${name}`, await p.evaluate((s) => encode(glass(s.w, s.h, s.px, s.R, s.parts, { flip: s.flip, groove: s.w / 30 }), 0.88), s));
@@ -286,33 +328,25 @@ if (want('board')) save('board', await p.evaluate(async () => {
   return encode(o, 0.92);
 }));
 
-// The page: slow folds of pearl glass over colour. Kept light, and calm in the
-// middle, because ink text sits straight on it.
+// The page: wide, soft pools of color melting into each other. No edges and no
+// folds; every pool is a Gaussian broader than a panel, so the gradient never
+// shows where it starts. Small on purpose: scaling it up only makes it softer.
 if (want('backdrop')) save('backdrop', await p.evaluate(async () => {
-  const W = 1200, H = 750, o = new OffscreenCanvas(W, H), x = o.getContext('2d'), im = x.createImageData(W, H);
-  const field = (u, v) => {
-    const a = Math.sin(u * 2.1 + 1.3 * Math.sin(v * 1.7 + 0.6)) , b2 = Math.sin(v * 2.6 - 1.1 * Math.sin(u * 1.9 + 2.1) + 0.8);
-    return Math.sin(u * 1.7 + a * 1.25 + b2 * 0.9 + 0.5) + 0.55 * Math.sin(v * 3.1 + a * 1.6 - u * 1.4 + 2.2);
-  };
-  const ramp = ['#f4f9fb', '#cfe6ed', '#86c3d3', '#dcedf1', '#fbf3ec', '#f8d9c4', '#faeae0', '#eef5f7'].map(hex);
-  const pal = (t) => { t = (t - Math.floor(t)) * ramp.length; const i = Math.floor(t), f = sm(0, 1, t - i), A = ramp[i % ramp.length], B = ramp[(i + 1) % ramp.length]; return [0, 1, 2].map((c) => mix(A[c], B[c], f)); };
+  const W = 480, H = 300, o = new OffscreenCanvas(W, H), x = o.getContext('2d'), im = x.createImageData(W, H);
+  const base = hex('#e9f3f7');
+  // x, y (0..1), radius in heights, color, weight
+  const pools = [[0.08, 0.05, 0.5, '#f8fcfd', 1], [0.98, 0.1, 0.55, '#8fcbdc', 1], [0.55, 0.3, 0.42, '#c3e3ec', 0.8], [0.04, 0.8, 0.5, '#f9cdb2', 1], [0.46, 1.02, 0.45, '#a9d8e4', 0.9], [0.95, 0.95, 0.5, '#fadcc9', 1]].map(([a, b2, r, c, w]) => [a, b2, r, hex(c), w]);
   for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
-    const u = (X / H) * 1.9, v = (y / H) * 1.9, e = 0.004;
-    const h = field(u, v), gx = (field(u + e, v) - h) / e, gy = (field(u, v + e) - h) / e;
-    const n = 1 / Math.sqrt(1 + (gx * gx + gy * gy) * 0.16);
-    const col = pal(h * 0.24 + 0.2);
-    const lam = (-gx * 0.5 - gy * 0.7) * 0.4 * n; // lit from up-left
-    const spec = Math.pow(Math.max(0, lam + 0.16), 3) * 1.5, shade = Math.max(0, -lam) * 0.2;
-    const i = (y * W + X) * 4;
-    for (let c = 0; c < 3; c++) {
-      let w = col[c] * (1 - shade * [1, 0.75, 0.62][c]);
-      w = mix(w, 1, Math.min(0.85, spec));
-      w = mix(w, [0.94, 0.965, 0.975][c], 0.14);
-      im.data[i + c] = w * 255;
+    const col = base.map((v) => v * 0.3); let sum = 0.3;
+    for (const [px, py, r, c, w] of pools) {
+      const k = w * Math.exp(-(((X / W - px) * W / H) ** 2 + (y / H - py) ** 2) / (2 * r * r * 0.55));
+      sum += k; for (let i = 0; i < 3; i++) col[i] += c[i] * k;
     }
+    const i = (y * W + X) * 4;
+    for (let c = 0; c < 3; c++) im.data[i + c] = (col[c] / sum) * 255 + Math.random() - 0.5;
     im.data[i + 3] = 255;
   }
   x.putImageData(im, 0, 0);
-  return encode(o, 0.97);
+  return encode(o, 0.98);
 }));
 await b.close();

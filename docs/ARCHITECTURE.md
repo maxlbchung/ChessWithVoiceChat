@@ -230,8 +230,9 @@ record → export → replay → snapshot → scene → canvas → WebM:
   BEM-ish kebab-case classes, per-instance color via inline CSS vars
   (`['--hero-color' as any]`). Landing page has its own `landing/landing.css`, which
   **mirrors the app's tokens** — change one, change both.
-- **Design system ("Liquid glass")** — panes of clear glass over one still, softly
-  folded backdrop; deep-water teal (`--accent`) with copper (`--brass`) against it.
+- **Design system ("Liquid glass")** — see-through glass over a soft, blurred color
+  gradient (no shapes or edges in the backdrop); deep-water teal (`--accent`) with copper
+  (`--brass`) against it.
   - **Tokens** live in `src/glass.css`, imported by both `src/styles.css` and
     `landing/landing.css` (nothing is mirrored by hand): `--pane` / `--pane-edge` (a
     panel's body and bevel), `--lozenge` / `--lozenge-edge` (clear controls), `--tint` /
@@ -246,14 +247,21 @@ record → export → replay → snapshot → scene → canvas → WebM:
     turns on tabular figures globally).
   - **Baked bitmaps** in `src/textures/glass/`, all rendered by `generate.mjs` beside
     them (rerun it to change them): `pieces.webp` (the 13 pieces), `board.webp` (a 2x2
-    block of tiles), `backdrop.webp`, and `fx/*` (effect sprites). One lighting model
+    block of tiles), `backdrop.webp`, `lens.webp`, and `fx/*` (effect sprites). One lighting model
     (`shade`: domed height field -> normals -> softbox reflection, Fresnel, light
     focused on the far side, edge absorption) makes pieces, ice, shards, bombs and
     stars look cast from the same material. Piece geometry is edited there.
-  - **Script** (`src/lib/glass.ts`, desktop only): the pointer glint on controls, and a
-    real lens (SVG displacement map in `backdrop-filter`, sized per element) on panes
-    that float over moving content — top bar and menus. Only Chromium draws it; other
-    browsers keep the stylesheet's blur.
+  - **Lenses** (`src/lib/glass.ts`): glass that really bends what is behind it, via SVG
+    displacement maps in `backdrop-filter`. Chromium with a mouse only; elsewhere the
+    same glass is see-through but doesn't bend.
+    - *Panes* (the `LENS` selector list): a map per element size, bending the rim. A new
+      pane class should join the list.
+    - *Pieces* (`pieceLens`, `GlassPiece` in `MergeBoard.tsx`): baked maps from
+      `lens.webp`. Top row = on the board; bottom row = in hand, a 2x magnifying glass.
+    - *The liquid lens*: one drop on `<body>` that glides to the hovered control (`HOVER`
+      list) and bends its edges; the label's swell is CSS ("Under the lens").
+    - An ancestor with `filter`, `opacity` < 1 or a mask cuts a lens off from the page
+      behind it. Put those on the artwork beside the lens (`GlassPiece`'s `filter` prop).
   - **The board**: the ground is painted on `.merge-board` itself (`boardGround` in
     `MergeBoard.tsx`), the squares are transparent and the board is
     `isolation: isolate`. Square highlights (`.sq-wash`, the "Board marks" block) are
@@ -265,8 +273,8 @@ record → export → replay → snapshot → scene → canvas → WebM:
     sprites.
 
   **Theme performance rules**:
-  1. `backdrop-filter` only where content moves behind the pane. The backdrop is
-     already smooth, so blurring it again costs frames and changes nothing.
+  1. In stylesheets, `backdrop-filter` only on panes that float over content; lenses are
+     added by `glass.ts`, which skips touch devices and very large panes.
   2. Never hand CSS an SVG that contains filters, and no `mix-blend-mode` on large or
      frequently repainted layers. Bake it in `generate.mjs` instead.
   3. Nothing in the backdrop animates: it sits behind every pane.
