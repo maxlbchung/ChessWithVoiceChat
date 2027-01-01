@@ -156,7 +156,7 @@ await p.evaluate(() => {
   };
 
   // The same surface as a displacement map: red/green = how far to look
-  // right/down, 0.5 = straight through. A thick convex lens, so an edge shows
+  // right/down, 0.5 = straight through; blue = the silhouette. A thick convex lens, so an edge shows
   // what lies past the opposite side.
   // With `zoom`, a magnifying glass instead: the body enlarges what is behind it
   // about its own centre, easing into the curved rim.
@@ -178,7 +178,7 @@ await p.evaluate(() => {
       let vx = nx * q, vy = ny * q;
       // 22 units = full scale: the farthest any silhouette reaches from its centre.
       if (zoom) { const z = 0.82, r = 0.18; vx = (cov[i] * z * (X - mx)) / (22 * k) + vx * r; vy = (cov[i] * z * (y - my)) / (22 * k) + vy * r; }
-      im.data[i * 4] = 128 - vx * 127; im.data[i * 4 + 1] = 128 - vy * 127; im.data[i * 4 + 2] = 128; im.data[i * 4 + 3] = 255;
+      im.data[i * 4] = 128 - vx * 127; im.data[i * 4 + 1] = 128 - vy * 127; im.data[i * 4 + 2] = cov[i] * 255; im.data[i * 4 + 3] = 255;
     }
     x.putImageData(im, 0, 0);
     const out = new OffscreenCanvas(W / 2, H / 2), ox = out.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(o, 0, 0, W / 2, H / 2);

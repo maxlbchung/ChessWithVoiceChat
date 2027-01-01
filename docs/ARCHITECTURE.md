@@ -260,6 +260,10 @@ record → export → replay → snapshot → scene → canvas → WebM:
       `lens.webp`. Top row = on the board; bottom row = in hand, a 2x magnifying glass.
     - *The liquid lens*: one drop on `<body>` that glides to the hovered control (`HOVER`
       list) and bends its edges; the label's swell is CSS ("Under the lens").
+    - *Titles* (`src/lib/glassText.ts`): `.page-title`, `.hero-title` and `.section-title`
+      are cast in glass at runtime, one canvas per letter over the (transparent) real
+      text, each on a spring that the pointer kicks. Every browser; the jiggle respects
+      reduced motion.
     - An ancestor with `filter`, `opacity` < 1 or a mask cuts a lens off from the page
       behind it. Put those on the artwork beside the lens (`GlassPiece`'s `filter` prop).
   - **The board**: the ground is painted on `.merge-board` itself (`boardGround` in

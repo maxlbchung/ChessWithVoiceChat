@@ -138,6 +138,20 @@ body::before {
 /* The lens filters live in an inline <svg> that must stay rendered. */
 .glass-lenses { position: absolute; width: 0; height: 0; pointer-events: none; }
 
+/* Titles cast in glass (lib/glassText.ts): the real text goes transparent under
+   one canvas per letter. Its color lives on as the (zero-width) stroke color,
+   which the caster reads. */
+.page-title, .hero-title, .section-title { position: relative; -webkit-text-stroke: 0 var(--text); }
+.hero-title em { -webkit-text-stroke-color: var(--accent); }
+.is-glass, .is-glass * { color: transparent !important; }
+.is-glass ::selection, .is-glass::selection { background: rgba(10, 104, 128, 0.22); }
+.glass-letters { position: absolute; inset: 0; pointer-events: none; }
+.glass-letters canvas { position: absolute; transform-origin: 50% 78%; will-change: transform; }
+@media print, (forced-colors: active) {
+  .is-glass, .is-glass * { color: inherit !important; }
+  .glass-letters { display: none; }
+}
+
 /* The drop of glass that glides over hovered controls (lib/glass.ts). Nearly
    colorless: what you see is the control under it, bent. */
 .liquid-lens {
@@ -160,7 +174,10 @@ body::before {
   transition: opacity 140ms ease, scale 420ms var(--spring);
 }
 .liquid-lens.on { opacity: 1; scale: 1; }
-.liquid-lens.glide { transition: opacity 140ms ease, scale 420ms var(--spring), translate 420ms var(--spring); }
+.liquid-lens.glide {
+  transition: opacity 140ms ease, scale 420ms var(--spring), translate 420ms var(--spring),
+    width 260ms var(--ease), height 260ms var(--ease), border-radius 260ms var(--ease);
+}
 .liquid-lens.down { scale: 0.95 0.9; }
 @media (prefers-reduced-motion: reduce) {
   .liquid-lens, .liquid-lens.glide { transition: opacity 140ms ease; }

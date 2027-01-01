@@ -16,6 +16,7 @@
 // everything outside that ancestor (it becomes the "backdrop root"), so those
 // go on the artwork beside a lens, never around it.
 
+import { startGlassText } from './glassText';
 import lensSheet from '../textures/glass/lens.webp';
 
 const GLINT = '.primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select, .sandbox-palette-btn, .btn-primary, .btn-secondary';
@@ -160,7 +161,12 @@ export function pieceLens(kind: string, size: number, inHand = false): string | 
       make('feImage', { href: maps[KINDS.indexOf(kind) + (inHand ? KINDS.length : 0)], x: 0, y: 0, width: px, height: px, preserveAspectRatio: 'none', result: 'map' }),
       // ~0.8 of a square of reach at the rim: the neighbouring squares wrap
       // into the glass, as in a solid ball.
-      make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: Math.round(px * (inHand ? 0.62 : 1.6)), xChannelSelector: 'R', yChannelSelector: 'G' }),
+      make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: Math.round(px * (inHand ? 0.62 : 1.6)), xChannelSelector: 'R', yChannelSelector: 'G', result: 'bent' }),
+      // Keep it inside the silhouette (the map's blue channel). Outside, "straight
+      // through" is half of 255, which 8 bits can't hold: the whole square would
+      // sit a fraction of a pixel off.
+      make('feColorMatrix', { in: 'map', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0', result: 'shape' }),
+      make('feComposite', { in: 'bent', in2: 'shape', operator: 'in' }),
     )).catch(() => {});
   }
   return `url(#${id})`;
@@ -247,21 +253,32 @@ function startLiquid(): void {
   let size = '';
   let where = '';
   const hide = () => {
+    clearTimeout(leaving);
+    leaving = 0;
     if (!on) return;
     on = null;
     el.classList.remove('on', 'down');
   };
+  // Crossing the gap to the next button leaves every control for a moment.
+  // Wait it out, so the drop glides over instead of vanishing and reappearing.
+  let leaving = 0;
+  const leave = () => { if (on) leaving ||= window.setTimeout(hide, 220); };
   const cover = (t: HTMLElement) => {
+    clearTimeout(leaving);
+    leaving = 0;
     const r = t.getBoundingClientRect();
     where = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
-    // Rows of a list wear an inset drop; separate buttons one a little larger.
-    const row = t.matches('.time-mode-section-header, .custom-select-option');
-    const grow = row ? -3 : 4;
+    // The drop is larger than what it covers, so its bent edge never lies on
+    // the label: more so in a menu, whose labels start close to the edge.
+    const option = t.matches('.custom-select-option');
+    const row = option || t.matches('.time-mode-section-header');
+    const grow = option ? 7 : row ? 2 : 5;
+    const growY = option ? 3 : grow;
     const w = Math.round(r.width + grow * 2);
-    const h = Math.round(r.height + grow * 2);
+    const h = Math.round(r.height + growY * 2);
     if (w < 8 || h < 8) return hide();
     const style = getComputedStyle(t);
-    const radius = row ? Math.min(16, h / 2) : Math.min((parseFloat(style.borderTopLeftRadius) || 0) + grow, w / 2, h / 2);
+    const radius = row ? Math.min(20, h / 2) : Math.min((parseFloat(style.borderTopLeftRadius) || 0) + grow, w / 2, h / 2);
     const key = `${w}x${h}x${radius}`;
     if (key !== size) {
       size = key;
@@ -278,15 +295,15 @@ function startLiquid(): void {
     }
     // Appear in place the first time; glide from one control to the next.
     el.classList.toggle('glide', !!on);
-    el.style.translate = `${Math.round(r.left - grow)}px ${Math.round(r.top - grow)}px`;
+    el.style.translate = `${Math.round(r.left - grow)}px ${Math.round(r.top - growY)}px`;
     on = t;
     el.classList.add('on');
   };
   window.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse') return;
     const t = (e.target as Element | null)?.closest?.<HTMLElement>(HOVER) ?? null;
-    if (t === on && on?.isConnected) return;
-    if (!t || (t as HTMLButtonElement).disabled) hide();
+    if (t && t === on) { clearTimeout(leaving); leaving = 0; return; }
+    if (!t || (t as HTMLButtonElement).disabled) leave();
     else cover(t);
   }, { passive: true });
   // What it covers can move under a still pointer (a page's entrance, a list
@@ -333,8 +350,10 @@ function startTilt(board: HTMLElement): void {
 
 let started = false;
 export function startGlass(): void {
-  if (started || !fine()) return;
+  if (started) return;
   started = true;
+  startGlassText();
+  if (!fine()) return;
   startGlint();
   const tilt = document.querySelector<HTMLElement>('.hero-board');
   if (tilt) startTilt(tilt);
