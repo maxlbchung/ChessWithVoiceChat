@@ -42,14 +42,6 @@ export function PartyEntry({ snap, ctrl, onHost, onJoin, onBack }: PartyProps & 
   const valid = isValidRoomCode(code);
   return (
     <div className="page party-page">
-      <h1 className="page-title">Party</h1>
-      <p className="muted">
-        <span className="copy-long">
-          Chess for three or more. One player hosts a room, friends join with the code or link, everyone picks a team,
-          and the host chooses the mode.
-        </span>
-        <span className="copy-short">Chess for three or more: host a room, share the code, pick teams.</span>
-      </p>
       <div className="party-entry-grid">
         <section className="party-panel party-entry-card">
           <div className="label-caps">Host</div>

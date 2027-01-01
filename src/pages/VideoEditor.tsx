@@ -743,11 +743,6 @@ export function VideoEditor() {
   if (!project || !loaded) {
     return (
       <div className="page">
-        <h1 className="page-title">Video editor</h1>
-        <p className="muted">
-          Local tool. Import a game export (the <b>Export</b> button on Review or any finished match),
-          then time the moves to music and add effects. Not shipped to production.
-        </p>
         {error && <div className="review-error neg">{error}</div>}
 
         <section className="review-import-card">

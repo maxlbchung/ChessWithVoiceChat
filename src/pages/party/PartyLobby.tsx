@@ -241,12 +241,6 @@ export function PartyLobby(props: PartyProps & { onLeave: () => void }) {
 
   return (
     <div className="page party-page">
-      <h1 className="page-title">Party</h1>
-      <p className="muted">
-        {isHost
-          ? 'Share the code, pick a mode, and start when the seats are filled.'
-          : `You're in ${host?.handle ?? 'the host'}'s room. Pick a seat — the host chooses the mode and starts.`}
-      </p>
       <div className="party-lobby-grid">
         <div className="party-lobby-main">
           <section className="party-panel party-invite">

@@ -93,6 +93,14 @@ export function TwoGame() {
   const committedClockRef = useRef({ w: whiteMs, b: blackMs });
   committedClockRef.current = { w: whiteMs, b: blackMs };
   const [moves, setMoves] = useState<Move[]>([]);
+  // Same list, current the moment a move is added. finalize() saves from this:
+  // it runs from peer handlers bound at mount, whose `moves` is still empty,
+  // and right after the last move, before React has re-rendered with it.
+  const movesRef = useRef<Move[]>([]);
+  const addMove = (m: Move) => {
+    movesRef.current = [...movesRef.current, m];
+    setMoves(movesRef.current);
+  };
   const [end, setEnd] = useState<EndState | null>(null);
   const [endHandled, setEndHandled] = useState(false);
   const [drawOfferedByMe, setDrawOfferedByMe] = useState(false);
@@ -454,7 +462,7 @@ export function TwoGame() {
       whiteClockMs: wMs,
       blackClockMs: bMs,
     };
-    setMoves((m) => [...m, signed]);
+    addMove(signed);
     setGame(res.state);
     setStates((s) => [...s, res.state]);
     setResults((r) => [...r, res.result]);
@@ -496,7 +504,7 @@ export function TwoGame() {
     setGame(res.state);
     setStates((s) => [...s, res.state]);
     setResults((r) => [...r, res.result]);
-    setMoves((m) => [...m, move]);
+    addMove(move);
     if (wasAtPresent) setViewPly((p) => p + 1);
     if (tc.perMoveMs != null) {
       discardPendingClock(clockAccRef.current);
@@ -554,7 +562,7 @@ export function TwoGame() {
       endedAt: Date.now(),
       outcome: state.outcome,
       reason: state.reason,
-      moves,
+      moves: movesRef.current,
     };
     await saveGameRecord(record);
     await appendSummary({

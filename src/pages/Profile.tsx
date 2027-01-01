@@ -59,7 +59,6 @@ export function Profile() {
   if (!identity) {
     return (
       <div className="page-narrow">
-        <h1 className="page-title">No profile yet</h1>
         <p className="muted">Head back to the lobby to pick a handle.</p>
       </div>
     );
@@ -106,8 +105,6 @@ export function Profile() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Profile</h1>
-
       <section className="profile-card">
         <div className="profile-row">
           <div className="profile-field">

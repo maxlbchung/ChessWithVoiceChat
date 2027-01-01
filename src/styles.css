@@ -486,8 +486,8 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ── Pages ──────────────────────────────────────────────────────────────
-   Every route renders `.page > .page-title` (or `.page-narrow`), so the
-   editorial header below is the single lever that restyles all of them. */
+   The top bar already names the page, so routes don't repeat it. Only the
+   narrow prompts (handle gate, joining) carry a `.page-title`. */
 .page-narrow { max-width: 33rem; margin: clamp(2.5rem, 9vh, 5.5rem) auto; }
 /* Single-column pages (identity gate, Join, "returning to lobby") were pinned
    to the top of a tall empty viewport. Centre them so the sheet reads as
@@ -533,8 +533,7 @@ a { color: inherit; text-decoration: none; }
    face at a comfortable measure. Pages already emit `.muted` paragraphs
    directly after the title, so target that adjacency rather than new markup. */
 .page > .page-title + p,
-.page-narrow > .page-title + p,
-.hero > .page-title + p {
+.page-narrow > .page-title + p {
   margin: 0;
   max-width: 46rem;
   color: var(--muted);
@@ -583,13 +582,6 @@ a { color: inherit; text-decoration: none; }
 .break { word-break: break-all; }
 .pos { color: var(--good); }
 .neg { color: var(--bad); }
-
-.hero {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
 
 /* ── Forms ──────────────────────────────────────────────────────────────
    Inputs read as ruled fields: recessed ground, hairline box, and a bright

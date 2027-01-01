@@ -90,6 +90,14 @@ export function GravityGame() {
   const committedClockRef = useRef({ w: whiteMs, b: blackMs });
   committedClockRef.current = { w: whiteMs, b: blackMs };
   const [moves, setMoves] = useState<Move[]>([]);
+  // Same list, current the moment a move is added. finalize() saves from this:
+  // it runs from peer handlers bound at mount, whose `moves` is still empty,
+  // and right after the last move, before React has re-rendered with it.
+  const movesRef = useRef<Move[]>([]);
+  const addMove = (m: Move) => {
+    movesRef.current = [...movesRef.current, m];
+    setMoves(movesRef.current);
+  };
   const [end, setEnd] = useState<EndState | null>(null);
   const endRef = useRef<EndState | null>(null);
   const [endHandled, setEndHandled] = useState(false);
@@ -550,7 +558,7 @@ export function GravityGame() {
       whiteClockMs: wMs,
       blackClockMs: bMs,
     };
-    setMoves((m) => [...m, signed]);
+    addMove(signed);
     setFen(chess.fen());
     setViewPly(plyCount(chess));
     // Trigger slide/pop AFTER the fen/board state updates so they batch in
@@ -606,7 +614,7 @@ export function GravityGame() {
     if (animationsEnabled && wasAtPresent && r.falls.length) {
       setSlideAnim({ moves: gravityMotion(r, from, to, true), key: Date.now() });
     }
-    setMoves((m) => [...m, move]);
+    addMove(move);
     if (tc.perMoveMs != null) {
       // Per-move mode: next mover always starts with a fresh budget.
       discardPendingClock(clockAccRef.current);
@@ -676,7 +684,7 @@ export function GravityGame() {
       endedAt: Date.now(),
       outcome: state.outcome,
       reason: state.reason,
-      moves,
+      moves: movesRef.current,
     };
     await saveGameRecord(record);
     await appendSummary({

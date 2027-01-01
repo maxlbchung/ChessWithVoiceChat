@@ -2479,19 +2479,6 @@ export function Sandbox() {
 
   return (
     <div className="page">
-      <div className="hero">
-        <h1 className="page-title">Sandbox</h1>
-        <p className="muted">
-          <span className="copy-long">
-            Free-form board for messing around. Drag from the palette to spawn,
-            drag pieces anywhere, right-click to delete. No turns, no rules.
-          </span>
-          <span className="copy-short">
-            A free-form board: spawn from the palette, move anything anywhere. No turns, no rules.
-          </span>
-        </p>
-      </div>
-
       <div className="home-play-area">
         <div className="free-play-board">
           <div

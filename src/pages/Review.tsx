@@ -37,6 +37,13 @@ export function Review() {
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
   const [viewPly, setViewPly] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // The history list sits below the message, so bring it into view: otherwise
+  // a Review click that can't load looks like it did nothing.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'center' });
+  }, [error]);
 
   // Loading by gameId via ?game=<id> query param — used by the Profile page's
   // "Review" links so users can jump straight into reviewing a past match.
@@ -79,6 +86,12 @@ export function Review() {
       }
       const tc = getTimeControl(rec.timeControlId);
       if (!tc) { setError('Unknown time control on that record.'); return; }
+      // Before v2.51.2 a game the opponent ended (resigned, mated, dropped) was
+      // saved without its moves. They can't be recovered.
+      if (rec.moves.length === 0) {
+        setError('No moves were saved for this game, so there’s nothing to replay.');
+        return;
+      }
       // Hero replay needs the W/B picks to rebuild the starting position.
       // Records saved before hero-pick storage don't carry them.
       if (tc.variant === 'hero' && !rec.heroes) {
@@ -212,13 +225,7 @@ export function Review() {
   if (!loaded) {
     return (
       <div className="page">
-        <h1 className="page-title">Review a game</h1>
-        <p className="muted">
-          Load a game export to replay it move by move. Export files come from the
-          <b> Export</b> button on any live or finished match.
-        </p>
-
-        {error && <div className="review-error neg">{error}</div>}
+        {error && <div ref={errorRef} className="review-error neg" role="alert">{error}</div>}
 
         <section className="review-import-card">
           <h2>From a file</h2>
@@ -269,9 +276,6 @@ export function Review() {
         {summaries.some((s) => getTimeControl(s.timeControlId)) && (
           <section className="review-import-card">
             <h2>From your local history</h2>
-            <p className="muted small">
-              Hero matches played before this update don’t store their hero picks — those can’t be replayed.
-            </p>
             <table className="history-table">
               <thead>
                 <tr>

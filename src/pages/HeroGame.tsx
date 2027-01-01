@@ -115,6 +115,8 @@ export function HeroGame() {
   // HeroGame has its handler attached).
   const myHeroRef = useRef<HeroKind | null>(null);
   useEffect(() => { myHeroRef.current = myHero; }, [myHero]);
+  const oppHeroRef = useRef<HeroKind | null>(null);
+  useEffect(() => { oppHeroRef.current = oppHero; }, [oppHero]);
   const [game, setGame] = useState<GameState | null>(null);
   // History snapshots (initial + after each move).
   const [states, setStates] = useState<GameState[]>([]);
@@ -130,6 +132,14 @@ export function HeroGame() {
   const committedClockRef = useRef({ w: whiteMs, b: blackMs });
   committedClockRef.current = { w: whiteMs, b: blackMs };
   const [moves, setMoves] = useState<Move[]>([]);
+  // Same list, current the moment a move is added. finalize() saves from this:
+  // it runs from peer handlers bound at mount, whose `moves` is still empty,
+  // and right after the last move, before React has re-rendered with it.
+  const movesRef = useRef<Move[]>([]);
+  const addMove = (m: Move) => {
+    movesRef.current = [...movesRef.current, m];
+    setMoves(movesRef.current);
+  };
   const [end, setEnd] = useState<EndState | null>(null);
   const endRef = useRef<EndState | null>(null);
   const [endHandled, setEndHandled] = useState(false);
@@ -883,7 +893,7 @@ export function HeroGame() {
       whiteClockMs: wMs,
       blackClockMs: bMs,
     };
-    setMoves((m) => [...m, signed]);
+    addMove(signed);
     setGame(res.state);
     setStates((s) => [...s, res.state]);
     setResults((r) => [...r, res.result]);
@@ -1028,7 +1038,7 @@ export function HeroGame() {
     setGame(res.state);
     setStates((s) => [...s, res.state]);
     setResults((r) => [...r, res.result]);
-    setMoves((m) => [...m, move]);
+    addMove(move);
     if (wasAtPresent) setViewPly((p) => p + 1);
     if (tc.perMoveMs != null) {
       discardPendingClock(clockAccRef.current);
@@ -1079,8 +1089,9 @@ export function HeroGame() {
     // Persist the hero picks so the match can be replayed/exported from
     // local history later. myHero/oppHero mirror the engine's W/B setup
     // (see the initialState call above); both are set once a game is live.
-    const heroW = handoff.iAmWhite ? myHero : oppHero;
-    const heroB = handoff.iAmWhite ? oppHero : myHero;
+    // Refs, because a peer handler calls this with mount-time state.
+    const heroW = handoff.iAmWhite ? myHeroRef.current : oppHeroRef.current;
+    const heroB = handoff.iAmWhite ? oppHeroRef.current : myHeroRef.current;
     // Re-derive the shuffled Twin-Jutsu back ranks (deterministic from
     // gameId) so replays of this record rebuild the same starting board.
     const backRanks = heroW && heroB ? backRanksForGame(heroW, heroB, gameId!) : undefined;
@@ -1093,7 +1104,7 @@ export function HeroGame() {
       endedAt: Date.now(),
       outcome: state.outcome,
       reason: state.reason,
-      moves,
+      moves: movesRef.current,
       ...(heroW && heroB ? { heroes: { w: heroW, b: heroB } } : {}),
       ...(backRanks && (backRanks.w || backRanks.b) ? { heroBackRanks: backRanks } : {}),
     };

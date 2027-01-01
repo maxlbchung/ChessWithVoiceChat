@@ -19,8 +19,6 @@ export function Settings() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Settings</h1>
-
       <section className="settings-card">
         <div className="settings-row">
           <div className="settings-label">
