@@ -14,10 +14,11 @@ import { TOKEN_SPECS, type EffectEvent } from './videoProject';
 
 export type Orientation = 'white' | 'black';
 
-const LIGHT = '#f8f0de'; // matches MergeBoard's painted squares
-const DARK = '#93aec7';
-const LAST_MOVE_TINT = 'rgba(140, 220, 150, 0.45)';
-const BORDER_COLOR = '#f4ecdc'; // frame around the board (also fills the export edges)
+// Glass tiles, lit from the upper left like MergeBoard's (top, bottom).
+const LIGHT = ['#e6eff3', '#cfdfe6'];
+const DARK = ['#4f8ba1', '#6fabbe'];
+const LAST_MOVE_TINT = 'rgba(126, 92, 226, 0.42)'; // .sq-wash.last
+const BORDER_COLOR = '#e9f2f6'; // frame around the board (also fills the export edges)
 
 // The board is drawn inset by a margin so corner tokens can overhang into the
 // frame instead of being clamped toward the center. The canvas is sized to
@@ -746,7 +747,11 @@ export function renderScene(
     for (let file = 0; file < 8; file++) {
       const sq = String.fromCharCode(97 + file) + (rank + 1);
       const { x, y } = topLeft(sq, squarePx, orientation);
-      ctx.fillStyle = (file + rank) % 2 === 0 ? DARK : LIGHT;
+      const [hi, lo] = (file + rank) % 2 === 0 ? DARK : LIGHT;
+      const tile = ctx.createLinearGradient(x, y, x + squarePx, y + squarePx);
+      tile.addColorStop(0, hi);
+      tile.addColorStop(1, lo);
+      ctx.fillStyle = tile;
       ctx.fillRect(x, y, squarePx, squarePx);
     }
   }

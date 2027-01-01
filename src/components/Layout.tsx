@@ -4,7 +4,7 @@ import { useIdentityStore } from '../store/identityStore';
 import { APP_VERSION } from '../lib/version';
 import { useGlobalClickSfx } from '../lib/pageSetup';
 import { UserChip } from './UserChip';
-import { paintWashes } from '../lib/watercolor';
+import { startGlass } from '../lib/glass';
 import { ROUTE_PAGES } from '../pages/routePages';
 
 // Nav links start fetching their page's chunk on intent (pointer over / keyboard
@@ -34,11 +34,7 @@ export function Layout() {
     if (!loaded) load();
   }, [loaded, load]);
 
-  // A fresh watercolor painting (page splotches + button/panel washes) on
-  // every open and every route change.
-  useEffect(() => {
-    paintWashes();
-  }, [location.pathname]);
+  useEffect(startGlass, []);
 
   // On phones the nav is a sideways-scrolling strip (styles.css); keep the
   // current page's link in view so you can see where you are. Only the strip

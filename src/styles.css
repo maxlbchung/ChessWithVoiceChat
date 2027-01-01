@@ -1,63 +1,6 @@
+@import "./glass.css";
+
 :root {
-  /* The chessboard's frame ("Ink & wash"): one pen line drawn with a broad
-     nib — a hairline along the top and left, swelling on the bottom and
-     right (the offset second rule) — and a soft lift. Shared by every board
-     wrapper. */
-  --board-frame: 0 0 0 1.5px #2b2621, 1px 1.5px 0 1.5px #2b2621, 0 14px 30px -14px rgba(31, 24, 19, 0.45);
-  /* ── "Sketchbook" ──────────────────────────────────────────────────────
-     Watercolor + line art. The page is cold-press paper; structure is drawn
-     in sepia ink (--rule, --border, --text) and color arrives as transparent
-     washes that pool at their edges. Indigo (--accent) is the primary wash,
-     burnt sienna (--brass) the warm counter-accent for dates/meta/secondary
-     tags, sap green (--good) and madder (--bad) for outcomes. Panels use
-     --sketch-radius (a wobbly, hand-drawn corner) and --plate (an offset
-     pencil shadow). Mirrored in landing/landing.css. */
-  --bg: #f4ecdc;            /* cold-press paper */
-  --bg-grad-1: rgba(110, 150, 190, 0.30);  /* indigo wash */
-  --bg-grad-2: rgba(226, 184, 120, 0.26);  /* raw sienna wash */
-  --bg-grad-3: rgba(196, 120, 128, 0.18);  /* madder wash */
-  --glass: rgba(255, 251, 241, 0.62);
-  --glass-strong: rgba(255, 252, 245, 0.86);
-  --glass-soft: rgba(255, 251, 241, 0.38);
-  --border: rgba(52, 42, 34, 0.30);
-  --border-strong: rgba(52, 42, 34, 0.62);
-  /* Ink line: the structural rule of the whole UI — a pen stroke, not a
-     glow. */
-  --rule: rgba(52, 42, 34, 0.24);
-  --rule-strong: rgba(52, 42, 34, 0.5);
-  --text: #2d2620;          /* sepia ink */
-  --muted: #685c4f;         /* diluted ink */
-  --accent: #3f6e9a;        /* indigo wash */
-  --accent-strong: #2c557d; /* indigo, pooled */
-  --accent-soft: rgba(63, 110, 154, 0.14);
-  --brass: #a8642a;         /* burnt sienna */
-  --brass-soft: rgba(168, 100, 42, 0.13);
-  --good: #4f8a4a;          /* sap green */
-  --bad: #b5443f;           /* madder red */
-  --warn: #b07d22;          /* yellow ochre */
-  --secret-mask: #7a5bc4;   /* Secret Queen violet — mask glow, shadow, readouts */
-  --shadow: 0 8px 26px rgba(70, 52, 34, 0.18);
-  --shadow-soft: 0 4px 14px rgba(70, 52, 34, 0.12);
-  /* Pencil plate: a hard offset ink shadow (the double line of a quick
-     sketch) plus a soft warm drop, so a card reads as a sheet laid on paper. */
-  --plate: 2px 3px 0 -0.5px rgba(52, 42, 34, 0.16), 0 10px 24px -14px rgba(70, 52, 34, 0.28);
-  /* Hand-drawn corners: unequal elliptical radii read as a pen line that
-     didn't quite close square. */
-  --sketch-radius: 255px 12px 225px 10px / 10px 225px 12px 255px;
-  --sketch-radius-sm: 18px 4px 16px 5px / 5px 16px 4px 18px;
-
-  /* Type: one hand-lettered family (Shantell Sans) in three roles, so the
-     faces read as one hand. Display turns the informality/bounce axes up
-     (Sketchbook overrides, end of file); UI body is tamer; data relies on the
-     global tabular-nums. Self-hosted in src/fonts/ (preloaded from app/index.html); the local stacks below are
-     the offline fallback. */
-  --font-display: "Shantell Sans", "Segoe Print", "Comic Sans MS", cursive;
-  --font-body: "Shantell Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "Shantell Sans", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  /* Tracked-out mono micro-caps: eyebrows, table headers, panel labels. */
-  --track-label: 0.16em;
-
   /* Custom cursors — chess-piece-styled (white fill, black outline) SVGs
      served from /cursors. The fallback system cursor follows the URL so we
      still degrade gracefully on browsers that refuse the SVG. Hotspot
@@ -199,7 +142,7 @@ textarea {
   html {
     scrollbar-width: thin;
     /* scrollbar-color inherits in Firefox, so the root covers every panel. */
-    scrollbar-color: rgba(63, 110, 154, 0.34) transparent;
+    scrollbar-color: rgba(10, 104, 128, 0.34) transparent;
   }
 }
 
@@ -223,14 +166,14 @@ textarea {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(63, 110, 154, 0.26);
+  background-color: rgba(10, 104, 128, 0.26);
   background-clip: content-box;
   border: 3px solid transparent;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   transition: background-color 140ms ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(63, 110, 154, 0.5);
+  background-color: rgba(10, 104, 128, 0.5);
 }
 ::-webkit-scrollbar-thumb:active {
   background-color: var(--accent-strong);
@@ -289,64 +232,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* The watercolor wash, pinned to the viewport on a fixed pseudo-element
-   rather than background-attachment: fixed — mobile Safari ignores fixed
-   attachment and tiles the wash down the page in viewport-height bands
-   (visible seams mid-scroll). z-index: -1 keeps it above the paper base but
-   below all in-flow content. */
-body::before {
-  content: "";
-  position: fixed;
-  /* Sized to the LARGE viewport, not inset: 0. On phones the toolbar
-     collapses partway down a scroll and the dynamic viewport grows; an
-     inset: 0 layer resized with it and its cover-fit wash rescaled — the
-     background visibly jumped. lvh never changes as the toolbar moves
-     (100vh is the same large viewport on mobile, for older browsers). */
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100vh;
-  height: 100lvh;
-  pointer-events: none;
-  z-index: -1;
-  /* Procedural watercolor washes (--wash-page, baked by src/lib/watercolor.ts) over faint tinted
-     gradients, so the corners still carry color on very wide windows where
-     the SVG's slice crop pushes its blobs off-screen. */
-  background:
-    var(--wash-page, none) center / cover no-repeat,
-    radial-gradient(circle at 12% 8%, var(--bg-grad-1) 0%, transparent 40%),
-    radial-gradient(circle at 90% 90%, var(--bg-grad-3) 0%, transparent 45%),
-    radial-gradient(circle at 88% 10%, var(--bg-grad-2) 0%, transparent 35%);
-  opacity: 0.85;
-}
-
-/* Cold-press paper over the whole app — lit tooth, pulp cloudiness and
-   stray fibres (see the notes in src/textures/paper.svg). A
-   ::after on <body> rather than a DOM node — no markup change, and it can't
-   catch pointers. (::after, not ::before: the wash owns ::before, and the
-   tooth must paint above it.) The texture is sepia ink with alpha, laid on
-   with plain alpha blending — a full-screen mix-blend-mode layer cost
-   frames on every repaint. */
-body::after {
-  content: "";
-  position: fixed;
-  /* Sized to the LARGE viewport, not inset: 0. On phones the toolbar
-     collapses partway down a scroll and the dynamic viewport grows; an
-     inset: 0 layer resized with it and its cover-fit wash rescaled — the
-     background visibly jumped. lvh never changes as the toolbar moves
-     (100vh is the same large viewport on mobile, for older browsers). */
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100vh;
-  height: 100lvh;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.9;
-  background-image: var(--paper, none);
-  background-size: 480px 480px;
-}
-/* Everything real sits above the grain. */
 .app-shell { position: relative; z-index: 1; }
 
 a { color: inherit; text-decoration: none; }
@@ -358,9 +243,7 @@ a { color: inherit; text-decoration: none; }
   min-height: 100%;
 }
 
-/* Masthead. A broadsheet nameplate, not a chrome bar: a paper strip, a
-   double rule at the base (hairline + a soft drop via box-shadow) and type
-   that sits on the baseline instead of inside pills. */
+/* Masthead. Its glass is in the "Glass layer" block below. */
 .topbar {
   display: flex;
   align-items: center;
@@ -370,7 +253,7 @@ a { color: inherit; text-decoration: none; }
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border-bottom: 1px solid var(--rule);
-  box-shadow: 0 1px 0 rgba(60, 45, 30, 0.225), 0 12px 28px -20px rgba(60, 45, 30, 0.3);
+  box-shadow: 0 1px 0 rgba(14, 42, 56, 0.225), 0 12px 28px -20px rgba(14, 42, 56, 0.3);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -384,7 +267,7 @@ a { color: inherit; text-decoration: none; }
   font-weight: 600;
   font-size: 1.3rem;
   /* Tracked-out serif caps — a nameplate, not a logotype. */
-  letter-spacing: 0.14em;
+  letter-spacing: 0;
 }
 .brand-mark {
   font-family: var(--font-body);
@@ -392,12 +275,12 @@ a { color: inherit; text-decoration: none; }
   line-height: 1;
   color: var(--accent);
   align-self: center;
-  text-shadow: 0 0 18px rgba(63, 110, 154, 0.4);
+  text-shadow: 0 0 18px rgba(10, 104, 128, 0.4);
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .brand:hover .brand-mark { transform: translateY(-2px) rotate(-8deg); }
 .brand-text {
-  background: linear-gradient(135deg, var(--accent-strong), #6a9a5b);
+  background: linear-gradient(135deg, var(--accent-strong), #c4683a);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -408,17 +291,15 @@ a { color: inherit; text-decoration: none; }
   gap: 0.35rem;
   margin-left: 1.1rem;
 }
-/* Nav items are mono micro-caps underlined from below on hover/active — the
-   rule grows out of the masthead's baseline rather than a filled pill. */
+/* Nav items. */
 .topnav a {
   position: relative;
   padding: 0.5rem 0.7rem;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-size: 0.842rem;
+  font-weight: 600;
+  letter-spacing: 0;
   transition: color 160ms ease;
 }
 .topnav a::after {
@@ -440,9 +321,8 @@ a { color: inherit; text-decoration: none; }
    section label beside the brand. Uses the nav's micro-caps voice. */
 .party-shell-label {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.842rem;
+  letter-spacing: 0;
   color: var(--accent-strong);
   margin-right: auto;
   padding-left: 1.2rem;
@@ -460,7 +340,7 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   gap: 0.6rem;
   padding: 0.4rem 0.5rem 0.4rem 0.42rem;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   background: var(--glass-soft);
   border: 1px solid var(--rule);
   box-shadow: var(--plate);
@@ -468,7 +348,7 @@ a { color: inherit; text-decoration: none; }
 .user-chip-avatar {
   width: 1.85rem;
   height: 1.85rem;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   object-fit: cover;
   flex-shrink: 0;
   border: 1px solid var(--rule-strong);
@@ -487,7 +367,7 @@ a { color: inherit; text-decoration: none; }
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   padding: 0 0.3rem;
 }
 /* Rating is data — mono, and separated by a rule instead of just a gap. */
@@ -538,7 +418,7 @@ a { color: inherit; text-decoration: none; }
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.4rem, #000 calc(100% - 2.4rem), transparent);
     mask-image: linear-gradient(90deg, transparent, #000 2.4rem, #000 calc(100% - 2.4rem), transparent);
   }
-  .topnav a { padding: 0.5rem 0.4rem; font-size: 0.66rem; letter-spacing: 0.1em; }
+  .topnav a { padding: 0.5rem 0.4rem; font-size: 0.66rem; letter-spacing: 0; }
   .topnav a::after { left: 0.4rem; right: 0.4rem; }
   .user-chip { margin-left: auto; gap: 0.45rem; padding: 0.28rem 0.45rem 0.28rem 0.32rem; }
   .user-chip-avatar { width: 1.6rem; height: 1.6rem; }
@@ -563,17 +443,15 @@ a { color: inherit; text-decoration: none; }
   min-width: 0;
 }
 
-/* Colophon. Mono micro-caps, centred under a hairline — the line at the foot
-   of a printed page, not a nav. */
+/* Footer line. */
 .footer {
   padding: 0.85rem 1.7rem 1rem;
   color: var(--muted);
   border-top: 1px solid var(--rule);
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-size: 0.772rem;
+  letter-spacing: 0;
   opacity: 0.75;
   text-wrap: balance;
 }
@@ -584,7 +462,7 @@ a { color: inherit; text-decoration: none; }
   bottom: 8px;
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0;
   color: var(--muted);
   opacity: 0.55;
   pointer-events: none;
@@ -666,14 +544,13 @@ a { color: inherit; text-decoration: none; }
 .muted { color: var(--muted); }
 .small { font-size: 0.78rem; }
 .mono { font-family: var(--font-mono); }
-/* Mono micro-caps label — the recurring "PIECES" / "TIPS" / column-head
-   treatment. Utility so panels across pages can opt in. */
+/* Small label — the recurring panel caption / column-head treatment. Utility so
+   panels across pages can opt in. */
 .label-caps {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 500;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-size: 0.772rem;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
 }
 
@@ -698,16 +575,10 @@ a { color: inherit; text-decoration: none; }
   .page > :nth-child(4), .page-narrow > :nth-child(4) { animation-delay: 160ms; }
   .page > :nth-child(5), .page-narrow > :nth-child(5) { animation-delay: 205ms; }
   .page > :nth-child(n + 6), .page-narrow > :nth-child(n + 6) { animation-delay: 245ms; }
-  /* The masthead rule draws itself out from the left as the title lands. */
-  .page-title { animation: rule-draw 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 @keyframes page-rise {
   from { opacity: 0; transform: translateY(11px); }
   to   { opacity: 1; transform: none; }
-}
-@keyframes rule-draw {
-  from { border-bottom-color: transparent; clip-path: inset(0 100% 0 0); }
-  to   { border-bottom-color: var(--rule); clip-path: inset(0 0 0 0); }
 }
 .break { word-break: break-all; }
 .pos { color: var(--good); }
@@ -724,16 +595,16 @@ a { color: inherit; text-decoration: none; }
    Inputs read as ruled fields: recessed ground, hairline box, and a bright
    accent rule that lights along the bottom edge on focus. */
 .text-input {
-  background: rgba(60, 45, 30, 0.099);
+  background: rgba(14, 42, 56, 0.099);
   border: 1px solid var(--rule);
   color: var(--text);
   padding: 0.68rem 0.9rem;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   font-family: inherit;
   font-size: 0.95rem;
   width: 100%;
   outline: none;
-  box-shadow: inset 0 1px 3px rgba(60, 45, 30, 0.135);
+  box-shadow: inset 0 1px 3px rgba(14, 42, 56, 0.135);
   transition: border-color 140ms, box-shadow 140ms, background 140ms;
 }
 .text-input::placeholder {
@@ -742,8 +613,8 @@ a { color: inherit; text-decoration: none; }
 }
 .text-input:focus {
   border-color: var(--rule-strong);
-  background: rgba(60, 45, 30, 0.135);
-  box-shadow: inset 0 1px 3px rgba(60, 45, 30, 0.135), inset 0 -2px 0 var(--accent-strong);
+  background: rgba(14, 42, 56, 0.135);
+  box-shadow: inset 0 1px 3px rgba(14, 42, 56, 0.135), inset 0 -2px 0 var(--accent-strong);
 }
 
 .signup-form {
@@ -759,7 +630,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 0.92rem;
   font-weight: 600;
   letter-spacing: 0.01em;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0.68rem 1.3rem;
   cursor: var(--cursor-pointer);
   border: 1px solid transparent;
@@ -770,16 +641,16 @@ a { color: inherit; text-decoration: none; }
 .primary-btn {
   background: linear-gradient(180deg, var(--accent), var(--accent-strong));
   color: #06131c;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px rgba(63, 110, 154, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px rgba(10, 104, 128, 0.2);
 }
 .primary-btn:hover:not(:disabled) {
   filter: brightness(1.07);
   transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 7px 20px rgba(63, 110, 154, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 7px 20px rgba(10, 104, 128, 0.3);
 }
 .primary-btn:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: inset 0 2px 5px rgba(60, 45, 30, 0.135);
+  box-shadow: inset 0 2px 5px rgba(14, 42, 56, 0.135);
 }
 .primary-btn:disabled { opacity: 0.4; cursor: var(--cursor-disabled); transform: none; }
 .secondary-btn {
@@ -795,10 +666,10 @@ a { color: inherit; text-decoration: none; }
 }
 .secondary-btn:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: inset 0 2px 5px rgba(60, 45, 30, 0.135);
+  box-shadow: inset 0 2px 5px rgba(14, 42, 56, 0.135);
 }
 .secondary-btn:disabled { opacity: 0.4; cursor: var(--cursor-disabled); }
-/* The one place the UI shouts: primary CTAs get didone small-caps at scale. */
+/* Primary calls to action, at scale. */
 .primary-btn.big, .secondary-btn.big {
   padding: 0.9rem 1.9rem;
   font-size: 1.06rem;
@@ -813,7 +684,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0 0.3rem;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 .link-btn { white-space: nowrap; }
 .link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -900,7 +771,7 @@ a { color: inherit; text-decoration: none; }
      board's rounded edges. Box-shadow is here (not on the chessboard) because
      overflow:hidden would clip a child shadow. */
   aspect-ratio: 1 / 1;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   box-shadow: var(--board-frame);
 }
@@ -921,7 +792,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.55rem 0.85rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
 }
 /* In single-column mode (controls dropped below), center the board so dead
@@ -962,8 +833,8 @@ a { color: inherit; text-decoration: none; }
      Matches the native <select>'s value alignment. */
   text-align: left;
   padding: 0.4rem 1.65rem 0.4rem 0.7rem;
-  border-radius: 2px;
-  background-color: rgba(60, 45, 30, 0.09);
+  border-radius: var(--r-xs);
+  background-color: rgba(14, 42, 56, 0.09);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%2388a8b3' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
@@ -987,7 +858,7 @@ a { color: inherit; text-decoration: none; }
   box-shadow: inset 0 -2px 0 var(--accent-strong);
 }
 .free-play-select option {
-  background-color: #fbf6ea;
+  background-color: #f7fbfd;
   color: var(--text);
 }
 
@@ -1007,10 +878,10 @@ a { color: inherit; text-decoration: none; }
   overflow-y: auto;
   /* Near-opaque plate rather than the old lifted-ocean fill, so options stay
      legible over a busy board. */
-  background: linear-gradient(180deg, #fffaf0, #f6eedd);
+  background: linear-gradient(180deg, #ffffff, #eaf3f6);
   border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 44px -12px rgba(60, 45, 30, 0.3);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 44px -12px rgba(14, 42, 56, 0.3);
   padding: 0.25rem;
   display: flex;
   flex-direction: column;
@@ -1038,7 +909,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 0.79rem;
   font-weight: 500;
   padding: 0.38rem 0.7rem;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   cursor: var(--cursor-default);
   /* Truncate long labels so the popover never has to widen past the
      trigger; the full label is exposed via the option's `title`. */
@@ -1067,43 +938,41 @@ a { color: inherit; text-decoration: none; }
   justify-content: center;
   text-align: center;
   padding: 24px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--glass-soft);
   border: 1px dashed var(--rule-strong);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
 }
 .turn-swatch {
   display: inline-block;
   width: 0.7rem;
   height: 1.8rem;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--border-strong);
 }
 .turn-swatch.white {
   background: #ffffff;
 }
 .turn-swatch.black {
-  background: #2b2621;
+  background: #0e2a38;
 }
 .free-play-header-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
 }
-/* Small utility buttons (Undo/Redo/Flip/Reset, date nav). Mono micro-caps so
-   a row of them reads as a control strip rather than five word-shapes. */
+/* Small utility buttons (Undo/Redo/Flip/Reset, date nav). */
 .free-play-btn {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.796rem;
+  font-weight: 600;
+  letter-spacing: 0;
   padding: 0.42rem 0.7rem;
-  border-radius: 2px;
-  background: rgba(60, 45, 30, 0.09);
+  border-radius: var(--r-xs);
+  background: rgba(14, 42, 56, 0.09);
   border: 1px solid var(--rule);
   color: var(--muted);
   cursor: var(--cursor-pointer);
@@ -1139,7 +1008,7 @@ a { color: inherit; text-decoration: none; }
   flex-direction: column;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0;
   overflow: hidden;
   box-shadow: var(--plate);
@@ -1157,7 +1026,7 @@ a { color: inherit; text-decoration: none; }
    edge — the one selected entry in the index. TimeModeSelector already emits
    an .open / .closed class, so use that rather than :has() on the chevron. */
 .time-mode-section.open {
-  background: linear-gradient(180deg, rgba(63, 110, 154, 0.055), transparent 70%);
+  background: linear-gradient(180deg, rgba(10, 104, 128, 0.055), transparent 70%);
   box-shadow: inset 2px 0 0 var(--accent-strong);
 }
 .time-mode-section-header {
@@ -1179,10 +1048,9 @@ a { color: inherit; text-decoration: none; }
 }
 .time-mode-section-title {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
+  font-size: 0.842rem;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
   transition: color 140ms ease;
 }
@@ -1217,11 +1085,11 @@ a { color: inherit; text-decoration: none; }
    figures, and let the selected one carry the accent as a solid bottom rule. */
 .time-mode-btn {
   position: relative;
-  background: rgba(60, 45, 30, 0.081);
+  background: rgba(14, 42, 56, 0.081);
   border: 1px solid var(--rule);
   color: var(--text);
   padding: 0.72rem 0.3rem;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 500;
@@ -1238,8 +1106,8 @@ a { color: inherit; text-decoration: none; }
 .time-mode-btn.selected {
   border-color: var(--rule-strong);
   color: var(--accent);
-  background: linear-gradient(180deg, rgba(63, 110, 154, 0.14), rgba(63, 110, 154, 0.03));
-  box-shadow: inset 0 -2px 0 var(--accent-strong), 0 4px 16px -6px rgba(63, 110, 154, 0.3);
+  background: linear-gradient(180deg, rgba(10, 104, 128, 0.14), rgba(10, 104, 128, 0.03));
+  box-shadow: inset 0 -2px 0 var(--accent-strong), 0 4px 16px -6px rgba(10, 104, 128, 0.3);
 }
 .time-mode-btn:disabled {
   cursor: var(--cursor-disabled);
@@ -1260,9 +1128,8 @@ a { color: inherit; text-decoration: none; }
 .time-mode-count {
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.749rem;
+  letter-spacing: 0;
   color: var(--muted);
   opacity: 0.8;
 }
@@ -1289,16 +1156,15 @@ a { color: inherit; text-decoration: none; }
   gap: 0.7rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 1.05rem 1.2rem;
   box-shadow: var(--plate);
 }
 .lobby-label {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: var(--track-label);
+  font-size: 0.749rem;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
 }
 .share-row {
@@ -1344,7 +1210,7 @@ a { color: inherit; text-decoration: none; }
 .disconnect-banner {
   grid-column: 1 / -1;
   padding: 10px 16px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: linear-gradient(180deg, rgba(214, 139, 139, 0.18), rgba(214, 139, 139, 0.08));
   border: 1px solid rgba(214, 139, 139, 0.32);
   color: var(--bad);
@@ -1374,7 +1240,7 @@ a { color: inherit; text-decoration: none; }
   aspect-ratio: 1 / 1;
   /* 4px, not the plates' 3px: the board is a bigger object, and the finish
      overlay's inset: 0 has to line up with these corners exactly. */
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   box-shadow: var(--board-frame);
   transition: box-shadow 220ms;
@@ -1400,14 +1266,14 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(43, 36, 30, 0.78);
-  color: #fbf6ea;
-  border-radius: 4px;
+  background: rgba(8, 30, 41, 0.78);
+  color: #f7fbfd;
+  border-radius: var(--r-sm);
   text-align: center;
   pointer-events: none;
   opacity: 0;
   animation: board-start-fade 3.5s ease-in-out forwards;
-  text-shadow: 0 2px 16px rgba(60, 45, 30, 0.248);
+  text-shadow: 0 2px 16px rgba(14, 42, 56, 0.248);
   z-index: 6;
 }
 .start-vs {
@@ -1424,8 +1290,7 @@ a { color: inherit; text-decoration: none; }
   gap: 0.45rem;
   min-width: 0;
 }
-/* The pre-game card: an italic didone "vs" between two names, the way a
-   fight bill or a tournament pairing sheet sets it. */
+/* The pre-game card: "vs" between two names. */
 .start-divider {
   font-family: var(--font-display);
   font-style: italic;
@@ -1448,28 +1313,27 @@ a { color: inherit; text-decoration: none; }
 .start-rating {
   font-family: var(--font-mono);
   font-size: clamp(0.66rem, 1.3vw, 0.86rem);
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   opacity: 0.7;
 }
 .start-color-banner {
   margin-top: 0.35rem;
   font-family: var(--font-mono);
   font-size: clamp(0.6rem, 1.2vw, 0.76rem);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  font-weight: 500;
+  letter-spacing: 0;
+  font-weight: 600;
   padding: 0.28rem 0.8rem;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
 .start-color-banner.white-banner {
   background: rgba(255, 255, 255, 0.88);
-  color: #2b2621;
+  color: #0e2a38;
   border-color: rgba(255, 255, 255, 0.7);
 }
 .start-color-banner.black-banner {
   background: rgba(16, 32, 37, 0.92);
-  color: #fbf6ea;
+  color: #f7fbfd;
 }
 
 .board-finish-overlay {
@@ -1480,14 +1344,14 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(43, 36, 30, 0.62);
-  color: #fbf6ea;
-  border-radius: 4px;
+  background: rgba(8, 30, 41, 0.62);
+  color: #f7fbfd;
+  border-radius: var(--r-sm);
   text-align: center;
   pointer-events: none;
   opacity: 0;
   animation: board-finish-fade 4s ease-in-out forwards;
-  text-shadow: 0 2px 16px rgba(60, 45, 30, 0.248);
+  text-shadow: 0 2px 16px rgba(14, 42, 56, 0.248);
   z-index: 5;
 }
 /* The result announcement — the single most dramatic moment in the app, so it
@@ -1507,8 +1371,7 @@ a { color: inherit; text-decoration: none; }
 .board-finish-overlay .reason {
   font-family: var(--font-mono);
   font-size: clamp(11px, 1.4vw, 14px);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  letter-spacing: 0;
   opacity: 0.8;
 }
 .board-finish-overlay .finish-avatars {
@@ -1531,13 +1394,13 @@ a { color: inherit; text-decoration: none; }
   font-family: var(--font-display);
   font-size: clamp(24px, 3.8vw, 40px);
   font-weight: 600;
-  color: #fbf6ea;
-  box-shadow: 0 4px 14px rgba(60, 45, 30, 0.203);
+  color: #f7fbfd;
+  box-shadow: 0 4px 14px rgba(14, 42, 56, 0.203);
 }
 .result-avatar {
   width: 32px;
   height: 32px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   object-fit: cover;
   border: 1px solid var(--rule-strong);
   background: var(--glass-strong);
@@ -1566,7 +1429,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.95rem 1.05rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
 }
 .game-result-info {
@@ -1608,8 +1471,7 @@ a { color: inherit; text-decoration: none; }
 .game-result-strip .result-line .reason {
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   opacity: 0.7;
 }
 .game-result-strip .rating-delta {
@@ -1624,7 +1486,7 @@ a { color: inherit; text-decoration: none; }
   box-shadow:
     0 0 0 2.5px rgba(226, 160, 30, 0.95),
     1px 1.5px 0 2.5px rgba(226, 160, 30, 0.95),
-    0 14px 30px -14px rgba(31, 24, 19, 0.45);
+    0 14px 30px -14px rgba(14, 42, 56, 0.45);
 }
 
 .player-card {
@@ -1634,7 +1496,7 @@ a { color: inherit; text-decoration: none; }
   padding: 13px 16px;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
   transition: background 200ms, border-color 200ms, box-shadow 200ms;
 }
@@ -1642,8 +1504,8 @@ a { color: inherit; text-decoration: none; }
    glance without recolouring the whole card. */
 .player-card.active {
   border-color: var(--rule-strong);
-  background: linear-gradient(180deg, rgba(63, 110, 154, 0.13), rgba(63, 110, 154, 0.03));
-  box-shadow: inset 3px 0 0 var(--accent-strong), 0 4px 16px -6px rgba(63, 110, 154, 0.25);
+  background: linear-gradient(180deg, rgba(10, 104, 128, 0.13), rgba(10, 104, 128, 0.03));
+  box-shadow: inset 3px 0 0 var(--accent-strong), 0 4px 16px -6px rgba(10, 104, 128, 0.25);
 }
 .player-card.low.active {
   border-color: var(--bad);
@@ -1652,18 +1514,6 @@ a { color: inherit; text-decoration: none; }
 }
 .player-card.low .player-clock-time {
   color: var(--bad);
-}
-@keyframes player-card-low-pulse {
-  /* Low clock: a madder ring that bleeds outward and fades, like a wet
-     edge spreading — no blurred glow. */
-  0%, 100% {
-    box-shadow: 2px 3px 0 -0.5px rgba(178, 58, 53, 0.25),
-                0 0 0 0 rgba(178, 58, 53, 0.35);
-  }
-  50% {
-    box-shadow: 3px 4px 0 -0.5px rgba(178, 58, 53, 0.4),
-                0 0 0 6px rgba(178, 58, 53, 0);
-  }
 }
 .player-avatar {
   width: 56px;
@@ -1713,7 +1563,7 @@ a { color: inherit; text-decoration: none; }
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 /* The clock is the most-read number in the app: mono, tight, and tracked in
    slightly so four digits sit compactly against the avatar. */
@@ -1730,7 +1580,7 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   gap: 0.6rem;
   padding: 0.3rem 0.7rem 0.3rem 0.4rem;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--accent-soft);
   flex-shrink: 0;
   transition: background 150ms, color 150ms, opacity 150ms;
@@ -1783,15 +1633,15 @@ a { color: inherit; text-decoration: none; }
   height: 2.5px;
   background: var(--bad);
   transform: translateY(-50%) rotate(-45deg);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 
 .volume-track {
   position: relative;
   width: 4.95rem;
   height: 0.55rem;
-  border-radius: 4px;
-  background: rgba(60, 45, 30, 0.036);
+  border-radius: var(--r-sm);
+  background: rgba(14, 42, 56, 0.036);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -1801,7 +1651,7 @@ a { color: inherit; text-decoration: none; }
 .volume-fill {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--vol-color, #16a34a);
   clip-path: inset(0 calc((1 - var(--vol, 0)) * 100%) 0 0);
   transition: clip-path 60ms linear, background 80ms linear;
@@ -1827,7 +1677,7 @@ a { color: inherit; text-decoration: none; }
 .game-meta {
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0.82rem 1.05rem;
   box-shadow: var(--plate);
 }
@@ -1835,10 +1685,9 @@ a { color: inherit; text-decoration: none; }
    control itself promoted to a tracked micro-cap heading. */
 .game-meta-title {
   font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.7rem;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 0.819rem;
+  letter-spacing: 0;
   color: var(--accent);
 }
 .game-meta .muted.small { font-family: var(--font-mono); font-size: 0.7rem; }
@@ -1851,7 +1700,7 @@ a { color: inherit; text-decoration: none; }
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0.7rem;
 }
 .voice-controls.inline {
@@ -1874,7 +1723,7 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--rule);
   color: var(--text);
   padding: 0.6rem 0.82rem;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   cursor: var(--cursor-pointer);
   font-size: 0.82rem;
 }
@@ -1882,9 +1731,9 @@ a { color: inherit; text-decoration: none; }
 .voice-btn.primary {
   background: linear-gradient(180deg, var(--accent), var(--accent-strong));
   border-color: var(--accent-strong);
-  color: #fbf6ea;
+  color: #f7fbfd;
   flex: 1;
-  box-shadow: 0 2px 10px rgba(63, 110, 154, 0.22);
+  box-shadow: 0 2px 10px rgba(10, 104, 128, 0.22);
 }
 .voice-btn.on { border-color: var(--good); }
 .voice-btn.off { border-color: var(--bad); color: var(--muted); }
@@ -1892,7 +1741,7 @@ a { color: inherit; text-decoration: none; }
 .moves-panel {
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
   padding: 0.82rem 1.05rem;
   /* Shrink with viewport so the side-panel column never overflows the
@@ -1909,7 +1758,7 @@ a { color: inherit; text-decoration: none; }
 .chat-panel {
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
   padding: 0.82rem;
   display: flex;
@@ -1959,7 +1808,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0;
   transform: translateY(-50%);
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: transparent;
   color: var(--muted);
   font-size: 1rem;
@@ -1994,16 +1843,16 @@ a { color: inherit; text-decoration: none; }
   gap: 0.28rem;
   padding: 0.42rem;
   border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  background: linear-gradient(180deg, #fffaf0, #f6eedd);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 44px -12px rgba(60, 45, 30, 0.3);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, #ffffff, #eaf3f6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 44px -12px rgba(14, 42, 56, 0.3);
 }
 .chat-emoji-option {
   width: 2rem;
   height: 2rem;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: rgba(255, 255, 255, 0.5);
   display: grid;
   place-items: center;
@@ -2031,7 +1880,7 @@ a { color: inherit; text-decoration: none; }
   border-radius: calc(var(--bubble-size) * 0.18);
   background: var(--bubble-bg);
   box-shadow:
-    0 0.35rem 0.9rem rgba(60, 45, 30, 0.28),
+    0 0.35rem 0.9rem rgba(14, 42, 56, 0.28),
     inset 0 0 0.55rem rgba(255, 255, 255, 0.68);
   display: grid;
   place-items: center;
@@ -2077,7 +1926,7 @@ a { color: inherit; text-decoration: none; }
   stroke: rgba(255, 255, 255, 0.86);
   stroke-width: 1.2;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0.25rem 0.45rem rgba(60, 45, 30, 0.16));
+  filter: drop-shadow(0 0.25rem 0.45rem rgba(14, 42, 56, 0.16));
 }
 @keyframes king-emoji-bubble-above {
   0%   { opacity: 0; transform: translateY(0.25rem) scale(0.72); }
@@ -2116,9 +1965,9 @@ a { color: inherit; text-decoration: none; }
    hairline, and a thin accent rule across the very top edge. */
 .modal {
   position: relative;
-  background: linear-gradient(180deg, #fffaf0, #f6eedd);
+  background: linear-gradient(180deg, #ffffff, #eaf3f6);
   border: 1px solid var(--rule-strong);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 2rem 2.2rem 1.9rem;
   /* Phones narrower than the plate's natural width get a margin instead of
      a sideways-clipped modal. */
@@ -2126,7 +1975,7 @@ a { color: inherit; text-decoration: none; }
   max-width: calc(100vw - 1.5rem);
   text-align: center;
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px -12px rgba(60, 45, 30, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px -12px rgba(14, 42, 56, 0.3);
 }
 .modal::before {
   content: "";
@@ -2137,7 +1986,7 @@ a { color: inherit; text-decoration: none; }
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--accent-strong), transparent);
 }
-/* Outcome headline — didone, the same voice as the page mastheads. */
+/* Outcome headline, in the display face. */
 .modal h2 {
   margin-top: 0;
   font-family: var(--font-display);
@@ -2163,7 +2012,7 @@ a { color: inherit; text-decoration: none; }
 .settings-card {
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0.3rem 1.5rem;
   display: flex;
   flex-direction: column;
@@ -2183,8 +2032,7 @@ a { color: inherit; text-decoration: none; }
 /* A hover tint that bleeds into the plate's padding, so the whole row reads
    as the hit target it is. */
 .settings-row:hover {
-  background: linear-gradient(90deg, var(--glass) , transparent);
-  box-shadow: -1.5rem 0 0 var(--glass), 1.5rem 0 0 var(--glass);
+  background: none;
 }
 .settings-label { display: flex; flex-direction: column; gap: 0.22rem; min-width: 0; }
 .settings-title { font-weight: 600; font-size: 0.95rem; letter-spacing: -0.005em; }
@@ -2205,23 +2053,23 @@ a { color: inherit; text-decoration: none; }
    sets from the same state that drives `value`. */
 .volume-control input[type='range']::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: linear-gradient(
     90deg,
     var(--accent-strong) 0 var(--fill, 0%),
-    rgba(60, 45, 30, 0.18) var(--fill, 0%) 100%
+    rgba(14, 42, 56, 0.18) var(--fill, 0%) 100%
   );
-  box-shadow: inset 0 1px 2px rgba(60, 45, 30, 0.225);
+  box-shadow: inset 0 1px 2px rgba(14, 42, 56, 0.225);
 }
 .volume-control input[type='range']::-moz-range-track {
   height: 4px;
-  border-radius: 2px;
-  background: rgba(60, 45, 30, 0.18);
-  box-shadow: inset 0 1px 2px rgba(60, 45, 30, 0.225);
+  border-radius: var(--r-xs);
+  background: rgba(14, 42, 56, 0.18);
+  box-shadow: inset 0 1px 2px rgba(14, 42, 56, 0.225);
 }
 .volume-control input[type='range']::-moz-range-progress {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--accent-strong);
 }
 .volume-control input[type='range']::-webkit-slider-thumb {
@@ -2232,8 +2080,8 @@ a { color: inherit; text-decoration: none; }
   margin-top: calc((4px - 1.15rem) / 2);
   border-radius: 1px;
   border: 1px solid var(--accent-strong);
-  background: linear-gradient(180deg, #fffdf7, #efe4cf);
-  box-shadow: 0 1px 4px rgba(60, 45, 30, 0.225);
+  background: linear-gradient(180deg, #ffffff, #dbe8ed);
+  box-shadow: 0 1px 4px rgba(14, 42, 56, 0.225);
   transition: transform 120ms ease;
 }
 .volume-control input[type='range']::-moz-range-thumb {
@@ -2241,8 +2089,8 @@ a { color: inherit; text-decoration: none; }
   height: 1.15rem;
   border-radius: 1px;
   border: 1px solid var(--accent-strong);
-  background: linear-gradient(180deg, #fffdf7, #efe4cf);
-  box-shadow: 0 1px 4px rgba(60, 45, 30, 0.225);
+  background: linear-gradient(180deg, #ffffff, #dbe8ed);
+  box-shadow: 0 1px 4px rgba(14, 42, 56, 0.225);
 }
 .volume-control input[type='range']:hover::-webkit-slider-thumb { transform: scaleY(1.1); }
 .volume-control input[type='range']:focus-visible { outline: none; }
@@ -2266,26 +2114,25 @@ a { color: inherit; text-decoration: none; }
   }
   .volume-control input[type='range'] { width: 100%; flex: 1; }
   .settings-card { padding: 0.3rem 1rem; }
-  .settings-row:hover { box-shadow: -1rem 0 0 var(--glass), 1rem 0 0 var(--glass); }
 }
 /* Squared-off switch — a mechanical toggle on a panel, not an iOS pill. */
 .settings-toggle {
   position: relative;
   width: 2.85rem;
   height: 1.5rem;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--rule-strong);
-  background: rgba(60, 45, 30, 0.135);
+  background: rgba(14, 42, 56, 0.135);
   cursor: var(--cursor-pointer);
   padding: 0;
-  box-shadow: inset 0 1px 3px rgba(60, 45, 30, 0.18);
+  box-shadow: inset 0 1px 3px rgba(14, 42, 56, 0.18);
   transition: background 180ms, border-color 180ms, box-shadow 180ms;
 }
 .settings-toggle.on {
   background: linear-gradient(180deg, var(--accent), var(--accent-strong));
   border-color: var(--accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 0 14px -2px rgba(63, 110, 154, 0.45);
+    0 0 14px -2px rgba(10, 104, 128, 0.45);
 }
 /* top/bottom rather than a fixed height so the knob stays optically centred
    in the track at every root font size. */
@@ -2296,8 +2143,8 @@ a { color: inherit; text-decoration: none; }
   left: 2px;
   width: 1.15rem;
   border-radius: 1px;
-  background: linear-gradient(180deg, #fffdf7, #efe4cf);
-  box-shadow: 0 1px 3px rgba(60, 45, 30, 0.225);
+  background: linear-gradient(180deg, #ffffff, #dbe8ed);
+  box-shadow: 0 1px 3px rgba(14, 42, 56, 0.225);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* Track 2.85rem − knob 1.15rem − 2×2px border/inset ≈ 1.5rem of travel. */
@@ -2309,7 +2156,7 @@ a { color: inherit; text-decoration: none; }
 .profile-card {
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 1.5rem 1.6rem;
   display: flex;
   flex-direction: column;
@@ -2325,10 +2172,9 @@ a { color: inherit; text-decoration: none; }
 .profile-field > .muted:first-child,
 .profile-field > .small:first-child {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-size: 0.725rem;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
 }
 .profile-value {
@@ -2338,7 +2184,7 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   gap: 0.6rem;
 }
-/* The rating: the single biggest number on the page, in didone. */
+/* The rating: the single biggest number on the page. */
 .profile-value.big {
   font-family: var(--font-display);
   font-size: 2.5rem;
@@ -2360,14 +2206,13 @@ a { color: inherit; text-decoration: none; }
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   padding: 0.82rem 1.05rem;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--rule);
 }
 .import-block summary { cursor: var(--cursor-pointer); user-select: none; }
 .import-block textarea { margin: 0.5rem 0; }
 
-/* Section heads inside a page: didone, smaller than the page masthead, with a
-   short accent rule above instead of a full-width divider. */
+/* Section heads inside a page, smaller than the page title. */
 .history-section h2 {
   position: relative;
   margin: 1.5rem 0 0.9rem;
@@ -2377,22 +2222,12 @@ a { color: inherit; text-decoration: none; }
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.history-section h2::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 2.2rem;
-  height: 2px;
-  background: var(--accent);
-  opacity: 0.85;
-}
 /* Empty states were bare muted text floating in a void. Give them a ruled
    plate so an empty Profile still reads as a designed page. */
 .history-section > .muted {
   padding: 1.5rem 1.6rem;
   border: 1px dashed var(--rule-strong);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   background: var(--glass-soft);
   font-size: 0.92rem;
   max-width: 56rem;
@@ -2402,7 +2237,7 @@ a { color: inherit; text-decoration: none; }
   border-collapse: collapse;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   box-shadow: var(--plate);
 }
@@ -2412,14 +2247,13 @@ a { color: inherit; text-decoration: none; }
   border-bottom: 1px solid var(--rule);
 }
 .history-table th {
-  background: rgba(60, 45, 30, 0.113);
+  background: rgba(14, 42, 56, 0.113);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.64rem;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  font-size: 0.749rem;
+  letter-spacing: 0;
+  letter-spacing: 0;
   color: var(--muted);
 }
 .history-table tr:last-child td { border-bottom: none; }
@@ -2598,7 +2432,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.7rem;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
   min-width: 0;
 }
@@ -2613,9 +2447,8 @@ a { color: inherit; text-decoration: none; }
 }
 .cash-shop-title {
   font-weight: 700;
-  font-size: 0.82rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  letter-spacing: 0;
   color: var(--accent);
 }
 .cash-gold-row {
@@ -2630,7 +2463,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.35rem 0.6rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   flex: 1 1 0;
 }
 /* Free-play compact shop: king icon sits inline with the gold counter
@@ -2653,9 +2486,8 @@ a { color: inherit; text-decoration: none; }
   border-color: var(--border-strong);
 }
 .cash-gold-label {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.76rem;
+  letter-spacing: 0;
   color: var(--muted);
   /* When the label is a king SVG (free-play compact mode) instead of text,
      keep it aligned with the gold amount underneath. */
@@ -2678,7 +2510,7 @@ a { color: inherit; text-decoration: none; }
   height: 0.7rem;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ffe7a0, #b88836 70%);
-  box-shadow: 0 0 0 1px rgba(60, 45, 30, 0.18) inset, 0 1px 2px rgba(60, 45, 30, 0.203);
+  box-shadow: 0 0 0 1px rgba(14, 42, 56, 0.18) inset, 0 1px 2px rgba(14, 42, 56, 0.203);
 }
 
 .cash-shop-grid {
@@ -2695,7 +2527,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.5rem 0.25rem 0.35rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   color: var(--text);
   cursor: var(--cursor-pointer);
   transition: background 100ms, border-color 100ms, transform 80ms;
@@ -2761,7 +2593,7 @@ a { color: inherit; text-decoration: none; }
   padding: 12px;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   text-align: center;
 }
 
@@ -2769,8 +2601,8 @@ a { color: inherit; text-decoration: none; }
 .hero-picker-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(43, 36, 30, 0.86);
-  border-radius: 4px;
+  background: rgba(8, 30, 41, 0.86);
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   /* A board shorter than the four cards scrolls instead of clipping the
@@ -2791,26 +2623,24 @@ a { color: inherit; text-decoration: none; }
 .hero-picker.inline {
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 10px;
 }
-/* The title sits on the dark board scrim, so it's set in paper, not indigo. */
+/* The title sits on the dark board scrim. */
 .hero-picker-title {
   font-family: var(--font-display);
-  font-variation-settings: "INFM" 100, "BNCE" 45;
   font-weight: 700;
   font-size: 1.25rem;
-  color: #fbf6ea;
+  color: #f7fbfd;
   text-align: center;
 }
-.hero-picker-overlay .hero-picker-status { color: rgba(251, 246, 234, 0.85); }
+.hero-picker-overlay .hero-picker-status { color: rgba(247, 251, 253, 0.85); }
 .hero-picker-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-/* Cards are sheets of paper laid on the scrim — near-opaque so the muted
-   blurb keeps its contrast instead of greying into the dark board. */
+/* Cards are near-opaque so the muted blurb keeps its contrast over the scrim. */
 .hero-card {
   --hero-color: var(--accent);
   display: flex;
@@ -2819,18 +2649,18 @@ a { color: inherit; text-decoration: none; }
   gap: 4px;
   padding: 12px 10px;
   font: inherit;
-  background-color: rgba(251, 246, 234, 0.94);
-  background-image: var(--paper, none);
+  background-color: rgba(247, 251, 253, 0.94);
+  background-image: var(--sheen);
   background-size: 480px 480px;
   border: 1px solid var(--rule);
-  border-radius: var(--sketch-radius-sm);
+  border-radius: var(--r-md);
   box-shadow: var(--plate);
   color: var(--text);
   cursor: var(--cursor-pointer);
   transition: background 100ms, border-color 100ms, transform 80ms;
 }
 .hero-card:hover {
-  background-color: #fffaf0;
+  background-color: #ffffff;
   border-color: var(--hero-color);
 }
 .hero-card.selected {
@@ -2853,7 +2683,8 @@ a { color: inherit; text-decoration: none; }
 }
 .hero-card-cd {
   font-size: 11.5px;
-  color: var(--hero-color);
+  /* Deepened so the pale heroes stay readable on a white card. */
+  color: color-mix(in srgb, var(--hero-color) 62%, var(--text));
   font-weight: 600;
 }
 .hero-picker-status {
@@ -2868,14 +2699,13 @@ a { color: inherit; text-decoration: none; }
   padding: 12px;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
 }
 .hero-panel.compact { padding: 10px; gap: 8px; }
 .hero-panel-title {
   font-weight: 700;
   font-size: 14px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--accent);
 }
 .hero-card-row {
@@ -2886,7 +2716,7 @@ a { color: inherit; text-decoration: none; }
   padding: 8px;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .hero-card-row.highlight {
   background: color-mix(in srgb, var(--hero-color) 15%, transparent);
@@ -2948,7 +2778,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.7rem 0.95rem 0.7rem 0.85rem;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
 }
 .hero-side-picker {
   display: flex;
@@ -2995,7 +2825,7 @@ a { color: inherit; text-decoration: none; }
   z-index: 1;
   opacity: 0.92;
   transform: translateY(-14%);
-  filter: drop-shadow(0 1px 3px rgba(60, 45, 30, 0.18));
+  filter: drop-shadow(0 1px 3px rgba(14, 42, 56, 0.18));
 }
 
 /* Frost: encase a frozen piece in a translucent ice block with a soft cyan
@@ -3176,7 +3006,7 @@ a { color: inherit; text-decoration: none; }
   height: 40%;
   margin-left: -20%;
   border-radius: 50%;
-  /* Dusty paper-white core, sepia rim — reads on light and dark squares. */
+  /* Dusty white core, sandy rim — reads on light and dark squares. */
   background: radial-gradient(circle at 42% 38%,
     rgba(252, 248, 240, 0.98) 0%,
     rgba(206, 194, 174, 0.92) 38%,
@@ -3234,9 +3064,9 @@ a { color: inherit; text-decoration: none; }
   height: 14%;
   border-radius: 50%;
   background: radial-gradient(ellipse at center,
-    rgba(60, 45, 30, 0.207) 0%,
-    rgba(60, 45, 30, 0.126) 44%,
-    rgba(60, 45, 30, 0.0) 76%);
+    rgba(14, 42, 56, 0.207) 0%,
+    rgba(14, 42, 56, 0.126) 44%,
+    rgba(14, 42, 56, 0.0) 76%);
   transform-origin: 50% 50%;
   pointer-events: none;
   z-index: 0;
@@ -3431,7 +3261,7 @@ a { color: inherit; text-decoration: none; }
     rgba(58, 34, 18, 0.0) 100%
   );
   box-shadow:
-    0 -2px 4px rgba(60, 45, 30, 0.18) inset,
+    0 -2px 4px rgba(14, 42, 56, 0.18) inset,
     0 2px 3px rgba(255, 255, 255, 0.08) inset;
   filter: blur(0.6px);
   /* Extended past the 750ms pawn animation so the mound dissipates
@@ -3640,7 +3470,7 @@ a { color: inherit; text-decoration: none; }
     drop-shadow(-2px  0  0 #1a0e04)
     drop-shadow( 0   2px 0 #1a0e04)
     drop-shadow( 0  -2px 0 #1a0e04)
-    drop-shadow( 0   3px 2px rgba(60, 45, 30, 0.203));
+    drop-shadow( 0   3px 2px rgba(14, 42, 56, 0.203));
   opacity: 0;
   /* Faster swing with a pronounced ease-in-out — the blade snaps into the
      strike at the apex. Symmetric bezier means rotation hits `bearing` at
@@ -3675,7 +3505,7 @@ a { color: inherit; text-decoration: none; }
   left: calc(var(--size) * -0.18);
   top: calc(var(--size) * -0.065);
   background: #b7944b;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
 }
 
 /* Grip — solid dark wrap, chunkier than before. */
@@ -3686,7 +3516,7 @@ a { color: inherit; text-decoration: none; }
   left: calc(var(--size) * -0.04);
   top: calc(var(--size) * -0.05);
   background: #3a200a;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 
 /* Pommel — chunky flat gold disc. */
@@ -3960,8 +3790,8 @@ a { color: inherit; text-decoration: none; }
    the number just shrinks into the corner (.corner) to stay out of its way. */
 /* Always the same small corner chip, occupied square or not — top-RIGHT, since
    the rank coordinate owns the top-left of every a-file square. The digit
-   sits on a scrap of paper with an ink edge (.sweeper-count-chip), so it reads
-   the same on light, dark and mine-band squares and over the watercolor —
+   sits on a white bead (.sweeper-count-chip), so it reads
+   the same on light, dark and mine-band squares —
    no blurred halo needed. Mono: it's a number read as data. */
 .sweeper-count {
   position: absolute;
@@ -3987,12 +3817,12 @@ a { color: inherit; text-decoration: none; }
   padding: 0 0.16em;
   box-sizing: border-box;
   background: rgba(255, 250, 240, 0.92);
-  border: max(1px, calc(var(--sq, 64px) * 0.022)) solid rgba(42, 34, 28, 0.6);
+  border: max(1px, calc(var(--sq, 64px) * 0.022)) solid rgba(14, 42, 56, 0.6);
   border-radius: 52% 46% 50% 48% / 47% 52% 46% 53%;
-  box-shadow: 1.5px 1.5px 0 -0.5px rgba(42, 34, 28, 0.28);
+  box-shadow: 1.5px 1.5px 0 -0.5px rgba(14, 42, 56, 0.28);
 }
-.sweeper-count.n0 { color: rgba(42, 34, 28, 0.5); }
-.sweeper-count.n0 .sweeper-count-chip { background: rgba(255, 250, 240, 0.7); border-color: rgba(42, 34, 28, 0.35); }
+.sweeper-count.n0 { color: rgba(14, 42, 56, 0.5); }
+.sweeper-count.n0 .sweeper-count-chip { background: rgba(255, 250, 240, 0.7); border-color: rgba(14, 42, 56, 0.35); }
 .sweeper-count.n1 { color: #1f58b8; }
 .sweeper-count.n2 { color: #22783a; }
 .sweeper-count.n3 { color: #c22c22; }
@@ -4014,7 +3844,7 @@ a { color: inherit; text-decoration: none; }
   pointer-events: none;
   z-index: 0;
   line-height: 1;
-  filter: drop-shadow(0 1px 2px rgba(60, 45, 30, 0.203));
+  filter: drop-shadow(0 1px 2px rgba(14, 42, 56, 0.203));
   animation: sweeper-count-in 260ms ease-out both;
 }
 .sweeper-flag.corner {
@@ -4033,15 +3863,14 @@ a { color: inherit; text-decoration: none; }
   padding: 0.7rem;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
   min-width: 0;
 }
 .mine-panel-title {
   font-weight: 700;
-  font-size: 0.82rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  letter-spacing: 0;
   color: var(--accent);
 }
 .mine-panel-bombs {
@@ -4051,7 +3880,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.45rem 0.35rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .mine-panel-hint {
   line-height: 1.35;
@@ -4067,15 +3896,14 @@ a { color: inherit; text-decoration: none; }
   padding: 0.7rem;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
   min-width: 0;
 }
 .setup-tray-title {
   font-weight: 700;
-  font-size: 0.82rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  letter-spacing: 0;
   color: var(--accent);
 }
 /* The countdown is read as a number — mono face, like every clock. */
@@ -4087,7 +3915,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.3rem 0.35rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   font-variant-numeric: tabular-nums;
 }
 .setup-tray-grid {
@@ -4103,7 +3931,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.35rem 0.2rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   cursor: pointer;
   color: inherit;
 }
@@ -4121,9 +3949,9 @@ a { color: inherit; text-decoration: none; }
 .setup-tray-sprite {
   display: block;
   line-height: 0;
-  filter: drop-shadow(0 2px 3px rgba(60, 45, 30, 0.203));
+  filter: drop-shadow(0 2px 3px rgba(14, 42, 56, 0.203));
 }
-/* Remaining count reads as data → mono micro-caps. */
+/* Remaining count: read as data. */
 .setup-tray-count {
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -4133,12 +3961,11 @@ a { color: inherit; text-decoration: none; }
   text-align: center;
 }
 /* Side caption over each color's tray row when one card carries both armies
-   (free play / sandbox — no hidden info, both trays visible). Micro-caps. */
+   (free play / sandbox — no hidden info, both trays visible). */
 .setup-tray-side-label {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: var(--track-label, 0.08em);
-  text-transform: uppercase;
+  font-size: 0.796rem;
+  letter-spacing: 0;
   color: var(--muted);
   margin-bottom: 0.3rem;
 }
@@ -4174,7 +4001,7 @@ a { color: inherit; text-decoration: none; }
 .mine-rail-bomb {
   font-size: 1.45rem;
   line-height: 1;
-  filter: drop-shadow(0 2px 3px rgba(60, 45, 30, 0.203));
+  filter: drop-shadow(0 2px 3px rgba(14, 42, 56, 0.203));
   transition: filter 320ms ease, opacity 320ms ease, transform 320ms ease;
 }
 /* Detonated: no colour left, just the silhouette pressed flat into the rail. */
@@ -4265,8 +4092,8 @@ a { color: inherit; text-decoration: none; }
   height: calc(var(--size) * 0.13);
   margin-left: calc(var(--size) * -0.065);
   margin-top: calc(var(--size) * -0.065);
-  border-radius: 2px;
-  background: linear-gradient(160deg, #604b3b, #2c1a10);
+  border-radius: var(--r-xs);
+  background: linear-gradient(160deg, #3c5561, #2c1a10);
   animation: ability-mine-debris 780ms cubic-bezier(0.15, 0.6, 0.35, 1) var(--delay, 0ms) forwards;
 }
 @keyframes ability-mine-debris {
@@ -4308,7 +4135,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.55rem 0.7rem;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
 }
 .sandbox-variant-select {
@@ -4327,7 +4154,7 @@ a { color: inherit; text-decoration: none; }
   max-width: 100%;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
   padding: 0.7rem 0.8rem 0.8rem;
 }
@@ -4355,7 +4182,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0.7rem 0.8rem 0.8rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
 }
 .sandbox-tip-list {
@@ -4378,10 +4205,9 @@ a { color: inherit; text-decoration: none; }
    hairline so each right-column card reads as a titled section of the sheet. */
 .sandbox-palette-title {
   font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.64rem;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 0.749rem;
+  letter-spacing: 0;
   color: var(--accent);
   margin-bottom: 0.6rem;
   padding-bottom: 0.45rem;
@@ -4411,9 +4237,9 @@ a { color: inherit; text-decoration: none; }
      the merge row (9 pieces) wraps to a second line. */
   flex: 0 0 2.4rem;
   height: 2.4rem;
-  background: rgba(60, 45, 30, 0.09);
+  background: rgba(14, 42, 56, 0.09);
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   cursor: var(--cursor-grab);
   user-select: none;
   transition: border-color 100ms, background 100ms, transform 100ms;
@@ -4517,7 +4343,7 @@ a { color: inherit; text-decoration: none; }
   height: min(calc(100vw - 2.4rem), calc(100vh - 2.4rem)) !important;
   max-width: none;
   aspect-ratio: 1 / 1;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 .fullscreen-exit-btn {
   position: absolute;
@@ -4551,7 +4377,7 @@ a { color: inherit; text-decoration: none; }
 .promotion-picker-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(60, 45, 30, 0.203);
+  background: rgba(14, 42, 56, 0.203);
   z-index: 25;
   cursor: var(--cursor-pointer);
 }
@@ -4563,7 +4389,7 @@ a { color: inherit; text-decoration: none; }
   justify-content: center;
   background: var(--glass-strong, rgba(255, 255, 255, 0.92));
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   cursor: var(--cursor-pointer);
   padding: 0;
   transition: background 120ms, transform 100ms;
@@ -4590,17 +4416,16 @@ a { color: inherit; text-decoration: none; }
   padding: 1.1rem 1.25rem 1.2rem;
   background: var(--glass-soft);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   box-shadow: var(--plate);
 }
 .review-import-card h2 {
   margin: 0 0 0.8rem;
   padding-bottom: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 500;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-size: 0.772rem;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--accent);
   border-bottom: 1px solid var(--rule);
 }
@@ -4620,7 +4445,7 @@ a { color: inherit; text-decoration: none; }
 .review-error {
   margin: 0.8rem 0;
   padding: 0.7rem 1rem;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   background: rgba(194, 143, 143, 0.1);
   border: 1px solid rgba(194, 143, 143, 0.34);
   border-left: 2px solid var(--bad);
@@ -4630,12 +4455,12 @@ a { color: inherit; text-decoration: none; }
   min-width: 200px;
   padding: 0.9rem 1rem;
   border: 1px dashed var(--rule-strong);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   color: var(--muted);
   text-align: center;
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 .review-dropzone.hover {
@@ -4646,7 +4471,7 @@ a { color: inherit; text-decoration: none; }
 .review-move {
   display: inline-block;
   padding: 0 0.25rem;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   user-select: none;
 }
@@ -4819,8 +4644,8 @@ a { color: inherit; text-decoration: none; }
   aspect-ratio: 1;
   transform: rotate(45deg);
   border-radius: 20%;
-  background: rgba(60, 45, 30, 0.081);
-  border: 1px solid rgba(60, 45, 30, 0.248);
+  background: rgba(14, 42, 56, 0.081);
+  border: 1px solid rgba(14, 42, 56, 0.248);
   box-sizing: border-box;
 }
 .jug-pip.filled {
@@ -4856,7 +4681,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 14px;
   line-height: 1;
   color: #dac372;
-  text-shadow: 0 0 4px rgba(208, 170, 77, 0.95), 0 1px 1px rgba(60, 45, 30, 0.248);
+  text-shadow: 0 0 4px rgba(208, 170, 77, 0.95), 0 1px 1px rgba(14, 42, 56, 0.248);
   animation: stun-orbit 1300ms linear infinite;
 }
 .stun-star.s2 { animation-delay: -433ms; }
@@ -4932,7 +4757,7 @@ a { color: inherit; text-decoration: none; }
   height: calc(var(--size) * 0.12);
   margin-left: calc(var(--size) * -0.07);
   margin-top: calc(var(--size) * -0.06);
-  background: linear-gradient(135deg, #83796b 0%, #655c50 100%);
+  background: linear-gradient(135deg, #5f7680 0%, #4a626d 100%);
   border-radius: 28% 60% 40% 55%;
   opacity: 0;
   animation: jug-rubble-fly 700ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
@@ -4957,7 +4782,7 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 4px 8px rgba(60, 45, 30, 0.203));
+  filter: drop-shadow(0 4px 8px rgba(14, 42, 56, 0.203));
   animation: jug-absorb-piece 880ms cubic-bezier(0.33, 1, 0.68, 1) both;
   --dx: 0px;
   --dy: 0px;
@@ -5361,15 +5186,14 @@ a { color: inherit; text-decoration: none; }
   100% { transform: scale(3);   opacity: 0;    border-width: 1px; }
 }
 
-/* ---------- Watercolor effects ----------
-   Hero (and minefield) effects keep their motion but lose the neon: every
-   burst, flash, fireball, orb and halo below is masked by a baked watercolor
-   blot (--blot-*, src/lib/watercolor.ts), so its gradient lands as a paint
-   splash with a ragged, pooled edge instead of a perfect circle of light.
-   The mask also clips the old blurred outer glows. Rings use a larger mask
-   so the blot's edge breaks the stroke into a dry-brush ring. Blots rotate
-   through three shapes so neighbouring effects don't match. Fallback before
-   the bake lands: a soft radial mask, never a hard square. */
+/* ---------- Glass effects ----------
+   Every burst, flash, orb and halo below is feathered by one soft radial mask,
+   so it reads as light inside glass and never ends in a hard square; the mask
+   also clips the older, wider box-shadow glows. Rings get a wider mask that
+   leaves the stroke alone. Solid parts (ice, shards, rubble, blades, drops)
+   are sprites from src/textures/glass/fx/, rendered by the same lighting
+   model as the pieces: plain bitmaps, no filters, since they repaint with the
+   board. Keyframes live with each effect above; this is only the look. */
 .ability-frost-shatter .frost-flash, .ability-necro-mound, .ability-necro-glow,
 .ability-necro-dust, .ability-warlord-impact, .ability-frost-burst,
 .ability-mutation-glow, .ability-icbm-flash, .ability-icbm-fireball,
@@ -5381,8 +5205,8 @@ a { color: inherit; text-decoration: none; }
 .ability-gojo-blast .gojo-blast-flash, .ability-gojo-blast .gojo-blast-void,
 .ability-gojo .gojo-collapse, .ability-gojo .gojo-flash, .ability-gojo .gojo-mote,
 .ability-slime-split .slime-splat, .hero-aura {
-  -webkit-mask-image: var(--blot-1, radial-gradient(circle, #000 45%, transparent 70%));
-  mask-image: var(--blot-1, radial-gradient(circle, #000 45%, transparent 70%));
+  -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 45%, transparent 70%);
   -webkit-mask-size: 125% 125%;
   mask-size: 125% 125%;
   -webkit-mask-position: center;
@@ -5394,8 +5218,8 @@ a { color: inherit; text-decoration: none; }
 .ability-mine-shock, .ability-slime-expand .slime-burst,
 .ability-jug-absorb .jug-shock, .ability-jug-slam .jug-shock,
 .ability-gojo-blast .gojo-blast-ring, .ability-gojo .gojo-ring {
-  -webkit-mask-image: var(--blot-2, radial-gradient(circle, #000 60%, transparent 75%));
-  mask-image: var(--blot-2, radial-gradient(circle, #000 60%, transparent 75%));
+  -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 75%);
+  mask-image: radial-gradient(circle, #000 60%, transparent 75%);
   -webkit-mask-size: 140% 140%;
   mask-size: 140% 140%;
   -webkit-mask-position: center;
@@ -5403,28 +5227,12 @@ a { color: inherit; text-decoration: none; }
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-.ability-necro-glow, .ability-icbm-fireball, .ability-kamakaze-fireball,
-.ability-mine-fireball, .hollow-purple-marker .hp-orb, .ability-gojo .gojo-collapse {
-  -webkit-mask-image: var(--blot-3, radial-gradient(circle, #000 45%, transparent 70%));
-  mask-image: var(--blot-3, radial-gradient(circle, #000 45%, transparent 70%));
-}
-.ability-icbm-shock, .ability-gojo .gojo-ring {
-  -webkit-mask-image: var(--blot-3, radial-gradient(circle, #000 60%, transparent 75%));
-  mask-image: var(--blot-3, radial-gradient(circle, #000 60%, transparent 75%));
-}
+:root { --fx-ink: #16394a; --fx-rim: inset 0 1px 1px rgba(255, 255, 255, 0.85), inset 0 -2px 3px rgba(255, 255, 255, 0.35), 0 1px 3px rgba(8, 38, 52, 0.45); }
 
-/* ---------- Watercolor effects: line art ----------
-   The structural parts of each effect, redrawn as sepia ink over pigment
-   washes. Sprites live in src/textures/fx/ — plain SVG paths, no filters
-   (they repaint with the board; see "Procedural watercolor" in
-   docs/ARCHITECTURE.md). Keyframes are untouched: only the look changes. */
-:root { --fx-ink: #2a221c; }
-
-/* Frost — the frozen piece sits in an inked ice crystal; the old glyph is
-   swapped for a small inked snowflake in the corner so the piece itself
-   stays readable through the ice. */
+/* Frost — the frozen piece sits inside a clear block of ice, with a small
+   snowflake in the corner instead of the old glyph. */
 .frozen-overlay {
-  background: url("./textures/fx/ice.svg") center / 92% 92% no-repeat;
+  background: url("./textures/glass/fx/ice.webp") center / 92% 92% no-repeat;
   box-shadow: none;
 }
 .frozen-flake {
@@ -5435,67 +5243,67 @@ a { color: inherit; text-decoration: none; }
   height: 34%;
   font-size: 0 !important;
   color: transparent;
-  background: url("./textures/fx/snowflake.svg") center / contain no-repeat;
+  background: url("./textures/glass/fx/snowflake.webp") center / contain no-repeat;
 }
 .frozen-cracks {
   inset: 4%;
   width: 92%;
   height: 92%;
   /* The ice.svg outline, pulled ~6% toward the centre so cracks stop just
-     inside the ink line instead of crossing it. */
+     inside the edge instead of crossing it. */
   clip-path: polygon(16.2% 23.7%, 31.2% 11.5%, 65% 9.6%, 85.7% 20.9%, 89.5% 57.5%, 82% 85.7%, 46.2% 91.4%, 15.2% 83.8%, 9.6% 50%);
 }
 .frozen-cracks .crack-main { stroke: var(--fx-ink); stroke-opacity: 0.85; stroke-width: 1.4; }
 .frozen-cracks .crack-sub { stroke: var(--fx-ink); stroke-opacity: 0.65; }
 .frozen-cracks .crack-twig { stroke: var(--fx-ink); stroke-opacity: 0.5; }
 .frozen-cracks .crack-chip { fill: var(--fx-ink); fill-opacity: 0.7; }
-.frozen-cracks .crack-highlight { stroke: #fffaf0; stroke-opacity: 0.8; stroke-width: 0.8; }
+.frozen-cracks .crack-highlight { stroke: #ffffff; stroke-opacity: 0.8; stroke-width: 0.8; }
 .ability-frost-burst {
-  background: radial-gradient(circle, rgba(111, 165, 198, 0.85) 0%, rgba(111, 165, 198, 0.6) 45%, rgba(63, 120, 173, 0.35) 70%, transparent 82%);
+  background: radial-gradient(circle, rgba(140, 214, 240, 0.85) 0%, rgba(140, 214, 240, 0.6) 45%, rgba(46, 150, 196, 0.35) 70%, transparent 82%);
 }
 .ability-frost-burst::after {
   content: "";
   position: absolute;
   inset: 22%;
-  background: url("./textures/fx/snowflake.svg") center / contain no-repeat;
+  background: url("./textures/glass/fx/snowflake.webp") center / contain no-repeat;
 }
 .ability-frost-shatter .frost-flash {
-  background: radial-gradient(circle, rgba(111, 165, 198, 0.75) 0%, rgba(111, 165, 198, 0.45) 40%, transparent 72%);
+  background: radial-gradient(circle, rgba(140, 214, 240, 0.75) 0%, rgba(140, 214, 240, 0.45) 40%, transparent 72%);
 }
 .ability-frost-shatter .frost-shard {
   width: calc(var(--size) * 0.26);
   height: calc(var(--size) * 0.34);
   margin-left: calc(var(--size) * -0.13);
   margin-top: calc(var(--size) * -0.17);
-  background: url("./textures/fx/shard.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/shard.webp") center / 100% 100% no-repeat;
   clip-path: none;
   filter: none;
 }
 
-/* Warlord — the sword is line art: a steel-wash blade sprite and ochre /
-   umber guard, grip and pommel, each with its own ink edge (replacing the
-   cartoon four-way black drop-shadow outline). The strike lands as a madder
-   splash with a dry brush slash through it. */
+/* Warlord — a glass blade with a gilt guard and pommel; the strike lands as
+   red light with a bright slash through it. */
 .ability-warlord-sword {
-  filter: drop-shadow(2px 3px 0 rgba(52, 42, 34, 0.18));
+  filter: drop-shadow(0 4px 5px rgba(8, 38, 52, 0.4));
 }
 .ak-blade {
-  background: url("./textures/fx/blade.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/blade.webp") center / 100% 100% no-repeat;
   clip-path: none;
 }
 .ak-crossguard, .ak-pommel {
-  background: #c9a15a;
-  border: 1.5px solid var(--fx-ink);
+  background: linear-gradient(180deg, #ffe9ad, #d99a2b 55%, #f3c766);
+  border: 0;
+  box-shadow: var(--fx-rim);
   box-sizing: border-box;
 }
-.ak-crossguard { border-radius: var(--sketch-radius-sm); }
+.ak-crossguard { border-radius: var(--r-md); }
 .ak-grip {
-  background: #6b4a30;
-  border: 1.5px solid var(--fx-ink);
+  background: linear-gradient(90deg, #3c5a68, #14303d);
+  border: 0;
+  box-shadow: var(--fx-rim);
   box-sizing: border-box;
 }
 .ability-warlord-impact {
-  background: radial-gradient(circle, rgba(178, 58, 53, 0.8) 0%, rgba(178, 58, 53, 0.55) 40%, rgba(150, 45, 40, 0.3) 66%, transparent 80%);
+  background: radial-gradient(circle, rgba(232, 54, 44, 0.8) 0%, rgba(232, 54, 44, 0.55) 40%, rgba(190, 32, 26, 0.3) 66%, transparent 80%);
 }
 .ability-warlord-impact::after {
   content: "";
@@ -5505,13 +5313,13 @@ a { color: inherit; text-decoration: none; }
   top: 46%;
   height: 9%;
   transform: rotate(-38deg);
-  background: linear-gradient(90deg, transparent, rgba(42, 34, 28, 0.85) 18%, rgba(42, 34, 28, 0.9) 70%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95) 18%, rgba(255, 255, 255, 0.95) 70%, transparent);
   border-radius: 50% 30% 50% 30%;
 }
 
-/* Flight — inked, feathered wings in a sky wash (sprites), no light trail. */
+/* Flight — clear feathered wings, no light trail. */
 .ability-flight-wing {
-  background: url("./textures/fx/wing-l.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/wing-l.webp") center / 100% 100% no-repeat;
   clip-path: none;
   filter: none;
   width: 56%;
@@ -5519,54 +5327,50 @@ a { color: inherit; text-decoration: none; }
 .ability-flight-wing.left { left: -26%; }
 .ability-flight-wing.right {
   right: -26%;
-  background-image: url("./textures/fx/wing-r.svg");
+  background-image: url("./textures/glass/fx/wing-r.webp");
 }
 
-/* Necromancer — the grave is an umber wash with a darker pooled lip, the
-   dust is flicked paint, and the summoning aura a dioxazine wash. */
+/* Necromancer — dark earth, glass beads of dust, and a violet aura. */
 .ability-necro-mound {
   background: radial-gradient(ellipse at 50% 40%, rgba(94, 70, 48, 0.85) 0%, rgba(107, 82, 63, 0.75) 45%, rgba(60, 44, 30, 0.9) 70%, transparent 74%);
   box-shadow: none;
   filter: none;
 }
 .ability-necro-dust {
-  background: url("./textures/fx/speck.svg") center / contain no-repeat;
+  background: url("./textures/glass/fx/speck.webp") center / contain no-repeat;
   filter: none;
 }
 .ability-necro-glow {
-  background: radial-gradient(circle, rgba(125, 90, 168, 0.55) 0%, rgba(125, 90, 168, 0.35) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(138, 84, 222, 0.55) 0%, rgba(138, 84, 222, 0.35) 45%, transparent 72%);
   filter: none;
 }
 
-/* Mutation — a sap-green bloom with dry-brush rings in a deeper green. */
+/* Mutation — a green bloom with clean rings. */
 .ability-mutation-glow {
-  background: radial-gradient(circle, rgba(120, 168, 79, 0.75) 0%, rgba(63, 138, 90, 0.55) 40%, rgba(63, 138, 90, 0.25) 66%, transparent 80%);
+  background: radial-gradient(circle, rgba(104, 224, 132, 0.75) 0%, rgba(24, 168, 98, 0.55) 40%, rgba(24, 168, 98, 0.25) 66%, transparent 80%);
   filter: none;
 }
 .ability-mutation-ring {
-  border-color: rgba(47, 110, 70, 0.9);
+  border-color: rgba(16, 150, 88, 0.9);
 }
 
-/* Explosions (ICBM, Kamakaze, Chesssweeper mines) — painted, not lit: a
-   gamboge bloom instead of a white-hot flash, fireballs graded gamboge →
-   cadmium → vermilion → burnt umber, sienna/madder dry-brush shock rings,
-   umber smoke washes, and debris as inked rubble. All masked by blots
-   (the mask block above). */
+/* Explosions (ICBM, Kamakaze, Chesssweeper mines) — white-gold core through
+   amber to ember red, smoke as soft grey, debris as glass rubble. */
 .ability-icbm-flash, .ability-kamakaze-flash, .ability-mine-flash {
-  background: radial-gradient(circle, rgba(212, 165, 42, 0.8) 0%, rgba(210, 117, 48, 0.55) 35%, rgba(196, 69, 47, 0.25) 60%, transparent 76%);
+  background: radial-gradient(circle, rgba(255, 222, 130, 0.8) 0%, rgba(255, 158, 52, 0.55) 35%, rgba(240, 78, 40, 0.25) 60%, transparent 76%);
   filter: none;
 }
 .ability-icbm-fireball, .ability-kamakaze-fireball, .ability-mine-fireball {
-  background: radial-gradient(circle at 46% 42%, rgba(212, 165, 42, 0.92) 0%, rgba(210, 117, 48, 0.88) 28%, rgba(196, 69, 47, 0.82) 52%, rgba(94, 62, 40, 0.55) 72%, transparent 86%);
+  background: radial-gradient(circle at 46% 42%, rgba(255, 222, 130, 0.92) 0%, rgba(255, 158, 52, 0.88) 28%, rgba(240, 78, 40, 0.82) 52%, rgba(94, 62, 40, 0.55) 72%, transparent 86%);
   box-shadow: none;
 }
 .ability-mine-fireball {
-  background: radial-gradient(circle at 46% 42%, rgba(196, 140, 60, 0.9) 0%, rgba(160, 100, 50, 0.85) 30%, rgba(110, 72, 44, 0.8) 55%, rgba(60, 44, 30, 0.5) 74%, transparent 88%);
+  background: radial-gradient(circle at 46% 42%, rgba(255, 226, 150, 0.9) 0%, rgba(255, 150, 50, 0.85) 30%, rgba(214, 66, 30, 0.8) 55%, rgba(60, 44, 30, 0.5) 74%, transparent 88%);
 }
-.ability-icbm-shock, .ability-mine-shock { border-color: rgba(168, 100, 42, 0.9); box-shadow: none; }
-.ability-kamakaze-shock { border-color: rgba(178, 58, 53, 0.9); box-shadow: none; }
+.ability-icbm-shock, .ability-mine-shock { border-color: rgba(255, 190, 110, 0.9); box-shadow: none; }
+.ability-kamakaze-shock { border-color: rgba(232, 54, 44, 0.9); box-shadow: none; }
 .ability-kamakaze-smoke, .ability-mine-smoke {
-  background: radial-gradient(circle, rgba(94, 82, 72, 0.55) 0%, rgba(94, 82, 72, 0.32) 50%, transparent 76%);
+  background: radial-gradient(circle, rgba(70, 88, 98, 0.55) 0%, rgba(70, 88, 98, 0.32) 50%, transparent 76%);
   filter: none;
 }
 .ability-mine-debris {
@@ -5575,20 +5379,20 @@ a { color: inherit; text-decoration: none; }
   margin-left: calc(var(--size) * -0.1);
   margin-top: calc(var(--size) * -0.09);
   border-radius: 0;
-  background: url("./textures/fx/rock.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/rock.webp") center / 100% 100% no-repeat;
   box-shadow: none;
 }
-/* Kamakaze-armed piece: a pulsing vermilion wash behind it — loaded
-   heavily enough to read on the blue squares too. */
+/* Kamakaze-armed piece: a pulsing ember light behind it, strong enough to
+   read on the dark squares too. */
 .explosive-aura {
   inset: 0;
-  background: radial-gradient(circle, rgba(200, 62, 40, 0.82) 0%, rgba(200, 62, 40, 0.6) 40%, rgba(200, 62, 40, 0.26) 60%, transparent 74%);
+  background: radial-gradient(circle, rgba(244, 70, 38, 0.82) 0%, rgba(244, 70, 38, 0.6) 40%, rgba(244, 70, 38, 0.26) 60%, transparent 74%);
 }
-/* Spent mine: a burnt-umber scorch wash with a darker pooled centre. */
+/* Spent mine: a scorched hollow. */
 .sweeper-crater {
   background: radial-gradient(circle at 50% 52%, rgba(60, 44, 30, 0.6) 0%, rgba(94, 62, 40, 0.42) 32%, rgba(120, 90, 60, 0.2) 56%, transparent 72%);
-  -webkit-mask-image: var(--blot-2, none);
-  mask-image: var(--blot-2, none);
+  -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 42%, transparent 68%);
   -webkit-mask-size: 110% 110%;
   mask-size: 110% 110%;
   -webkit-mask-position: center;
@@ -5597,15 +5401,12 @@ a { color: inherit; text-decoration: none; }
   mask-repeat: no-repeat;
 }
 
-/* Slime — each slime king sits inside a droplet of green water
-   (src/textures/fx/slime-ball.svg): translucent body, pigment settling to
-   the bottom, pooled rim, ink outline, bare-paper highlights. The goo layer
-   paints in front of the king, so the king reads as inside the water. The
-   wobble is transform-only (the sprite isn't clipped by border-radius). */
+/* Slime — each slime king sits inside a droplet of green glass (the goo layer
+   paints in front of the king). The wobble is transform-only. */
 .slime-goo {
   inset: 0;
   border-radius: 0;
-  background: url("./textures/fx/slime-ball.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/slime-ball.webp") center / 100% 100% no-repeat;
   box-shadow: none;
   animation: slime-drop-wobble 2600ms ease-in-out infinite;
   transform-origin: 50% 90%;
@@ -5619,19 +5420,19 @@ a { color: inherit; text-decoration: none; }
   75%      { transform: scale(1.015, 0.99); }
 }
 .ability-slime-split .slime-splat {
-  background: radial-gradient(circle, rgba(120, 168, 79, 0.75) 0%, rgba(120, 168, 79, 0.45) 45%, rgba(63, 120, 60, 0.3) 66%, transparent 76%);
+  background: radial-gradient(circle, rgba(104, 224, 132, 0.75) 0%, rgba(104, 224, 132, 0.45) 45%, rgba(20, 146, 78, 0.3) 66%, transparent 76%);
 }
 .ability-slime-split .slime-drop {
-  background: url("./textures/fx/drop.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/drop.webp") center / 100% 100% no-repeat;
   border-radius: 0;
   filter: none;
 }
-.ability-slime-expand .slime-burst { border-color: rgba(63, 120, 60, 0.85); }
+.ability-slime-expand .slime-burst { border-color: rgba(20, 146, 78, 0.85); }
 
-/* Juggernaut — inked tier pips, gamboge star sprites for the stun orbit,
-   inked rubble, raw-umber dust washes, an ochre slam bloom, and the quake
-   tile's haze as a sienna wash with a ragged edge. */
-.jug-pip { border: 1.5px solid var(--fx-ink); }
+/* Juggernaut — beaded tier pips, glass stars for the stun orbit, rubble, dust,
+   and a golden slam bloom. */
+.jug-pip { border: 0;
+  box-shadow: var(--fx-rim); }
 /* The orbit radius is translateX(1.05em), so the glyph is hidden with a
    transparent color rather than font-size: 0 (which collapsed all three
    stars onto one spot). Size and orbit both scale with the square. */
@@ -5642,26 +5443,26 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
   color: transparent;
   text-shadow: none;
-  background: url("./textures/fx/star.svg") center / contain no-repeat;
+  background: url("./textures/glass/fx/star.webp") center / contain no-repeat;
 }
 .ability-jug-absorb .jug-rubble, .ability-jug-slam .jug-rubble {
   width: calc(var(--size) * 0.18);
   height: calc(var(--size) * 0.16);
   border-radius: 0;
-  background: url("./textures/fx/rock.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/rock.webp") center / 100% 100% no-repeat;
 }
 .ability-jug-absorb .jug-dust, .ability-jug-slam .jug-dust {
-  background: radial-gradient(circle, rgba(140, 112, 80, 0.5) 0%, rgba(140, 112, 80, 0.28) 48%, transparent 74%);
+  background: radial-gradient(circle, rgba(186, 160, 130, 0.5) 0%, rgba(186, 160, 130, 0.28) 48%, transparent 74%);
 }
 .ability-jug-slam .jug-slam-flash {
-  background: radial-gradient(circle, rgba(212, 165, 42, 0.7) 0%, rgba(168, 120, 60, 0.5) 32%, rgba(140, 100, 60, 0.22) 58%, transparent 74%);
+  background: radial-gradient(circle, rgba(255, 222, 130, 0.7) 0%, rgba(240, 168, 70, 0.5) 32%, rgba(140, 100, 60, 0.22) 58%, transparent 74%);
   filter: none;
 }
 .ability-jug-slam .jug-shock, .ability-jug-absorb .jug-shock { border-color: rgba(140, 100, 60, 0.9); }
 .earthquake-marker rect { fill: rgba(150, 110, 70, 0.32); }
 .earthquake-marker {
-  -webkit-mask-image: var(--blot-3, none);
-  mask-image: var(--blot-3, none);
+  -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 42%, transparent 68%);
   -webkit-mask-size: 135% 135%;
   mask-size: 135% 135%;
   -webkit-mask-position: center;
@@ -5670,70 +5471,55 @@ a { color: inherit; text-decoration: none; }
   mask-repeat: no-repeat;
 }
 
-/* Gojo — torn violet paper scraps instead of glowing shrapnel; motes and
-   the trail lose their blur; the orb keeps a bare-paper highlight (the
-   watercolor way to show light: leave the paper unpainted). */
+/* Gojo — violet glass splinters; the orb keeps a white-hot core. */
 .ability-gojo-blast .gojo-shred {
   width: calc(var(--size) * 0.16);
   height: calc(var(--size) * 0.12);
   border-radius: 0;
-  background: url("./textures/fx/shred.svg") center / 100% 100% no-repeat;
+  background: url("./textures/glass/fx/shred.webp") center / 100% 100% no-repeat;
 }
 .ability-gojo .gojo-mote, .hollow-purple-marker .hp-trail { filter: none; }
 .hollow-purple-marker .hp-core {
-  background: radial-gradient(circle, #fffaf0 0%, rgba(255, 250, 240, 0.7) 40%, transparent 75%);
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 250, 240, 0.7) 40%, transparent 75%);
 }
 
-/* ---------- Board marks (every mode — "Ink & wash") ----------
-   Square states are single watercolor paint splats: the colour is masked by
-   one of three bitmaps (src/textures/wash/glaze-*.webp — warped edge,
-   pigment pooled where it dried, mottled body and paper tooth like the page
-   splotches, a few lobes and droplets). Each is near-circular, pokes about a
-   tenth of a square into the neighbours and may leave the corners bare (the
-   image spans 1.5 squares); z-index -1 puts it
-   between the board's ground and the (transparent) squares, under every
-   piece and mark (MergeBoard boardGround). g1-g3 (set per square) pick the
-   mask, so the from/to pair of a move never wear the same splotch. Move
-   targets keep the classic dot and rings. Colour = meaning:
-     purple     last move          green      piece in hand + the square aimed at
-     orange     your highlight     red        check (and the capture ripple)
-   Splats are transparent like real glazes; on dark squares they take a
-   touch more pigment, pushed warmer so the blue doesn't swallow the hue. */
+/* ---------- Board marks (every mode) ----------
+   A marked square is a tile of tinted glass laid in the board: one color, lit
+   at the top-left, denser toward the rim, with its own bevel. z-index -1 puts
+   it between the board's ground and the (transparent) squares, under every
+   piece and mark (MergeBoard boardGround). Colour = meaning:
+     violet   last move          green   piece in hand + the square aimed at
+     amber    your highlight     red     check (and the capture ripple) */
 .sq-wash, .move-mark, .check-splash {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .sq-wash {
-  inset: -25%;
+  inset: 1.5%;
   z-index: -1;
-  /* --c: the pigment (r g b); --a: its strength. */
-  background-color: rgb(var(--c) / var(--a));
-  -webkit-mask: url("./textures/wash/glaze-1.webp") center / 100% 100% no-repeat;
-  mask: url("./textures/wash/glaze-1.webp") center / 100% 100% no-repeat;
+  border-radius: 9%;
+  /* --c: the tint (r g b); --a: its strength. */
+  background: linear-gradient(140deg, rgb(var(--c) / calc(var(--a) * 0.62)), rgb(var(--c) / var(--a)));
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+    inset 1px 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 -6px 10px -5px rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgb(var(--c) / 0.55);
 }
-.sq-wash.g2 {
-  -webkit-mask-image: url("./textures/wash/glaze-2.webp");
-  mask-image: url("./textures/wash/glaze-2.webp");
-}
-.sq-wash.g3 {
-  -webkit-mask-image: url("./textures/wash/glaze-3.webp");
-  mask-image: url("./textures/wash/glaze-3.webp");
-}
-.sq-wash.last { --c: 146 98 196; --a: 0.72; }
-.sq-wash.last.on-dark { --c: 170 104 204; --a: 0.82; }
-.sq-wash.sel { --c: 96 170 84; --a: 0.74; }
-.sq-wash.sel.on-dark { --c: 128 198 88; --a: 0.84; }
-.sq-wash.aim { --c: 96 170 84; --a: 0.4; }
-.sq-wash.aim.on-dark { --c: 128 198 88; --a: 0.52; }
-.sq-wash.hl { --c: 236 132 62; --a: 0.8; }
-.sq-wash.hl.on-dark { --c: 240 136 64; --a: 0.88; }
-/* Check: a red splotch over the king square, under the glow. */
-.sq-wash.chk { --c: 222 74 62; --a: 0.7; }
-.sq-wash.chk.on-dark { --c: 226 76 64; --a: 0.82; }
+.sq-wash.last { --c: 134 96 232; --a: 0.56; }
+.sq-wash.last.on-dark { --c: 126 84 232; --a: 0.68; }
+.sq-wash.sel { --c: 34 178 108; --a: 0.62; }
+.sq-wash.sel.on-dark { --c: 30 190 112; --a: 0.78; }
+.sq-wash.aim { --c: 34 178 108; --a: 0.34; }
+.sq-wash.aim.on-dark { --c: 40 200 120; --a: 0.46; }
+.sq-wash.hl { --c: 244 148 40; --a: 0.74; }
+.sq-wash.hl.on-dark { --c: 246 148 40; --a: 0.84; }
+.sq-wash.chk { --c: 226 52 44; --a: 0.62; }
+.sq-wash.chk.on-dark { --c: 228 52 44; --a: 0.76; }
 @media (prefers-reduced-motion: no-preference) {
   .sq-wash.last, .sq-wash.sel, .sq-wash.hl {
-    animation: sq-wash-in 200ms ease-out both;
+    animation: sq-wash-in 220ms ease-out both;
   }
 }
 @keyframes sq-wash-in {
@@ -5741,132 +5527,109 @@ a { color: inherit; text-decoration: none; }
   to   { opacity: 1; }
 }
 
-/* Move targets — the classic marks (as before the watercolor theme): a
-   dark dot for a quiet move, a dark ring round a capture victim (or any
-   occupied quiet target), a green ring for a special target (merge,
-   ability, purchase, castle). Drawn as radial gradients across the full
-   square, so they scale with it. */
+/* Move targets: a smoked bead for a quiet move, a smoked ring round a capture
+   victim (or any occupied quiet target), a green ring for a special target
+   (merge, ability, purchase, castle). Radial gradients across the full
+   square, so they scale with it; each carries a small lit cap. */
 .move-mark.dot {
-  background: radial-gradient(circle, rgba(0, 0, 0, 0.35) 22%, transparent 24%);
+  background:
+    radial-gradient(circle at 46% 44%, rgba(255, 255, 255, 0.5) 0, transparent 9%),
+    radial-gradient(circle closest-side, rgba(8, 38, 52, 0.46) 30%, rgba(8, 38, 52, 0.56) 33%, transparent 36%);
 }
 .move-mark.capture, .move-mark.ring {
-  background: radial-gradient(circle, transparent 55%, rgba(0, 0, 0, 0.45) 56%, rgba(0, 0, 0, 0.45) 65%, transparent 66%);
+  background: radial-gradient(circle closest-side, transparent 77%, rgba(255, 255, 255, 0.5) 79%, rgba(8, 38, 52, 0.56) 82%, rgba(8, 38, 52, 0.5) 92%, transparent 95%);
 }
 .move-mark.special {
-  background: radial-gradient(circle, transparent 55%, rgba(80, 200, 120, 0.55) 56%, rgba(80, 200, 120, 0.55) 65%, transparent 66%);
+  background: radial-gradient(circle closest-side, transparent 77%, rgba(255, 255, 255, 0.6) 79%, rgba(18, 168, 98, 0.85) 82%, rgba(18, 168, 98, 0.75) 92%, transparent 95%);
 }
 /* Aimed-at target: the dot grows a little; rings fill in softly. */
-.move-mark { transition: transform 120ms ease-out; }
-.move-mark.dot.aim { transform: scale(1.18); }
-.move-mark.capture.aim, .move-mark.ring.aim {
-  background:
-    radial-gradient(circle, transparent 55%, rgba(0, 0, 0, 0.45) 56%, rgba(0, 0, 0, 0.45) 65%, transparent 66%),
-    radial-gradient(circle, rgba(0, 0, 0, 0.14) 55%, transparent 56%);
-}
-.move-mark.special.aim {
-  background:
-    radial-gradient(circle, transparent 55%, rgba(80, 200, 120, 0.55) 56%, rgba(80, 200, 120, 0.55) 65%, transparent 66%),
-    radial-gradient(circle, rgba(80, 200, 120, 0.22) 55%, transparent 56%);
-}
+.move-mark { transition: transform 260ms var(--spring); }
+.move-mark.dot.aim { transform: scale(1.25); }
+.move-mark.capture.aim, .move-mark.ring.aim, .move-mark.special.aim { transform: scale(0.95); }
 
-/* Check: a soft red bloom under the threatened king, heaviest a little off
-   centre the way a dropped wash settles. */
+/* Check: red light pooled under the threatened king. */
 .check-splash {
-  background: radial-gradient(circle closest-side at 47% 54%, rgba(230, 52, 40, 0.9) 0 32%, rgba(230, 52, 40, 0.48) 66%, rgba(230, 52, 40, 0.14) 88%, rgba(230, 52, 40, 0) 100%);
+  background: radial-gradient(circle closest-side, rgba(255, 96, 78, 0.95) 0 20%, rgba(226, 42, 34, 0.55) 60%, rgba(226, 42, 34, 0) 100%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .check-splash { animation: check-splash-in 260ms ease-out both; }
+  .check-splash { animation: check-splash-in 420ms var(--spring) both; }
 }
 @keyframes check-splash-in {
   from { opacity: 0; transform: scale(0.6); }
   to   { opacity: 1; transform: none; }
 }
 
-/* Capture: a soft red ripple under the capturing piece as its slide lands,
-   then fades (opacity + transform only; MergeBoard mounts it once per
-   capture). Stays inside the square. */
+/* Capture: a droplet ripple under the capturing piece as its slide lands
+   (opacity + transform only; MergeBoard mounts it once per capture). */
 .capture-splash {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle closest-side, rgba(224, 60, 48, 0.55) 0 40%, rgba(224, 60, 48, 0.25) 75%, transparent 100%);
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(255, 120, 96, 0.15) 0 45%, rgba(226, 52, 44, 0.5) 74%, rgba(255, 255, 255, 0.85) 84%, rgba(226, 52, 44, 0.35) 90%, transparent 100%);
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .capture-splash { animation: capture-splash 560ms ease-out 150ms both; }
+  .capture-splash { animation: capture-splash 620ms var(--ease) 130ms both; }
 }
 @keyframes capture-splash {
-  0%   { opacity: 0;   transform: scale(0.4); }
-  25%  { opacity: 1;   transform: scale(1); }
-  100% { opacity: 0;   transform: scale(1.05); }
+  0%   { opacity: 0;   transform: scale(0.3); }
+  25%  { opacity: 1; }
+  100% { opacity: 0;   transform: scale(1.12); }
 }
 
-/* Spawn / purchase preview: the piece that would land, plus the aim glaze
-   under it (MergeBoard). */
-.ghost-spawn { opacity: 0.66; }
+/* Spawn / purchase preview: the piece that would land. */
+.ghost-spawn { opacity: 0.62; }
 
-/* ICBM countdown in the crosshair: ink digit with a hard paper outline
-   (offset copies, no blur — not a glow), legible over any piece. */
+/* ICBM countdown in the crosshair, legible over any piece. */
 .missile-count {
   position: relative;
-  color: var(--fx-ink, #2a221c);
+  color: #7c100d;
   font-family: var(--font-mono);
   font-weight: 800;
   line-height: 1;
-  text-shadow:
-    1.5px 0 0 #fffaf0, -1.5px 0 0 #fffaf0, 0 1.5px 0 #fffaf0, 0 -1.5px 0 #fffaf0,
-    1.1px 1.1px 0 #fffaf0, -1.1px 1.1px 0 #fffaf0, 1.1px -1.1px 0 #fffaf0, -1.1px -1.1px 0 #fffaf0;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff;
 }
-/* Chesssweeper: an inked flag sprite instead of the emoji; the minefield
-   panel's bombs are inked line art too (spent ones still flatten to a grey
-   silhouette via the filter above). */
 .sweeper-flag-icon {
   display: block;
   width: 0.85em;
   height: 1em;
-  background: url("./textures/fx/flag.svg") center / contain no-repeat;
+  background: url("./textures/glass/fx/flag.webp") center / contain no-repeat;
 }
 .sweeper-flag { filter: none; }
 .mine-rail-bomb {
   display: inline-block;
-  width: 1.45rem;
-  height: 1.45rem;
-  background: url("./textures/fx/bomb.svg") center / contain no-repeat;
-  filter: drop-shadow(1.5px 1.5px 0 rgba(52, 42, 34, 0.18));
+  width: 1.7rem;
+  height: 1.7rem;
+  background: url("./textures/glass/fx/bomb.webp") center / contain no-repeat;
 }
-.mine-rail-bomb.spent { filter: grayscale(1) brightness(0.55); }
-/* Secret Queen pick phase: hand-drawn brush rings, weighted like the move
-   marks (scaled by --sq). Candidates are sap green; the chosen pawn is an
-   ink ring over a violet wash — the secret queen's own color, the same
-   violet as the shadow queen it will wear. */
+.mine-rail-bomb.spent { filter: grayscale(1); opacity: 0.32; }
+/* Secret Queen pick phase: glass rings scaled by --sq. Green = candidate; the
+   chosen pawn wears the secret queen's violet. */
 .secret-pick-ring {
-  inset: 6%;
-  border-width: max(2.5px, calc(var(--sq, 64px) * 0.055));
-  border-color: rgba(54, 126, 62, 0.92);
-  border-radius: 52% 46% 50% 48% / 47% 52% 46% 53%;
-  box-shadow: 2px 2px 0 -0.5px rgba(54, 126, 62, 0.35), inset 0 0 0 999px rgba(86, 150, 66, 0.14);
+  inset: 7%;
+  border: max(2.5px, calc(var(--sq, 64px) * 0.05)) solid rgba(18, 168, 98, 0.85);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 0 0 999px rgba(34, 178, 108, 0.14);
 }
 .secret-pick-ring.picked {
-  border-color: rgba(42, 34, 28, 0.78);
-  box-shadow: 2px 2px 0 -0.5px rgba(42, 34, 28, 0.3), inset 0 0 0 999px rgba(149, 118, 219, 0.3);
+  border-color: rgba(112, 72, 214, 0.95);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 0 0 999px rgba(134, 96, 232, 0.3);
 }
 
-/* In-game emoji reactions: an inked speech bubble on paper (hand-drawn
-   corners, pencil offset) instead of a glossy white chip. The tail is drawn
-   in the same paper + ink and sits under the bubble, so the bubble's border
-   covers the seam. */
+/* In-game emoji reactions: a clear bubble. The tail sits under it, so the
+   bubble covers the seam. */
 .king-emoji-bubble {
-  --bubble-bg: #fffaf0;
-  --bubble-border: var(--fx-ink);
-  border-width: 1.5px;
-  border-radius: var(--sketch-radius-sm);
-  box-shadow: 2px 3px 0 -0.5px rgba(52, 42, 34, 0.2);
+  --bubble-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.98), rgba(232, 243, 247, 0.9));
+  --bubble-border: rgba(255, 255, 255, 0.95);
+  border-width: 1px;
+  border-radius: 34%;
+  box-shadow: inset 0 -6px 10px -6px #fff, 0 0 0 0.5px rgba(14, 42, 56, 0.2), 0 10px 20px -8px rgba(8, 48, 66, 0.55);
   filter: none;
 }
 .king-emoji-tail polygon {
-  fill: #fffaf0;
-  stroke: var(--fx-ink);
-  stroke-width: 1.5;
+  fill: #f1f8fa;
+  stroke: none;
 }
 
 /* ===== Video editor (DEV-only tool) ===================================== */
@@ -5913,7 +5676,7 @@ a { color: inherit; text-decoration: none; }
   width: 100%;
   height: 100%;
   display: block;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   cursor: crosshair;
   touch-action: none;
 }
@@ -5930,7 +5693,7 @@ a { color: inherit; text-decoration: none; }
   gap: 0.3rem;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0.25rem;
 }
 .vid-tab {
@@ -5960,7 +5723,7 @@ a { color: inherit; text-decoration: none; }
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0.8rem 1rem;
   box-shadow: var(--plate);
 }
@@ -6048,7 +5811,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 0.82rem;
   color: var(--accent);
   background: var(--accent-soft);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   padding: 0.4rem 0.6rem;
 }
 .vid-shortcuts { line-height: 1.6; }
@@ -6073,7 +5836,7 @@ a { color: inherit; text-decoration: none; }
   align-items: stretch;
   background: var(--glass);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   padding: 0.6rem;
   box-shadow: var(--plate);
 }
@@ -6093,7 +5856,7 @@ a { color: inherit; text-decoration: none; }
   font: inherit;
   font-size: 0.95rem;
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--glass-strong);
   color: var(--text);
   cursor: pointer;
@@ -6116,7 +5879,7 @@ a { color: inherit; text-decoration: none; }
 .vid-lane {
   position: relative;
   height: 30px;
-  border-bottom: 1px dashed rgba(63, 110, 154, 0.12);
+  border-bottom: 1px dashed rgba(10, 104, 128, 0.12);
 }
 .vid-lane-label {
   position: absolute;
@@ -6136,9 +5899,9 @@ a { color: inherit; text-decoration: none; }
   position: absolute;
   left: 0;
   right: 0;
-  border-bottom: 1px dashed rgba(63, 110, 154, 0.12);
+  border-bottom: 1px dashed rgba(10, 104, 128, 0.12);
 }
-.vid-elane.empty { background: rgba(63, 110, 154, 0.05); }
+.vid-elane.empty { background: rgba(10, 104, 128, 0.05); }
 .vid-marquee {
   position: absolute;
   border: 1px solid var(--accent);
@@ -6162,7 +5925,7 @@ a { color: inherit; text-decoration: none; }
   height: 10px;
   border-radius: 50%;
   background: var(--accent-strong);
-  border: 1px solid rgba(60, 45, 30, 0.18);
+  border: 1px solid rgba(14, 42, 56, 0.18);
 }
 .vid-move-num { font-size: 0.6rem; color: var(--muted); margin-top: 1px; white-space: nowrap; }
 .vid-move-handle.selected .vid-move-dot {
@@ -6172,9 +5935,9 @@ a { color: inherit; text-decoration: none; }
 .vid-move-type {
   font-size: 0.55rem;
   font-weight: 700;
-  color: #fbf6ea;
+  color: #f7fbfd;
   background: var(--accent-strong);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 0 3px;
   margin-top: 1px;
 }
@@ -6187,17 +5950,17 @@ a { color: inherit; text-decoration: none; }
   padding: 0 0.4rem;
   cursor: grab;
   overflow: hidden;
-  border: 1px solid rgba(60, 45, 30, 0.135);
+  border: 1px solid rgba(14, 42, 56, 0.135);
 }
 .vid-effect-bar.selected { outline: 2px solid #ffd34d; outline-offset: -1px; z-index: 3; }
-.vid-effect-bar-label { font-size: 0.65rem; color: #fbf6ea; white-space: nowrap; pointer-events: none; }
+.vid-effect-bar-label { font-size: 0.65rem; color: #f7fbfd; white-space: nowrap; pointer-events: none; }
 .vid-effect-resize {
   position: absolute;
   top: 0;
   width: 8px;
   height: 100%;
   cursor: ew-resize;
-  background: rgba(60, 45, 30, 0.126);
+  background: rgba(14, 42, 56, 0.126);
   z-index: 1;
 }
 .vid-effect-resize.left { left: 0; border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
@@ -6222,157 +5985,307 @@ a { color: inherit; text-decoration: none; }
   bottom: 0.5rem;
 }
 
-/* ── Sketchbook overrides ───────────────────────────────────────────────
-   The watercolor/line-art layer, kept in one place so it reads as a theme
-   rather than being smeared across every component block above. The
-   --wash-* variables are painted at runtime by src/lib/watercolor.ts (fresh
-   on every load and route change); each use carries a fallback so nothing
-   breaks before the first paint.
+/* ── Glass layer ─────────────────────────────────────────────────────────
+   The theme, kept in one place on top of the component blocks above. Tokens
+   and the reasoning behind them: src/glass.css. */
 
-   1. One hand. Body text runs Shantell Sans slightly informal; display text
-      turns informality and bounce all the way up, so titles look lettered
-      by the same pen, just looser. The wide caps tracking the display rules
-      above set is pulled back in. */
-html, body { font-variation-settings: "INFM" 35; }
+/* 1. Type. One family; display is set heavy and tight, everything else plain
+      sentence case. */
 .brand, .user-chip-avatar, .page-title, .start-divider, .start-handle,
 .board-finish-overlay .victor, .finish-avatar, .result-avatar,
 .game-result-strip .result-line .title, .player-avatar-initial, .modal h2,
-.profile-value.big, .history-section h2 {
-  font-variation-settings: "INFM" 100, "BNCE" 45;
-  letter-spacing: 0;
+.profile-value.big, .history-section h2, .settings-title {
+  letter-spacing: -0.025em;
   font-weight: 700;
 }
-.brand { font-size: 1.25rem; }
-
-/* Each repaint fades the page splotches in, like a wash soaking in. */
-@keyframes wash-soak {
-  from { opacity: 0; }
-  to   { opacity: 0.85; }
-}
-.wash-fresh body::before { animation: wash-soak 700ms ease-out both; }
-
-/* 2. Hand-drawn corners. Every plate, button and control gets the wobbly
-      elliptical radius — the pen line that didn't quite close square. */
-.user-chip, .secondary-btn, .primary-btn, .free-play-header, .time-mode-box,
-.lobby-panel, .game-result-strip, .player-card, .game-meta, .moves-panel,
-.chat-panel, .settings-card, .profile-card, .history-table, .cash-shop,
-.mine-panel, .setup-tray, .sandbox-controls, .sandbox-palette,
-.sandbox-tips-card, .review-import-card, .modal, .custom-select-popover,
-.chat-emoji-popover {
-  border-radius: var(--sketch-radius-sm);
-}
-.free-play-board-wrap, .board-wrap {
-  border-radius: 4px;
-}
-
-/* 3. Watercolor controls. Every button and dropdown is a painted swatch
-      covering its whole face, inset a few px so a sliver of paper shows
-      inside the ink outline and the ragged paint edge stays visible.
-      Selected states invert it: a ring of indigo paint around the edge with
-      bare paper in the middle. Three variants of each rotate by position so
-      a row of controls doesn't repeat. */
-.primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select,
-.sandbox-palette-btn {
-  background-position: center;
-  background-size: calc(100% - 5px) calc(100% - 5px);
-  background-repeat: no-repeat;
-}
-.primary-btn {
-  color: #fffaf0;
-  text-shadow: 0 1px 1px rgba(30, 50, 80, 0.45);
-  border-color: var(--accent-strong);
-  background-color: transparent;
-  background-image: var(--wash-primary-1, linear-gradient(180deg, var(--accent), var(--accent-strong)));
-  box-shadow: none;
-}
-.primary-btn:hover:not(:disabled) {
-  filter: saturate(1.2) brightness(0.96);
-  box-shadow: none;
-}
-.primary-btn:active:not(:disabled) { box-shadow: none; filter: brightness(0.9); }
-.secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select,
-.sandbox-palette-btn {
-  background-color: var(--glass-soft);
-  background-image: var(--wash-secondary-1, none);
-  border-color: var(--border);
-}
-.secondary-btn:hover:not(:disabled), .free-play-btn:hover:not(:disabled),
-.time-mode-btn:hover:not(:disabled), .free-play-select:hover,
-.sandbox-palette-btn:hover {
-  background-color: var(--glass);
-  border-color: var(--border-strong);
-  filter: saturate(1.5);
-}
-.free-play-btn { color: var(--text); }
-:nth-child(3n+2) > .primary-btn, .primary-btn:nth-child(3n+2) {
-  background-image: var(--wash-primary-2, linear-gradient(180deg, var(--accent), var(--accent-strong)));
-}
-:nth-child(3n) > .primary-btn, .primary-btn:nth-child(3n) {
-  background-image: var(--wash-primary-3, linear-gradient(180deg, var(--accent), var(--accent-strong)));
-}
-.secondary-btn:nth-child(3n+2), .free-play-btn:nth-child(3n+2),
-.sandbox-palette-btn:nth-child(3n+2), .time-mode-cell:nth-child(3n+2) .time-mode-btn {
-  background-image: var(--wash-secondary-2, none);
-}
-.secondary-btn:nth-child(3n), .free-play-btn:nth-child(3n),
-.sandbox-palette-btn:nth-child(3n), .time-mode-cell:nth-child(3n) .time-mode-btn {
-  background-image: var(--wash-secondary-3, none);
-}
-/* Selected: the inverse swatch — paint round the edge, paper in the middle.
-   Drawn as a border-image (9-slice), not a stretched background: each edge of
-   the ring only stretches along its own length, so the stroke is the same
-   width all round whatever the control's shape — a wide dropdown row or a
-   tall shop tile — instead of fat sides and hairline top/bottom. The slice
-   (20 of the 240×80 bake) takes the whole painted band plus its ragged edge;
-   the middle is dropped, so the paper fill shows through. Before the bake
-   lands the source is `none` and the plain border colour shows instead. */
-.time-mode-btn.selected, .time-mode-cell .time-mode-btn.selected,
-.secondary-btn.active, .custom-select-option.selected, .cash-shop-item.selected {
-  background-color: rgba(255, 252, 245, 0.7);
-  background-image: none;
-  border-color: var(--accent-strong);
-  border-image: var(--wash-ring-1, none) 20 / 7px stretch;
-  color: var(--accent-strong);
-  box-shadow: none;
-}
-.time-mode-cell:nth-child(3n+2) .time-mode-btn.selected,
-.secondary-btn.active:nth-child(3n+2) {
-  border-image-source: var(--wash-ring-2, none);
-}
-.time-mode-cell:nth-child(3n) .time-mode-btn.selected,
-.secondary-btn.active:nth-child(3n) {
-  border-image-source: var(--wash-ring-3, none);
-}
-.custom-select-option.selected { border-radius: var(--sketch-radius-sm); }
-.settings-toggle.on {
-  background: var(--wash-primary-1, var(--accent)) center / 120% 140% no-repeat;
-  box-shadow: none;
-}
+.page-title { border-bottom: 0; padding-bottom: 0; letter-spacing: -0.04em; font-weight: 800; }
+.page-title::after { content: none; }
+.brand { font-size: 1.22rem; align-items: center; }
 .brand-mark { text-shadow: none; }
+.brand-text { background: none; color: var(--text); }
 
-/* Panels: a sheet of the same cold-press paper (src/textures/paper.svg,
-   laid over the plate's ground) given a faint, uneven wash. Both
-   layers tile, so neither ever stretches. */
-.user-chip, .free-play-header, .time-mode-box, .lobby-panel, .game-result-strip,
+/* 2. The masthead floats: a lens over whatever scrolls beneath it. The
+      backdrop-filter here is the fallback; lib/glass.ts swaps in the real
+      refraction where the browser can draw it. */
+.topbar {
+  margin: 0.75rem auto 0;
+  width: calc(100% - 2.2rem);
+  max-width: 1320px;
+  padding: 0.45rem 0.5rem 0.45rem 1.3rem;
+  top: 0.75rem;
+  z-index: 60;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2) 55%, rgba(255, 255, 255, 0.36));
+  backdrop-filter: blur(14px) saturate(1.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: var(--pane-edge);
+}
+.topnav { gap: 0.15rem; }
+.topnav a {
+  padding: 0.48rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: color 160ms ease, background 200ms ease, box-shadow 200ms ease;
+}
+.topnav a::after { content: none; }
+.topnav a:hover { background: rgba(255, 255, 255, 0.45); }
+.topnav a.active { color: var(--accent-strong); background: var(--lozenge); box-shadow: var(--lozenge-edge); }
+.user-chip {
+  border: 0;
+  border-radius: 999px;
+  background: var(--lozenge);
+  box-shadow: var(--lozenge-edge);
+  padding: 0.28rem 0.85rem 0.28rem 0.32rem;
+}
+.user-chip-avatar { border-radius: 50%; border: 0; box-shadow: var(--lozenge-edge); }
+.footer { border-top: 0; opacity: 1; }
+
+/* 3. Panes. */
+.free-play-header, .time-mode-box, .lobby-panel, .game-result-strip,
 .player-card, .game-meta, .moves-panel, .chat-panel, .settings-card,
 .profile-card, .history-table, .cash-shop, .mine-panel, .setup-tray,
 .sandbox-controls, .sandbox-palette, .sandbox-tips-card, .review-import-card,
 .modal {
-  background-image: var(--wash-panel, none), var(--paper, none);
-  background-size: 360px 360px, 480px 480px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--pane);
+  box-shadow: var(--pane-edge);
+}
+.board-wrap, .free-play-board-wrap { border-radius: var(--r-board); }
+/* Floating over content: these do blur. */
+.custom-select-popover, .chat-emoji-popover, .modal {
+  border: 0;
+  border-radius: var(--r-md);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62));
+  backdrop-filter: blur(18px) saturate(1.7);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow: var(--pane-edge), 0 26px 60px -18px rgba(8, 48, 66, 0.5);
+}
+.custom-select-popover { padding: 0.35rem; scrollbar-gutter: auto; border-radius: 18px; animation: pane-in 260ms var(--spring) both; transform-origin: 50% 0; }
+@keyframes pane-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-6px); }
+}
+.custom-select-option { border-radius: 11px; font-size: 0.86rem; padding: 0.45rem 0.55rem; flex-shrink: 0; }
+.custom-select-option:hover { background: rgba(10, 104, 128, 0.09); }
+.custom-select-option.selected { background: var(--tint); color: #fff; box-shadow: var(--tint-edge); }
+.time-mode-section.open { background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.06)); box-shadow: none; }
+.time-mode-section-header:hover { background: rgba(255, 255, 255, 0.16); }
+.time-mode-section-title { font-size: 0.95rem; }
+.time-mode-section-header { padding: 0.66rem 1.25rem; }
+.time-mode-section-body { padding: 0.45rem 1.25rem 1.2rem; }
+
+/* The soft shadow under a piece in hand. An element of its own, not a
+   drop-shadow filter: that would blind the piece's lens (lib/glass.ts). */
+.lift-shadow {
+  position: absolute;
+  left: 8%;
+  right: 2%;
+  bottom: -22%;
+  height: 34%;
+  background: radial-gradient(closest-side, rgba(6, 42, 58, 0.5), transparent);
 }
 
-/* 4. Pen rules. Title underlines are a drawn stroke (src/textures/ink-rule.svg,
-      stretched to the measure) rather than a ruled hairline. */
-.page-title {
-  border-bottom: 0;
-  background: url("./textures/ink-rule.svg") left bottom / 100% 12px no-repeat;
+/* 4. Controls: clear lozenges. --glint is the pointer's highlight. */
+.primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select,
+.sandbox-palette-btn {
+  border: 0;
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--glint), var(--lozenge);
+  box-shadow: var(--lozenge-edge);
+  transition: transform 420ms var(--spring), box-shadow 200ms ease, color 160ms ease, opacity 160ms ease;
+}
+.primary-btn {
+  color: #fff;
+  background: var(--glint), var(--tint);
+  box-shadow: var(--tint-edge);
+  text-shadow: 0 1px 2px rgba(3, 46, 60, 0.35);
+}
+.free-play-btn { font-size: 0.82rem; font-weight: 600; padding: 0.44rem 0.9rem; }
+.time-mode-btn { border-radius: 18px; font-weight: 600; }
+.sandbox-palette-btn { border-radius: 15px; }
+.primary-btn:hover:not(:disabled) { transform: scale(1.025); filter: none; box-shadow: var(--tint-edge); }
+.secondary-btn:hover:not(:disabled), .free-play-btn:hover:not(:disabled),
+.time-mode-btn:hover:not(:disabled), .sandbox-palette-btn:hover {
+  background: var(--glint), var(--lozenge);
+  color: var(--accent-strong);
+  transform: scale(1.025);
+}
+.primary-btn:active:not(:disabled), .secondary-btn:active:not(:disabled),
+.free-play-btn:active:not(:disabled), .time-mode-btn:active:not(:disabled) {
+  transform: scale(0.955);
+  transition-duration: 90ms;
+}
+.primary-btn:active:not(:disabled) { box-shadow: var(--tint-edge); }
+.secondary-btn:active:not(:disabled) { box-shadow: var(--lozenge-edge); }
+/* The chevron is redrawn here: `background` above would drop it. */
+.free-play-select, .free-play-select:hover {
+  color: var(--text);
+  font-size: 0.86rem;
+  padding: 0.46rem 2rem 0.46rem 0.95rem;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230e2a38' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E") right 0.85rem center / 11px 7px no-repeat,
+    var(--glint), var(--lozenge);
+}
+.time-mode-btn.selected, .time-mode-cell .time-mode-btn.selected,
+.secondary-btn.active, .cash-shop-item.selected {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(214, 242, 250, 0.7));
+  color: var(--accent-strong);
+  box-shadow: var(--ring);
+}
+:is(.primary-btn, .secondary-btn, .free-play-btn, .time-mode-btn, .free-play-select, .sandbox-palette-btn, .topnav a, .settings-toggle, .time-mode-section-header, .custom-select-option, .link-btn):focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+.voice-btn {
+  border: 0;
+  border-radius: 999px;
+  background: var(--lozenge);
+  box-shadow: var(--lozenge-edge);
+  transition: transform 420ms var(--spring);
+}
+.voice-btn.primary { background: var(--tint); box-shadow: var(--tint-edge); font-weight: 600; }
+.voice-btn:active { transform: scale(0.97); }
+.voice-btn.on { box-shadow: var(--lozenge-edge), inset 0 0 0 1.5px var(--good); }
+.voice-btn.off { box-shadow: var(--lozenge-edge), inset 0 0 0 1.5px var(--bad); }
+
+/* Small tiles inside a pane: shop pieces, deploy tray, hero rows. */
+.cash-shop-item, .setup-tray-piece, .hero-card-row, .hero-panel, .hero-picker.inline, .cash-gold {
+  border: 0;
+  border-radius: var(--r-sm);
+}
+.cash-shop-item, .setup-tray-piece { background: var(--lozenge); box-shadow: var(--lozenge-edge); transition: transform 420ms var(--spring); }
+.hero-card-row { background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 0.5px #fff, 0 0 0 0.5px rgba(14, 42, 56, 0.1); }
+.hero-card-row.highlight { box-shadow: inset 0 0 0 1.5px var(--hero-color), inset 0 2px 1px rgba(255, 255, 255, 0.8); }
+.hero-panel, .hero-picker.inline { border-radius: var(--r-md); background: var(--pane); box-shadow: var(--pane-edge); }
+.setup-tray-piece.armed { box-shadow: var(--ring); }
+.hero-card {
+  border: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(240, 248, 251, 0.85));
+  box-shadow: var(--pane-edge);
+  transition: transform 420ms var(--spring), box-shadow 200ms ease;
+}
+.hero-card:hover { transform: scale(1.02); }
+.hero-card.selected {
+  background: linear-gradient(160deg, #fff, color-mix(in srgb, var(--hero-color) 26%, #fff));
+  box-shadow: inset 0 0 0 2px var(--hero-color), 0 12px 26px -12px var(--hero-color);
+}
+.hero-card-king, .hero-card-row .hero-card-king.small { filter: drop-shadow(0 0 3px var(--hero-color)); }
+
+/* Player cards: the side to move lights up. */
+.player-card.active {
+  background: linear-gradient(155deg, #fff, rgba(190, 228, 238, 0.82));
+  box-shadow: var(--pane-edge), inset 0 0 0 1.5px var(--accent), 0 14px 30px -14px rgba(6, 84, 106, 0.55);
+}
+.player-card.low.active { background: linear-gradient(155deg, #fff, rgba(255, 205, 198, 0.85)); }
+@keyframes player-card-low-pulse {
+  0%, 100% { box-shadow: var(--pane-edge), inset 0 0 0 1.5px var(--bad), 0 0 0 0 rgba(194, 53, 47, 0.4); }
+  50%      { box-shadow: var(--pane-edge), inset 0 0 0 1.5px var(--bad), 0 0 0 9px rgba(194, 53, 47, 0); }
+}
+.player-avatar, .result-avatar { border: 0; border-radius: 50%; box-shadow: var(--lozenge-edge); }
+
+/* Announcements over the board: deep frosted glass. */
+.board-start-overlay, .board-finish-overlay, .hero-picker-overlay {
+  border-radius: var(--r-board);
+  background: linear-gradient(150deg, rgba(20, 84, 106, 0.62), rgba(6, 32, 44, 0.8));
+  backdrop-filter: blur(9px) saturate(1.3);
+  -webkit-backdrop-filter: blur(9px) saturate(1.3);
+}
+
+/* Under the lens (lib/glass.ts): what it covers swells. */
+@media (any-pointer: fine) {
+  .primary-btn:hover:not(:disabled), .secondary-btn:hover:not(:disabled), .free-play-btn:hover:not(:disabled),
+  .time-mode-btn:hover:not(:disabled), .sandbox-palette-btn:hover, .voice-btn:hover { transform: scale(1.06); }
+  .time-mode-section-title { transition: color 140ms ease, transform 420ms var(--spring); transform-origin: 0 50%; }
+  .time-mode-section-header:hover .time-mode-section-title { transform: translateX(3px) scale(1.1); }
+}
+
+/* A field is a shallow well in the pane. */
+.text-input {
+  border: 0;
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+  background: rgba(14, 62, 84, 0.07);
+  box-shadow: inset 0 1.5px 3px rgba(14, 62, 84, 0.2), inset 0 0 0 0.5px rgba(14, 42, 56, 0.14), 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.text-input:focus {
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(43, 138, 162, 0.18);
+}
+textarea.text-input { border-radius: var(--r-md); }
+
+.settings-toggle {
+  border: 0;
+  border-radius: 999px;
+  background: rgba(14, 62, 84, 0.16);
+  box-shadow: inset 0 1.5px 3px rgba(14, 62, 84, 0.26), 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.settings-toggle.on { background: var(--tint); box-shadow: inset 0 1px 3px rgba(3, 46, 60, 0.45), 0 1px 0 rgba(255, 255, 255, 0.9); }
+.settings-toggle-knob {
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff, #e3eff3);
+  box-shadow: inset 0 1px 0.5px #fff, 0 2px 5px rgba(3, 46, 60, 0.4), 0 0 0 0.5px rgba(3, 46, 60, 0.16);
+  transition: transform 420ms var(--spring);
+}
+
+.volume-control input[type='range']::-webkit-slider-thumb {
+  width: 2.1rem;
+  height: 1.3rem;
+  margin-top: calc((4px - 1.3rem) / 2);
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff, rgba(232, 243, 247, 0.92));
+  box-shadow: inset 0 1px 0.5px #fff, 0 3px 8px rgba(3, 46, 60, 0.35), 0 0 0 0.5px rgba(3, 46, 60, 0.18);
+}
+.volume-control input[type='range']::-moz-range-thumb {
+  width: 2.1rem;
+  height: 1.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff, rgba(232, 243, 247, 0.92));
+  box-shadow: inset 0 1px 0.5px #fff, 0 3px 8px rgba(3, 46, 60, 0.35), 0 0 0 0.5px rgba(3, 46, 60, 0.18);
+}
+/* Whose turn: a glass bead. */
+.turn-swatch {
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset 0 -3px 4px -2px rgba(255, 255, 255, 0.6), 0 0 0 1px rgba(14, 42, 56, 0.45), 0 2px 5px rgba(14, 42, 56, 0.3);
+}
+.turn-swatch.white { background: radial-gradient(circle at 34% 28%, #fff 0 18%, #dfeaef 60%, #b9ccd5); }
+.turn-swatch.black { background: radial-gradient(circle at 34% 28%, #e8f6fa 0 9%, #24485a 26%, #0a1a24 75%); }
+/* The board's slab frame overhangs its box; leave room for it. */
+.free-play-board, .board-column { row-gap: 1.1rem; }
+.page { gap: 1.5rem; }
+.page-narrow > .page-title + p { margin-top: 0.55rem; }
+
+@media (max-width: 900px) {
+  .topbar {
+    width: calc(100% - 1.2rem);
+    margin-top: 0.6rem;
+    top: 0.6rem;
+    border-radius: 24px;
+    padding: 0.4rem 0.45rem 0.4rem 0.95rem;
+    gap: 0.15rem 0.75rem;
+  }
+  .topnav { margin: 0.1rem 0 0 -0.5rem; padding: 2px; flex-basis: calc(100% + 0.5rem); }
+  .topnav a { padding: 0.4rem 0.72rem; font-size: 0.86rem; letter-spacing: 0; }
+  .main { padding-top: 1.5rem; }
+}
+@media (max-width: 600px) {
+  :root { --board-frame: 0 0 0 1px rgba(14, 42, 56, 0.28), 0 0 0 4px rgba(214, 236, 243, 0.45), 0 0 0 5px rgba(255, 255, 255, 0.95), 0 5px 0 4.5px rgba(124, 184, 203, 0.62), 0 26px 44px -20px rgba(10, 58, 78, 0.5); }
 }
 
 /* ===========================================================
    Phones & tablets.
    One place for the small-screen pass, kept last so it wins the cascade
-   over the component blocks (and the Sketchbook overrides) above at equal
+   over the component blocks (and the glass layer) above at equal
    specificity. Breakpoints:
      ≤1100px            single-column game pages (board between the cards)
      phones             ≤600px or short landscape — 15px type floor, short copy
@@ -6532,7 +6445,7 @@ html, body { font-variation-settings: "INFM" 35; }
   .copy-long { display: none; }
   .copy-short { display: inline; }
   .small { font-size: 0.82rem; }
-  .footer { font-size: 0.8rem; letter-spacing: 0.08em; }
+  .footer { font-size: 0.8rem; letter-spacing: 0; }
   /* Micro-cap labels and control strips. */
   .free-play-btn,
   .time-mode-section-title,
@@ -6544,15 +6457,15 @@ html, body { font-variation-settings: "INFM" 35; }
   .profile-field > .small:first-child,
   .history-table th {
     font-size: 0.8rem;
-    letter-spacing: 0.08em;
+    letter-spacing: 0;
   }
-  .time-mode-count { font-size: 0.8rem; letter-spacing: 0.04em; }
+  .time-mode-count { font-size: 0.8rem; letter-spacing: 0; }
   .user-chip .rating { font-size: 0.85rem; }
   .free-play-select { font-size: 0.88rem; }
   .cash-shop-price, .setup-tray-count, .setup-tray-side-label,
   .review-import-card h2 { font-size: 0.8rem; }
   .volume-readout { font-size: 0.88rem; }
-  .label-caps { font-size: 0.75rem; letter-spacing: 0.1em; }
+  .label-caps { font-size: 0.75rem; letter-spacing: 0; }
   .link-btn { font-size: 0.85rem; }
   .status-msg { font-size: 0.92rem; }
   .chat-log { font-size: 0.92rem; }
@@ -6569,7 +6482,7 @@ html, body { font-variation-settings: "INFM" 35; }
     flex-shrink: 0;
     padding: 0 0.42rem;
     font-size: 0.8rem;
-    letter-spacing: 0.06em;
+    letter-spacing: 0;
   }
   .topnav a::after { left: 0.42rem; right: 0.42rem; bottom: 0.35rem; }
   /* Basis 0 keeps the chip on the brand's row on a 320px screen: it grows
@@ -6720,7 +6633,7 @@ html, body { font-variation-settings: "INFM" 35; }
     flex-shrink: 0;
     padding: 0 0.45rem;
     font-size: 0.8rem;
-    letter-spacing: 0.07em;
+    letter-spacing: 0;
   }
   .main { padding: 0.75rem 0.9rem 1.2rem; }
   .page-title { font-size: 1.9rem; }

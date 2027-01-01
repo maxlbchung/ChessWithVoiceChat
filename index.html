@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f4ecdc" />
+    <meta name="theme-color" content="#e9f2f6" />
     <title>Chessicles — peer-to-peer chess with voice chat</title>
     <meta
       name="description"
@@ -23,24 +23,21 @@
       // wild. Forward those to /app/ instead of showing them this page.
       if (location.hash.startsWith('#/')) location.replace('app/' + location.hash);
     </script>
-    <!-- Same face as the app (see app/index.html): Shantell Sans for display,
-         body and data, varied by its informality axis. Self-hosted
-         (src/fonts/, @font-face pulled in by landing.css); the Latin subset is
-         preloaded so it arrives with the stylesheet rather than after it. The
-         only script is the watercolor painter (landing/wash.ts). -->
+    <!-- Same face as the app: Manrope, self-hosted (src/fonts/, @font-face
+         pulled in by landing.css); the Latin subset is preloaded so it arrives
+         with the stylesheet rather than after it. The only script is the
+         pointer glint (landing/glass.ts). -->
     <link
       rel="preload"
-      href="./src/fonts/shantell-sans-latin.woff2"
+      href="./src/fonts/manrope-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link rel="stylesheet" href="./landing/landing.css" />
-    <script type="module" src="./landing/wash.ts"></script>
+    <script type="module" src="./landing/glass.ts"></script>
   </head>
   <body>
-    <div class="grain" aria-hidden="true"></div>
-
     <header class="masthead">
       <span class="wordmark"><span class="wordmark-mark">&#9822;</span> Chessicles</span>
     </header>
@@ -74,11 +71,10 @@
         </div>
 
         <div class="hero-board reveal" style="--d: 200ms" aria-hidden="true">
-          <div class="board">
-            <span class="glyph knight">&#9822;</span>
-            <span class="glyph queen">&#9819;</span>
-            <span class="glyph pawn">&#9823;</span>
-          </div>
+          <div class="board"></div>
+          <span class="glyph knight" data-kind="N"></span>
+          <span class="glyph queen" data-kind="Q"></span>
+          <span class="glyph pawn" data-kind="P"></span>
           <div class="board-glow"></div>
         </div>
       </section>

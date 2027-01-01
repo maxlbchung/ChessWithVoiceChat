@@ -116,8 +116,7 @@ export function downloadSandboxJson(exp: SandboxExport): void {
 
 // Render the current board to a PNG and download it. Reuses the video-editor
 // scene renderer with a single static frame (no move in flight). The renderer
-// + sprite loader are dynamically imported so react-dom/server never lands in
-// the main Sandbox chunk.
+// + sprite loader are dynamically imported, out of the main Sandbox chunk.
 export async function downloadSandboxPng(opts: {
   snapshot: DisplaySnapshot;
   orientation: 'white' | 'black';
@@ -131,9 +130,7 @@ export async function downloadSandboxPng(opts: {
     import('./videoRenderer'),
     import('./pieceSprites'),
   ]);
-  // Rasterize the piece SVGs at 1.5× the export square size so they stay crisp
-  // (the renderer's default 96px source would upscale on a 1024px board).
-  const sprites = await loadAllSprites(Math.round((boardPx / 8) * 1.5));
+  const sprites = await loadAllSprites();
   const full = canvasSize(boardPx);
   const canvas = document.createElement('canvas');
   canvas.width = full;

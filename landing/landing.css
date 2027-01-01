@@ -3,53 +3,16 @@
 
    Self-contained: this file is only used by the static info page at the site
    root (index.html). The app has its own stylesheet (src/styles.css) and
-   shares nothing with this one except the colour palette, which is copied
-   below so the two feel like the same product.
+   shares only src/glass.css with this one: the tokens and the backdrop that
+   make the two feel like the same product.
    ====================================================================== */
 
-/* The self-hosted Shantell Sans @font-face rules, shared with the app. */
+/* The self-hosted Manrope @font-face rules, shared with the app. */
 @import '../src/fonts/fonts.css';
+/* Design tokens and the page backdrop, shared with the app. */
+@import '../src/glass.css';
 
 :root {
-  /* "Sketchbook" — mirrored from the app's palette (src/styles.css):
-     cold-press paper, sepia ink lines, transparent watercolor washes. */
-  --bg: #f4ecdc;
-  --bg-grad-1: rgba(110, 150, 190, 0.30);
-  --bg-grad-2: rgba(226, 184, 120, 0.26);
-  --bg-grad-3: rgba(196, 120, 128, 0.18);
-  --glass: rgba(255, 251, 241, 0.62);
-  --glass-strong: rgba(255, 252, 245, 0.86);
-  --glass-soft: rgba(255, 251, 241, 0.38);
-  --border: rgba(52, 42, 34, 0.30);
-  --border-strong: rgba(52, 42, 34, 0.62);
-  --rule: rgba(52, 42, 34, 0.24);
-  --rule-strong: rgba(52, 42, 34, 0.5);
-  --text: #2d2620;
-  --muted: #685c4f;
-  --accent: #3f6e9a;
-  --accent-strong: #2c557d;
-  --accent-soft: rgba(63, 110, 154, 0.14);
-  --brass: #a8642a;
-  --warn: #b07d22;
-  --shadow: 0 8px 26px rgba(70, 52, 34, 0.18);
-  --plate: 2px 3px 0 -0.5px rgba(52, 42, 34, 0.16), 0 10px 24px -14px rgba(70, 52, 34, 0.28);
-  --sketch-radius: 255px 12px 225px 10px / 10px 225px 12px 255px;
-  --sketch-radius-sm: 18px 4px 16px 5px / 5px 16px 4px 18px;
-
-  /* Board squares for the hero motif. */
-  /* Same pair as the in-app board ("Smooth", MergeBoard.tsx). */
-  --sq-light: #d4e0e5;
-  --sq-dark: #7599af;
-
-  /* Same single hand-lettered family as the app (Shantell Sans, self-hosted:
-     src/fonts/, preloaded by index.html), in three roles. Offline falls back
-     locally. */
-  --font-display: "Shantell Sans", "Segoe Print", "Comic Sans MS", cursive;
-  --font-body: "Shantell Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "Shantell Sans", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --track-label: 0.16em;
-
   --edge: clamp(1.25rem, 5vw, 5.5rem);
   --measure: 78rem;
 }
@@ -79,7 +42,7 @@ html {
 @supports not selector(::-webkit-scrollbar) {
   html {
     scrollbar-width: thin;
-    scrollbar-color: rgba(63, 110, 154, 0.34) transparent;
+    scrollbar-color: rgba(10, 104, 128, 0.34) transparent;
   }
 }
 
@@ -99,14 +62,14 @@ html {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(63, 110, 154, 0.26);
+  background-color: rgba(10, 104, 128, 0.26);
   background-clip: content-box;
   border: 3px solid transparent;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   transition: background-color 140ms ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(63, 110, 154, 0.5);
+  background-color: rgba(10, 104, 128, 0.5);
 }
 ::-webkit-scrollbar-thumb:active {
   background-color: var(--accent-strong);
@@ -121,55 +84,6 @@ body {
   background: var(--bg);
   overflow-x: hidden;
 }
-/* The watercolor wash, pinned to the viewport on a fixed pseudo-element
-   rather than background-attachment: fixed — mobile Safari ignores fixed
-   attachment and tiles the wash down the page in viewport-height bands.
-   z-index: -1 keeps it above the paper base but below all content. Mirrors
-   the same fix in src/styles.css. */
-body::before {
-  content: "";
-  position: fixed;
-  /* Sized to the LARGE viewport, not inset: 0. On phones the toolbar
-     collapses partway down a scroll and the dynamic viewport grows; an
-     inset: 0 layer resized with it and its cover-fit wash rescaled — the
-     background visibly jumped. lvh never changes as the toolbar moves
-     (100vh is the same large viewport on mobile, for older browsers). */
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100vh;
-  height: 100lvh;
-  pointer-events: none;
-  z-index: -1;
-  /* Same procedural washes as the app (--wash-page, src/lib/watercolor.ts). */
-  background:
-    var(--wash-page, none) center / cover no-repeat,
-    radial-gradient(circle at 12% 8%, var(--bg-grad-1) 0%, transparent 40%),
-    radial-gradient(circle at 90% 90%, var(--bg-grad-3) 0%, transparent 45%),
-    radial-gradient(circle at 88% 10%, var(--bg-grad-2) 0%, transparent 35%);
-  opacity: 0.85;
-}
-
-/* Paper tooth over the whole page, laid over the stock with plain alpha. */
-.grain {
-  position: fixed;
-  /* Sized to the LARGE viewport, not inset: 0. On phones the toolbar
-     collapses partway down a scroll and the dynamic viewport grows; an
-     inset: 0 layer resized with it and its cover-fit wash rescaled — the
-     background visibly jumped. lvh never changes as the toolbar moves
-     (100vh is the same large viewport on mobile, for older browsers). */
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100vh;
-  height: 100lvh;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.9;
-  background-image: var(--paper, none);
-  background-size: 480px 480px;
-}
-
 main,
 .masthead,
 .footer {
@@ -196,8 +110,8 @@ a {
   font-family: var(--font-display);
   font-size: 1.2rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--muted);
+  letter-spacing: 0;
+  color: var(--text);
 }
 .wordmark-mark {
   color: var(--accent);
@@ -222,35 +136,24 @@ a {
   margin: 0 0 1.15rem;
   text-wrap: balance;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font-size: 0.796rem;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--accent);
 }
 
-/* Shantell Sans at display scale, fully informal, so it carries real weight at
-   size. Only a light negative track — the tight -0.03em a didone wanted
-   closes this face's counters up too far. */
 .hero-title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(3rem, 8.5vw, 6.3rem);
-  line-height: 0.94;
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  font-size: clamp(3rem, 7.6vw, 5.9rem);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
 }
 .hero-title em {
   display: block;
-  font-style: italic;
-  /* The italic ascends into the line above; pull it back and nudge it right
-     so the two words read as one hand-set block. */
-  margin-top: 0.04em;
-  margin-left: 0.08em;
-  background: linear-gradient(112deg, var(--accent-strong) 8%, #6a9a5b 92%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-style: normal;
+  color: var(--accent);
 }
 
 .hero-tagline {
@@ -266,71 +169,36 @@ a {
   margin-top: 2.1rem;
 }
 
-/* ── Buttons ──────────────────────────────────────────────────────────── */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font: inherit;
-  font-weight: 600;
-  padding: 0.85rem 1.6rem;
-  border-radius: 3px;
-  border: 1px solid transparent;
-  white-space: nowrap;
-  transition: transform 140ms ease, filter 140ms ease, background 160ms ease,
-    border-color 160ms ease, box-shadow 160ms ease;
-  position: relative;
-  overflow: hidden;
-  color: #fbf6ea;
-  background: linear-gradient(180deg, var(--accent), var(--accent-strong));
-  box-shadow: 0 6px 20px rgba(63, 110, 154, 0.22);
-}
-.btn-primary svg {
-  width: 1.05em;
-  height: 1.05em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.btn-primary:hover {
-  filter: brightness(1.07);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(63, 110, 154, 0.3);
-}
-.btn-primary:hover svg {
-  transform: translateX(4px);
-}
-/* Sheen sweep on hover. */
-.btn-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-120%);
-  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.55), transparent 65%);
-}
-.btn-primary:hover::after {
-  transform: translateX(120%);
-  transition: transform 720ms ease;
-}
-/* Secondary call to action (Party modes): same shape as the primary, inked
-   outline on paper instead of a filled wash. */
+/* ── Buttons ──────────────────────────────────────────────────────────────
+   The app's two lozenges (tokens in src/glass.css): tinted for the way in,
+   clear for the other door. */
+.btn-primary,
 .btn-secondary {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
   font: inherit;
-  font-weight: 600;
-  padding: 0.85rem 1.6rem;
-  border-radius: 3px;
-  border: 1.5px solid var(--accent-strong);
+  font-weight: 650;
+  padding: 0.9rem 1.6rem;
+  border-radius: 999px;
   white-space: nowrap;
-  color: var(--accent-strong);
-  background: rgba(255, 252, 244, 0.72);
-  transition: transform 140ms ease, background 160ms ease, box-shadow 160ms ease;
+  transition: transform 420ms var(--spring), box-shadow 200ms ease;
 }
+.btn-primary {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(3, 46, 60, 0.35);
+  background: var(--glint), var(--tint);
+  box-shadow: var(--tint-edge);
+}
+.btn-secondary {
+  color: var(--text);
+  background: var(--glint), var(--lozenge);
+  box-shadow: var(--lozenge-edge);
+}
+.btn-primary:hover, .btn-secondary:hover { transform: scale(1.03); }
+.btn-primary:active, .btn-secondary:active { transform: scale(0.96); transition-duration: 90ms; }
+.btn-primary:focus-visible, .btn-secondary:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
+.btn-primary svg,
 .btn-secondary svg {
   width: 1.05em;
   height: 1.05em;
@@ -339,16 +207,9 @@ a {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 420ms var(--spring);
 }
-.btn-secondary:hover {
-  transform: translateY(-2px);
-  background: rgba(255, 252, 244, 0.95);
-  box-shadow: 0 8px 22px rgba(63, 110, 154, 0.16);
-}
-.btn-secondary:hover svg {
-  transform: translateX(4px);
-}
+.btn-primary:hover svg, .btn-secondary:hover svg { transform: translateX(4px); }
 
 /* ── Hero board motif ─────────────────────────────────────────────────── */
 .hero-board {
@@ -357,65 +218,53 @@ a {
   width: min(30rem, 100%);
   aspect-ratio: 1;
 }
+/* The app's own board tiles and pieces, tipped back like a slab on a table.
+   The pieces share the board's tilt but float in front of it. */
+.hero-board {
+  perspective: 1300px;
+}
 .board {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
-  /* Broad-nib ink frame (hairline top/left, swelling bottom/right) + soft
-     lift, like the app's board. */
-  border: solid #2b2621;
-  border-width: 1.5px 3px 3px 1.5px;
-  /* 8×8 checker: one conic tile covers a 2×2 block of squares, under the
-     app board's watercolor mottle. */
-  background-image:
-    url("../src/textures/wash/board.webp"),
-    conic-gradient(
-      from 90deg at 50% 50%,
-      var(--sq-light) 0 25%,
-      var(--sq-dark) 0 50%,
-      var(--sq-light) 0 75%,
-      var(--sq-dark) 0
-    );
-  background-size: 400px 400px, 25% 25%;
-  box-shadow: 0 18px 40px -16px rgba(31, 24, 19, 0.45);
-  transform: perspective(1200px) rotateX(6deg) rotateY(-11deg) rotateZ(1.5deg);
-  transform-style: preserve-3d;
+  border-radius: 26px;
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.05) 34%, rgba(4, 48, 66, 0.06) 62%, rgba(4, 48, 66, 0.18)),
+    url("../src/textures/glass/board.webp") 0 0 / 25% 25%;
+  box-shadow:
+    0 0 0 1px rgba(14, 42, 56, 0.22),
+    0 0 0 12px rgba(214, 236, 243, 0.45),
+    0 0 0 13px rgba(255, 255, 255, 0.95),
+    0 12px 0 12px rgba(124, 184, 203, 0.62),
+    0 13px 1px 12px rgba(14, 82, 106, 0.3),
+    0 60px 80px -34px rgba(10, 58, 78, 0.6);
+  transform: rotateX(calc(12deg - var(--ty, 0) * 14deg)) rotateY(calc(-16deg + var(--tx, 0) * 18deg)) rotateZ(3deg);
+  transition: transform 500ms var(--ease);
 }
 .board-glow {
   position: absolute;
   inset: -18%;
   z-index: -1;
-  background: radial-gradient(circle at 55% 45%, var(--accent-soft) 0%, transparent 62%);
-  filter: blur(6px);
+  background: radial-gradient(circle at 55% 45%, rgba(255, 255, 255, 0.85) 0%, transparent 62%);
 }
+/* A piece: a lens over the board (set by src/lib/glass.ts) with its cell of
+   the baked sheet on top — 13 pieces, 50 units apart, 45 drawn. --z is how far
+   it floats toward you, and so how much it drifts with the pointer. */
 .glyph {
   position: absolute;
-  line-height: 1;
-  color: #2f3647;
-  /* A faint off-register wash beside the ink, as on the app's pieces. */
-  text-shadow: 0.04em 0.03em 0 rgba(95, 134, 194, 0.32), 0 3px 6px rgba(31, 24, 19, 0.22);
-  user-select: none;
+  aspect-ratio: 1;
+  translate: calc(var(--tx, 0) * var(--z) * 1px) calc(var(--ty, 0) * var(--z) * 1px);
+  transition: translate 500ms var(--ease);
 }
-/* Squares are 12.5% each — these sit on d5, g7 and c3-ish. */
-.glyph.knight {
-  left: 30%;
-  top: 22%;
-  font-size: clamp(4rem, 11vw, 8.5rem);
+.glyph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../src/textures/glass/pieces.webp") calc(var(--cell) * 100% * 50 / 605) 0 / calc(100% * 650 / 45) 100% no-repeat;
+  filter: drop-shadow(0 26px 18px rgba(8, 48, 66, 0.4));
 }
-.glyph.queen {
-  right: 12%;
-  top: 46%;
-  font-size: clamp(2.2rem, 6vw, 4.4rem);
-  color: #b5443f;
-  text-shadow: none;
-  opacity: 0.9;
-}
-.glyph.pawn {
-  left: 16%;
-  bottom: 12%;
-  font-size: clamp(1.5rem, 4vw, 2.8rem);
-  opacity: 0.7;
-}
+.glyph.knight { --z: 70; --cell: 8; left: 20%; top: 9%; width: 50%; }
+.glyph.queen { --z: 46; --cell: 4; right: 0%; top: 40%; width: 36%; }
+.glyph.pawn { --z: 26; --cell: 0; left: 8%; bottom: 7%; width: 25%; }
 
 /* ── Generic section scaffolding ──────────────────────────────────────── */
 .section {
@@ -433,16 +282,15 @@ a {
 .section-title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 750;
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   letter-spacing: -0.02em;
 }
 .section-sub {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.796rem;
+  letter-spacing: 0;
   color: var(--muted);
 }
 
@@ -450,35 +298,12 @@ a {
    Plates, matching the app: hairline rule, 3px corner, letterpress lift. */
 .news {
   padding: 1.35rem 1.5rem;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: var(--glass-soft);
-  box-shadow: var(--plate);
-  transition: transform 200ms ease, border-color 200ms ease, background 200ms ease;
+  border-radius: 26px;
+  background: var(--pane);
+  box-shadow: var(--pane-edge);
 }
-.news:hover {
-  transform: translateY(-3px);
-  border-color: var(--rule-strong);
-  background: var(--glass);
-}
-/* The lead card gets an accent rule across its top edge — the front-page
-   story of the bulletin. */
 .news-latest {
-  position: relative;
   padding: 1.9rem 2rem;
-  background: linear-gradient(160deg, var(--glass), var(--glass-soft));
-  border-color: var(--rule-strong);
-  overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 44px -18px rgba(60, 45, 30, 0.3);
-}
-.news-latest::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--accent-strong), transparent 70%);
 }
 .news-latest h3 {
   font-size: 1.7rem;
@@ -520,18 +345,17 @@ a {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   color: var(--brass);
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   opacity: 0.85;
 }
 /* Squared-off mono tags — a printed stamp, not a pill. */
 .tag {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.679rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   padding: 0.22rem 0.5rem;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--rule);
 }
 .tag-new {
@@ -558,9 +382,8 @@ a {
   border-top: 1px solid var(--rule);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font-size: 0.772rem;
+  letter-spacing: 0;
   text-align: center;
   opacity: 0.75;
 }
@@ -635,9 +458,9 @@ a {
     padding: 1.1rem 1.1rem 1.2rem;
   }
   /* Micro-type sized for a desktop measure: lift it to a readable size. */
-  .eyebrow { font-size: 0.8rem; letter-spacing: 0.18em; }
+  .eyebrow { font-size: 0.8rem; letter-spacing: 0; }
   .section-sub, .news time, .footer { font-size: 0.8rem; }
-  .tag { font-size: 0.8rem; letter-spacing: 0.1em; }
+  .tag { font-size: 0.8rem; letter-spacing: 0; }
   /* The changelog is a long column on a phone: the lead story stays whole,
      older entries keep their headline and the first few lines. */
   .news:not(.news-latest) p {
@@ -665,37 +488,4 @@ a {
   .hero-title { font-size: clamp(2.6rem, 15vh, 4.2rem); }
   .hero-tagline { margin-top: 0.9rem; }
   .cta-row { margin-top: 1.2rem; }
-}
-
-/* ── Sketchbook overrides (mirrors the block at the end of src/styles.css) ──
-   One hand: body slightly informal, display fully loose. Buttons are painted
-   swatches and plates get a faint wash — both from the --wash-* variables
-   landing/wash.ts paints on load. */
-body { font-variation-settings: "INFM" 35; }
-.wordmark, .hero-title, .section-title, .news h3 {
-  font-variation-settings: "INFM" 100, "BNCE" 45;
-  letter-spacing: 0;
-  font-weight: 700;
-}
-@keyframes wash-soak {
-  from { opacity: 0; }
-  to   { opacity: 0.85; }
-}
-.wash-fresh body::before { animation: wash-soak 700ms ease-out both; }
-.btn-primary, .btn-secondary, .news, .tag {
-  border-radius: var(--sketch-radius-sm);
-}
-.btn-primary {
-  color: #fffaf0;
-  text-shadow: 0 1px 1px rgba(30, 50, 80, 0.45);
-  border-color: var(--accent-strong);
-  background: var(--wash-primary-1, linear-gradient(180deg, var(--accent), var(--accent-strong)))
-    center / calc(100% - 5px) calc(100% - 5px) no-repeat;
-  box-shadow: none;
-}
-.btn-primary:hover { filter: saturate(1.2) brightness(0.96); }
-.news {
-  box-shadow: var(--plate);
-  background-image: var(--wash-panel, none), var(--paper, none);
-  background-size: 360px 360px, 480px 480px;
 }

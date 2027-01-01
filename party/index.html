@@ -10,18 +10,16 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#f4ecdc" />
+    <meta name="theme-color" content="#e9f2f6" />
     <title>Chessicles Party</title>
-    <!-- Type system ("Sketchbook"): one hand-lettered family, Shantell Sans,
-         for all three roles — display (loosest, via the INFM/BNCE axes), UI
-         body (tamer), and notation & data (tabular figures). Mirrored in
-         landing/landing.css. Local stacks in --font-* cover the offline case.
-         Self-hosted: @font-face rules in src/fonts/fonts.css (bundled via
-         main.tsx). The Latin subset is preloaded here so it downloads in
-         parallel with the bundle instead of after React's first render. -->
+    <!-- Preloads: Manrope's Latin subset (self-hosted; @font-face rules in
+         src/fonts/fonts.css, bundled via main.tsx) and the glass piece sheet,
+         so both arrive in parallel with the bundle instead of after React's
+         first render. Design tokens: src/glass.css. -->
+    <link rel="preload" href="/src/textures/glass/pieces.webp" as="image" type="image/webp" />
     <link
       rel="preload"
-      href="/src/fonts/shantell-sans-latin.woff2"
+      href="/src/fonts/manrope-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin

@@ -1,4 +1,4 @@
-import { Fragment, forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   CSSProperties,
@@ -8,8 +8,9 @@ import type {
 } from 'react';
 import type { Piece, PieceLetter, Square } from '../lib/mergeChess';
 import { sqToIdx } from '../lib/mergeChess';
-import { lettersToPieceKeys, pieceSpritesReady, renderNeutralKing, renderPiece, subscribePieceSprites, type PieceKey } from '../lib/pieceSvgs';
-import boardWash from '../textures/wash/board.webp';
+import { lettersToPieceKeys, renderNeutralKing, renderPiece, type PieceKey } from '../lib/pieceSvgs';
+import { pieceLens } from '../lib/glass';
+import boardTiles from '../textures/glass/board.webp';
 import { useSettingsStore } from '../store/settingsStore';
 
 type Props = {
@@ -167,7 +168,7 @@ type Props = {
   // Chesssweeper: shade ranks 4-5 a touch darker so the buried zone reads at
   // a glance without spelling it out.
   sweeperZone?: boolean;
-  // King squares currently in check. Painted as a madder splash under the
+  // King squares currently in check. Lit red under the
   // king (.check-splash). Pages own the rules, so they compute it — the
   // board only draws it.
   checkSquares?: Square[] | null;
@@ -217,6 +218,22 @@ export type AbilityAnim = {
 
 type Arrow = { from: Square; to: Square };
 
+// A piece as solid glass: the artwork over a lens that refracts whatever is
+// behind it (lib/glass.ts). `filter` must go here, on the artwork — around the
+// lens it would cut it off from the board.
+// A piece `inHand` is clearer and magnifies, like a glass held over the board.
+function GlassPiece({ k, size, filter, inHand }: { k: PieceKey | 'nK'; size: number; filter?: string; inHand?: boolean }) {
+  const lens = pieceLens(k[1], size, inHand);
+  return (
+    <span style={{ position: 'relative', display: 'block', width: size, height: size, pointerEvents: 'none' }}>
+      {lens && <span aria-hidden style={{ position: 'absolute', inset: 0, backdropFilter: lens }} />}
+      <span style={{ position: 'relative', display: 'block', filter, opacity: inHand && lens ? 0.72 : undefined }}>
+        {k === 'nK' ? renderNeutralKing(size) : renderPiece(k, size)}
+      </span>
+    </span>
+  );
+}
+
 // How long a Hollow Purple takes to glide one square. Shared with the pages
 // so the impact explosion fires exactly when the orb lands on its victim.
 export const HOLLOW_PURPLE_DRIFT_MS = 420;
@@ -228,26 +245,22 @@ export const HOLLOW_PURPLE_DRIFT_MS = 420;
 export const HOLLOW_PURPLE_CAST_FORM_MS = 700;
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-// Right-click annotation arrows: a cadmium-orange pigment (watercolor
-// theme), not the old neon amber. Square highlights wear the same pigment as
-// a glaze (.sq-wash.hl in styles.css).
-const ARROW_COLOR = 'rgb(201,122,42)';
+// Right-click annotation arrows: amber glass, the same amber the highlighted
+// squares wear (.sq-wash.hl in styles.css).
+const ARROW_COLOR = 'rgb(226,128,34)';
 
-// The board ground — painted on the board itself, not on the squares: icy
-// blue-grey light squares and steel-blue dark squares under one light
-// watercolor texture (src/textures/wash/board.webp, a 400px tile: cool
-// mottle + faint paper tooth). The squares stay transparent so a highlight
-// splotch (.sq-wash, z-index -1 inside the board's stacking context) can
-// paint between the ground and the squares and bleed into the neighbouring
-// squares, under every piece and mark. The checker is the same for either
-// orientation (the top-left square is light both ways); Chesssweeper's mine
-// band (the middle two ranks either way) is a shade deeper.
-const BOARD_LIGHT = '#d4e0e5';
-const BOARD_DARK = '#7599af';
-const BOARD_CHECKER = `conic-gradient(from 90deg at 50% 50%, ${BOARD_LIGHT} 0 25%, ${BOARD_DARK} 0 50%, ${BOARD_LIGHT} 0 75%, ${BOARD_DARK} 0) 0 0 / 25% 25%`;
-const BOARD_ZONE_BAND = 'linear-gradient(to bottom, transparent 37.5%, rgba(24, 52, 78, 0.16) 37.5% 62.5%, transparent 62.5%)';
+// The board ground — painted on the board itself, not on the squares: one
+// baked 2x2 block of glass tiles (src/textures/glass/board.webp: frosted pearl
+// and deep water, each with a fine bevel) repeated 4x4, under a broad sheen so
+// the slab reads as one lit surface. The squares stay transparent, so a
+// highlight (.sq-wash, z-index -1 inside the board's stacking context) lies
+// between the ground and every piece and mark. The pattern is the same for
+// either orientation (the top-left square is light both ways); Chesssweeper's
+// mine band (the middle two ranks either way) is a shade deeper.
+const BOARD_SHEEN = 'linear-gradient(128deg, rgba(255,255,255,0.3), rgba(255,255,255,0.04) 34%, rgba(4,48,66,0.06) 62%, rgba(4,48,66,0.16))';
+const BOARD_ZONE_BAND = 'linear-gradient(to bottom, transparent 37.5%, rgba(4, 48, 66, 0.2) 37.5% 62.5%, transparent 62.5%)';
 const boardGround = (zone: boolean) =>
-  `url(${boardWash}) 0 0 / 400px 400px repeat, ${zone ? `${BOARD_ZONE_BAND}, ` : ''}${BOARD_CHECKER}`;
+  `${BOARD_SHEEN}, ${zone ? `${BOARD_ZONE_BAND}, ` : ''}url(${boardTiles}) 0 0 / 25% 25%, #a5c5d1`;
 
 type EmojiBubblePlacement = {
   sq: Square;
@@ -512,11 +525,8 @@ function MergeBoardImpl({
   sweeperZone,
   checkSquares,
 }: Props) {
-  // Re-render once the piece sprites are decoded, so the board swaps its
-  // inline-SVG pieces for the one-node sprite images (pieceSvgs.tsx).
-  const spritesReady = useSyncExternalStore(subscribePieceSprites, pieceSpritesReady, () => false);
   const checkSet = useMemo(() => new Set(checkSquares ?? []), [checkSquares]);
-  // Capture splash — a madder blot that bursts under the capturing piece as
+  // Capture splash — a red ripple that spreads under the capturing piece as
   // it lands (.capture-splash). Detected from the board diff rather than a
   // prop so every page gets it: the last move's destination held a piece of
   // the other side, and its origin held the mover. The origin check keeps
@@ -1074,23 +1084,20 @@ function MergeBoardImpl({
             // board is the "pick-up zone", so any cell (piece or empty) reads
             // as such. UI elements outside the board keep the pointer/X.
             cursor: 'var(--cursor-grab)',
-            // Drop square of a drag: a crisp ink frame on top of whatever
-            // glaze the square wears.
+            // Drop square of a drag: a bright bevel on top of whatever tint
+            // the square wears.
             boxShadow: isDragOver
-              ? 'inset 0 0 0 3px rgba(38,34,30,0.6)'
+              ? 'inset 0 0 0 3px rgba(255,255,255,0.9), inset 0 0 0 4px rgba(14,42,56,0.35)'
               : undefined,
           };
 
-          // Paint marks — the "Board marks" block in styles.css. Square
-          // states (last move, selection, aim, highlight) are glazes over the
-          // WHOLE square; move targets are marks inside it. `on-dark` loads
-          // more pigment so a mark doesn't sink into the blue squares, and
-          // g1-g3 pick one of three glaze masks so the from/to pair of a move
-          // never wear the same silhouette.
+          // Board marks (styles.css). Square states (last move, selection,
+          // aim, highlight) are tinted glass over the whole square; move
+          // targets are marks inside it. `on-dark` deepens the tint so a mark
+          // doesn't sink into the dark tiles.
           const shade = isLight ? '' : ' on-dark';
-          const glaze = ` g${((f * 2 + r) % 3) + 1}`;
           // While the blob's direction arrows are up, the per-square target
-          // dots and the selection glaze are pure noise — the arrows carry
+          // dots and the selection tint are pure noise — the arrows carry
           // both signals. (Clicks on the entered squares still work.)
           const showSelection = isSelected && !slimeArrowsActive;
           const liveTarget = slimeArrowsActive ? undefined : target;
@@ -1135,10 +1142,10 @@ function MergeBoardImpl({
               onDrop={(e) => handleDrop(e, sq)}
               style={style}
             >
-              {isLastMove && <div className={`sq-wash last${glaze}${shade}`} aria-hidden />}
-              {showSelection && <div className={`sq-wash sel${glaze}${shade}`} aria-hidden />}
-              {isAim && <div className={`sq-wash aim${glaze}${shade}`} aria-hidden />}
-              {isHighlighted && <div className={`sq-wash hl${glaze}${shade}`} aria-hidden />}
+              {isLastMove && <div className={`sq-wash last${shade}`} aria-hidden />}
+              {showSelection && <div className={`sq-wash sel${shade}`} aria-hidden />}
+              {isAim && <div className={`sq-wash aim${shade}`} aria-hidden />}
+              {isHighlighted && <div className={`sq-wash hl${shade}`} aria-hidden />}
               {craterSet.has(sq) && <div className="sweeper-crater" aria-hidden />}
               {(() => {
                 // Flags and numbers share one slot behind the pieces. The
@@ -1162,7 +1169,7 @@ function MergeBoardImpl({
                     </div>
                   );
                 }
-                // The digit sits on a scrap of paper (.sweeper-count-chip) so
+                // The digit sits on a white bead (.sweeper-count-chip) so
                 // it reads the same on light, dark and mine-band squares.
                 return (
                   <div
@@ -1183,9 +1190,8 @@ function MergeBoardImpl({
                 return (
                   <div
                     key={isFlightDestSq ? `flight-glow-${abilityAnim.key}-${sq}` : `glow-${sq}`}
-                    // Watercolor aura: a wash of the hero's pigment masked by
-                    // a baked paint blot (.hero-aura in styles.css) — a
-                    // splash under the king rather than a glow of light.
+                    // A pool of the hero's color under the king, feathered by
+                    // the mask on .hero-aura (styles.css).
                     className="hero-aura"
                     style={{
                       position: 'absolute',
@@ -1204,11 +1210,11 @@ function MergeBoardImpl({
               {captureFx?.sq === sq && (
                 <div key={captureFx.key} className="capture-splash" aria-hidden />
               )}
-              {isCheck && <div className={`sq-wash chk${glaze}${shade}`} aria-hidden />}
+              {isCheck && <div className={`sq-wash chk${shade}`} aria-hidden />}
               {isCheck && <div className={`check-splash${shade}`} aria-hidden />}
               {targetMark && (
                 <div
-                  className={`move-mark ${targetMark}${glaze}${shade}${isAim ? ' aim' : ''}`}
+                  className={`move-mark ${targetMark}${shade}${isAim ? ' aim' : ''}`}
                   aria-hidden
                 />
               )}
@@ -1348,7 +1354,7 @@ function MergeBoardImpl({
                     juggernautLeap={isJugLeapDest}
                     slimeGoo={slimeMiniSet.has(sq) && !slimeTileSet.has(sq)}
                     explosive={explosiveSet.has(sq)}
-                    spritesReady={spritesReady}
+                   
                   />
                 );
               })()}
@@ -1588,7 +1594,7 @@ function MergeBoardImpl({
                 // outside the rotated wrapper so it stays upright. Black's
                 // ticks are longer so the X reaches the tile corners
                 // (~sqrt(2)/2·size - ring radius from the ring's edge).
-                const ringColor = '#a8352f';
+                const ringColor = '#d2302b';
                 const size = squarePx;
                 const isBlack = m.firedBy === 'b';
                 const tick = isBlack ? Math.max(8, size * 0.36) : Math.max(4, size * 0.18);
@@ -1610,12 +1616,11 @@ function MergeBoardImpl({
                         position: 'relative',
                         width: size * 0.7,
                         height: size * 0.7,
-                        // Watercolor target: madder wash disc, a hand-drawn
-                        // ring (wobbly radius) and a pencil offset.
-                        borderRadius: '52% 46% 50% 48% / 47% 52% 46% 53%',
+                        // Target: a red-tinted glass lens with a bright rim.
+                        borderRadius: '50%',
                         border: `2px solid ${ringColor}`,
-                        boxShadow: `2px 2px 0 -0.5px ${ringColor}66`,
-                        background: 'rgba(192, 69, 63, 0.2)',
+                        boxShadow: `inset 0 2px 2px rgba(255,255,255,0.75), inset 0 -4px 8px -4px ${ringColor}99, 0 3px 10px -2px ${ringColor}88`,
+                        background: 'rgba(226, 52, 44, 0.2)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1637,7 +1642,7 @@ function MergeBoardImpl({
                         <span style={{ position: 'absolute', right: -tick, width: tick, height: 2, background: ringColor }} />
                       </div>
                       {/* Countdown — a number read as data (mono), set in
-                          ink with a paper outline (.missile-count) so it
+                          deep red with a white halo (.missile-count) so it
                           reads over a dark piece as well as a light one. */}
                       <span
                         className="missile-count"
@@ -2011,7 +2016,7 @@ function MergeBoardImpl({
                 if (!ghostCrosshair) return null;
                 if (hoverSq !== sq) return null;
                 if (missilesBySq.has(sq)) return null;
-                const ringColor = '#a8352f';
+                const ringColor = '#d2302b';
                 const size = squarePx;
                 const isBlack = ghostCrosshair.firedBy === 'b';
                 const tick = isBlack ? Math.max(8, size * 0.36) : Math.max(4, size * 0.18);
@@ -2033,12 +2038,11 @@ function MergeBoardImpl({
                         position: 'relative',
                         width: size * 0.7,
                         height: size * 0.7,
-                        // Watercolor target: madder wash disc, a hand-drawn
-                        // ring (wobbly radius) and a pencil offset.
-                        borderRadius: '52% 46% 50% 48% / 47% 52% 46% 53%',
+                        // Target: a red-tinted glass lens with a bright rim.
+                        borderRadius: '50%',
                         border: `2px solid ${ringColor}`,
-                        boxShadow: `2px 2px 0 -0.5px ${ringColor}66`,
-                        background: 'rgba(192, 69, 63, 0.2)',
+                        boxShadow: `inset 0 2px 2px rgba(255,255,255,0.75), inset 0 -4px 8px -4px ${ringColor}99, 0 3px 10px -2px ${ringColor}88`,
+                        background: 'rgba(226, 52, 44, 0.2)',
                       }}
                     >
                       <div
@@ -2071,7 +2075,7 @@ function MergeBoardImpl({
                     top: 1,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#5b8098' : '#e6eef2',
+                    color: isLight ? '#3f7285' : '#eef8fb',
                     fontWeight: 600,
                     pointerEvents: 'none',
                   }}
@@ -2087,7 +2091,7 @@ function MergeBoardImpl({
                     bottom: 0,
                     fontFamily: 'var(--font-mono)',
                     fontSize: Math.max(9, squarePx * 0.17),
-                    color: isLight ? '#5b8098' : '#e6eef2',
+                    color: isLight ? '#3f7285' : '#eef8fb',
                     fontWeight: 600,
                     pointerEvents: 'none',
                   }}
@@ -2121,9 +2125,9 @@ function MergeBoardImpl({
           originX = `${o.x - left}px`;
           originY = `${o.y - top}px`;
         }
-        // Off-register pigment edge instead of a light halo (see PieceSprite).
+        // A rim of the hero's color (see PieceSprite).
         const glowFilter = glow
-          ? `drop-shadow(${squarePx * 0.035}px ${squarePx * 0.03}px 0 ${glow}cc)`
+          ? `drop-shadow(0 0 ${squarePx * 0.06}px ${glow})`
           : undefined;
         return (
           <div
@@ -2191,7 +2195,7 @@ function MergeBoardImpl({
               const sy = orientation === 'white' ? -a.dr : a.dr;
               const from = { x: cx + sx * squarePx * 0.55, y: cy + sy * squarePx * 0.55 };
               const to = { x: cx + sx * squarePx * 1.45, y: cy + sy * squarePx * 1.45 };
-              const color = a.isCapture ? '#c0453f' : '#5f9a45';
+              const color = a.isCapture ? '#d2302b' : '#1f9a63';
               const markerId = `slime-shift-arrow-${i}`;
               return (
                 <g key={`${a.df}:${a.dr}`}>
@@ -2215,7 +2219,7 @@ function MergeBoardImpl({
                     strokeLinecap="round"
                     opacity={0.85}
                     markerEnd={`url(#${markerId})`}
-                    style={{ filter: `drop-shadow(1.5px 1.5px 0 ${color}66)` }}
+                    style={{ filter: `drop-shadow(0 2px 3px ${color}77)` }}
                   />
                 </g>
               );
@@ -2428,9 +2432,9 @@ const DragFloater = forwardRef<HTMLDivElement, {
 }, ref) {
   const keys = lettersToPieceKeys(piece.letter);
   const isMerged = keys.length > 1;
-  // Slightly larger than a board piece for "picked up" feel.
-  const fullSize = squarePx * 1.05;
-  const pairSize = squarePx * 0.78;
+  // Held up toward you: larger than on the board, and a wider magnifier.
+  const fullSize = squarePx * 1.4;
+  const pairSize = squarePx * 1.04;
   return (
     <div
       ref={ref}
@@ -2447,14 +2451,14 @@ const DragFloater = forwardRef<HTMLDivElement, {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.25))',
       }}
     >
+      <span className="lift-shadow" aria-hidden />
       {slimeGoo && <span className="slime-goo slime-goo-mini" aria-hidden />}
       {neutralKing ? (
-        renderNeutralKing(fullSize)
+        <GlassPiece k="nK" size={fullSize} inHand />
       ) : !isMerged ? (
-        renderPiece(keys[0], fullSize)
+        <GlassPiece k={keys[0]} size={fullSize} inHand />
       ) : (
         <div style={{ position: 'relative', width: fullSize, height: fullSize }}>
           {keys.map((k, i) => (
@@ -2468,7 +2472,7 @@ const DragFloater = forwardRef<HTMLDivElement, {
                 height: pairSize,
               }}
             >
-              {renderPiece(k, pairSize)}
+              <GlassPiece k={k} size={pairSize} inHand />
             </div>
           ))}
         </div>
@@ -3208,21 +3212,16 @@ function PieceSpriteView({
   // moves / drags and snap back at rest.)
   slimeGoo?: boolean;
   explosive?: boolean;
-  // Not drawn from: it changes once, when the piece sprites are decoded, so
-  // the memoized sprite re-renders and picks them up (renderPiece).
-  spritesReady?: boolean;
 }) {
   const keys = lettersToPieceKeys(piece.letter);
   const isMerged = keys.length > 1;
   const fullSize = squarePx * 0.95;
   const pairSize = squarePx * 0.7;
-  // Watercolor, not neon: the hero pigment sits slightly off-register
-  // behind the piece's ink outline (a hard, unblurred offset copy of the
-  // silhouette), the way a wash misses its line. Explosive pieces add a
-  // second, opposite offset in vermilion.
-  const pigmentEdge = squarePx * 0.035;
+  // The hero's color lights the glass from behind: a tight rim, not a wide
+  // neon halo. Explosive pieces carry a second, hot rim.
+  const rim = squarePx * 0.055;
   const glowFilter = glowColor || explosive
-    ? `drop-shadow(${pigmentEdge}px ${pigmentEdge * 0.85}px 0 ${glowColor ?? '#c9452f'}cc)${explosive ? ` drop-shadow(${-pigmentEdge}px ${-pigmentEdge * 0.7}px 0 rgba(201, 69, 47, 0.75))` : ''}`
+    ? `drop-shadow(0 0 ${rim}px ${glowColor ?? '#e2432c'})${explosive ? ` drop-shadow(0 0 ${rim * 1.6}px rgba(226, 67, 44, 0.9))` : ''}`
     : undefined;
 
   const slideStyle: CSSProperties = slideFrom
@@ -3274,7 +3273,7 @@ function PieceSpriteView({
       }
     : {};
   const contentStyle: CSSProperties = juggernautLeap
-    ? (glowFilter ? { filter: glowFilter } : {})
+    ? {}
     : {
         position: 'relative',
         width: '100%',
@@ -3304,7 +3303,6 @@ function PieceSpriteView({
         // the drag the moment the finger moves.
         touchAction: 'none',
         zIndex: 1,
-        filter: juggernautLeap ? undefined : glowFilter,
         // The drag source keeps a faint ghost of the piece, so the square
         // it's leaving stays legible while the floater is under the cursor.
         opacity: hidden ? 0.3 : undefined,
@@ -3333,11 +3331,11 @@ function PieceSpriteView({
         >
           {neutralKing ? (
             <>
-              {renderNeutralKing(fullSize)}
+              <GlassPiece k="nK" size={fullSize} filter={glowFilter} />
               {neutralKingTier ? <JugTierPips tier={neutralKingTier} /> : null}
             </>
           ) : !isMerged ? (
-            renderPiece(keys[0], fullSize)
+            <GlassPiece k={keys[0]} size={fullSize} filter={glowFilter} />
           ) : (
             <>
               <div
@@ -3345,14 +3343,13 @@ function PieceSpriteView({
                   position: 'absolute',
                   left: squarePx * 0.03,
                   top: squarePx * 0.18,
-                  filter: 'drop-shadow(1px 1px 0 rgba(0,0,0,0.35))',
                   pointerEvents: 'none',
                   animation: mergeFadeInSlots && mergeFadeInSlots.includes(0)
                     ? 'piece-merge-slot-fade-in 480ms ease-out both'
                     : undefined,
                 }}
               >
-                {renderPiece(keys[0], pairSize)}
+                <GlassPiece k={keys[0]} size={pairSize} filter={glowFilter} />
               </div>
               <div
                 style={{
@@ -3364,14 +3361,13 @@ function PieceSpriteView({
                   // on the same pixel.
                   left: squarePx * 0.27,
                   top: squarePx * 0.28,
-                  filter: 'drop-shadow(1px 1px 0 rgba(0,0,0,0.35))',
                   pointerEvents: 'none',
                   animation: mergeFadeInSlots && mergeFadeInSlots.includes(1)
                     ? 'piece-merge-slot-fade-in 480ms ease-out both'
                     : undefined,
                 }}
               >
-                {renderPiece(keys[1], pairSize)}
+                <GlassPiece k={keys[1]} size={pairSize} filter={glowFilter} />
               </div>
             </>
           )}

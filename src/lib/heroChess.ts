@@ -134,9 +134,9 @@ export type HeroInfo = {
   kind: HeroKind;
   name: string;
   blurb: string;
-  // Hex colour of the hero's watercolor pigment: the king's aura wash, the
-  // off-register edge on the king, and the hero's accent in the picker and
-  // ability panel. Muted paint tones, not neon — see "Watercolor effects"
+  // The hero's color (hex): the king's aura, the
+  // rim light on the king, and the hero's accent in the picker and
+  // ability panel. Jewel tones, not neon — see "Glass effects"
   // in styles.css.
   glowColor: string;
   // Cooldown in *turns*. A "turn" is one of your own moves; we convert to
